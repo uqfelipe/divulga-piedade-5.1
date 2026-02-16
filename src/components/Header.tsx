@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, BellDot, User, Settings, LogOut, HelpCircle } from 'lucide-react';
+import { ArrowLeft, BellDot, User, Settings, LogOut, HelpCircle, Store } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -173,6 +173,7 @@ const Header: React.FC<HeaderProps> = ({
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleProfileClick} className="cursor-pointer"><User className="mr-2 h-4 w-4" />Perfil</DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate('/edit-profile')} className="cursor-pointer"><Settings className="mr-2 h-4 w-4" />Editar Perfil</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => window.open('https://adm.divulgapiedade.com/', '_blank')} className="cursor-pointer"><Store className="mr-2 h-4 w-4" />Gerenciar Loja</DropdownMenuItem>
               <DropdownMenuItem onClick={() => window.open('https://wa.me/5533999653956?text=Olá! Preciso de suporte.', '_blank')} className="cursor-pointer"><HelpCircle className="mr-2 h-4 w-4" />Suporte</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"><LogOut className="mr-2 h-4 w-4" />Sair</DropdownMenuItem>
