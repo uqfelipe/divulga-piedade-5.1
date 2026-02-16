@@ -62,11 +62,7 @@ const ManageStore: React.FC = () => {
           <TabsContent value="products" className="mt-4">
             <ManageStoreProducts
               products={business.products || []}
-              onAdd={addProduct}
-              onUpdate={updateProduct}
               onDelete={deleteProduct}
-              onUploadImage={uploadProductImage}
-              saving={saving}
             />
           </TabsContent>
 
