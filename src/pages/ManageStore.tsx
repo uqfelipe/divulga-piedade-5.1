@@ -1,0 +1,97 @@
+import React from 'react';
+import Header from '@/components/Header';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Loader2, Store, Package, Info, ImageIcon } from 'lucide-react';
+import { useManageStore } from '@/hooks/useManageStore';
+import ManageStoreProducts from '@/components/manage-store/ManageStoreProducts';
+import ManageStoreInfo from '@/components/manage-store/ManageStoreInfo';
+import ManageStorePhotos from '@/components/manage-store/ManageStorePhotos';
+
+const ManageStore: React.FC = () => {
+  const {
+    business, loading, saving,
+    addProduct, updateProduct, deleteProduct, uploadProductImage,
+    updateStoreInfo,
+    uploadAvatar, uploadCover, addGalleryPhoto, removeGalleryPhoto,
+  } = useManageStore();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header title="Gerenciar Loja" showBackButton centerTitle />
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!business) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header title="Gerenciar Loja" showBackButton centerTitle />
+        <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
+          <Store className="w-16 h-16 text-muted-foreground mb-4" />
+          <h2 className="text-xl font-semibold text-foreground mb-2">Você não possui uma loja cadastrada</h2>
+          <p className="text-muted-foreground max-w-md">
+            Seu e-mail ou conta não está associado a nenhuma loja no Divulga Piedade. 
+            Entre em contato com o suporte para cadastrar sua loja.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background pb-20">
+      <Header title={business.name || 'Gerenciar Loja'} showBackButton centerTitle />
+      <div className="max-w-2xl mx-auto px-4 py-4">
+        <Tabs defaultValue="products">
+          <TabsList className="w-full grid grid-cols-3">
+            <TabsTrigger value="products" className="text-xs sm:text-sm">
+              <Package className="w-4 h-4 mr-1" /> Produtos
+            </TabsTrigger>
+            <TabsTrigger value="info" className="text-xs sm:text-sm">
+              <Info className="w-4 h-4 mr-1" /> Info
+            </TabsTrigger>
+            <TabsTrigger value="photos" className="text-xs sm:text-sm">
+              <ImageIcon className="w-4 h-4 mr-1" /> Fotos
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="products" className="mt-4">
+            <ManageStoreProducts
+              products={business.products || []}
+              onAdd={addProduct}
+              onUpdate={updateProduct}
+              onDelete={deleteProduct}
+              onUploadImage={uploadProductImage}
+              saving={saving}
+            />
+          </TabsContent>
+
+          <TabsContent value="info" className="mt-4">
+            <ManageStoreInfo
+              business={business}
+              onSave={updateStoreInfo}
+              saving={saving}
+            />
+          </TabsContent>
+
+          <TabsContent value="photos" className="mt-4">
+            <ManageStorePhotos
+              business={business}
+              onUploadAvatar={uploadAvatar}
+              onUploadCover={uploadCover}
+              onAddGalleryPhoto={addGalleryPhoto}
+              onRemoveGalleryPhoto={removeGalleryPhoto}
+              saving={saving}
+            />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+};
+
+export default ManageStore;
