@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { MapPin, Clock, Pill, Phone, MessageCircle, CalendarIcon, Navigation, Loader2, Ambulance, Shield, Flame, Building2, AlertTriangle, Search, X, Bus } from 'lucide-react';
+import { MapPin, Clock, Pill, Phone, MessageCircle, CalendarIcon, Navigation, Loader2, Ambulance, Shield, Flame, Building2, AlertTriangle, Search, X } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,8 +15,6 @@ import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { useSEO } from '@/hooks/useSEO';
 import { toast } from 'sonner';
-import BusScheduleSection from '@/components/essencial/BusScheduleSection';
-
 // Contact icon mappings
 const iconMap: Record<string, React.ReactNode> = {
   Phone: <Phone className="w-4 h-4" />,
@@ -36,11 +34,10 @@ const categoryIconMap: Record<string, React.ReactNode> = {
   AlertTriangle: <AlertTriangle className="w-5 h-5" />
 };
 
-type TabType = 'farmacia' | 'onibus' | 'contatos';
+type TabType = 'farmacia' | 'contatos';
 
 const tabs: { id: TabType; label: string; icon: React.ReactNode }[] = [
   { id: 'farmacia', label: 'Farmácia', icon: <Pill className="w-4 h-4" /> },
-  { id: 'onibus', label: 'Ônibus', icon: <Bus className="w-4 h-4" /> },
   { id: 'contatos', label: 'Contatos', icon: <Phone className="w-4 h-4" /> },
 ];
 
@@ -273,13 +270,6 @@ const Essencial: React.FC = () => {
                 </CardContent>
               </Card>
             )}
-          </section>
-        )}
-
-        {/* Ônibus Tab */}
-        {activeTab === 'onibus' && (
-          <section className="animate-fade-up">
-            <BusScheduleSection />
           </section>
         )}
 
