@@ -182,63 +182,9 @@ const Login = () => {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.4, delay: 0.4 }}
           >
-            <Card className="border-border/40 shadow-xl shadow-primary/5 rounded-2xl backdrop-blur-sm bg-card/95">
+             <Card className="border-border/40 shadow-xl shadow-primary/5 rounded-2xl backdrop-blur-sm bg-card/95">
               <CardContent className="p-6">
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-3 mb-6 h-12 rounded-xl bg-muted/50 p-1">
-                    <TabsTrigger 
-                      value="whatsapp" 
-                      className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all duration-300 flex items-center gap-1.5 text-sm font-medium"
-                    >
-                      <MessageCircle size={16} />
-                      WhatsApp
-                    </TabsTrigger>
-                    <TabsTrigger 
-                      value="login" 
-                      className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all duration-300 flex items-center gap-1.5 text-sm font-medium"
-                    >
-                      <Mail size={16} />
-                      Email
-                    </TabsTrigger>
-                    <TabsTrigger 
-                      value="signup" 
-                      className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all duration-300 flex items-center gap-1.5 text-sm font-medium"
-                    >
-                      <UserPlus size={16} />
-                      Criar
-                    </TabsTrigger>
-                  </TabsList>
-
-                  <TabsContent value="whatsapp" className="mt-0">
-                    <motion.div
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      <WhatsAppLoginForm />
-                    </motion.div>
-                  </TabsContent>
-
-                  <TabsContent value="login" className="mt-0">
-                    <motion.div
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      <EmailLoginForm />
-                    </motion.div>
-                  </TabsContent>
-
-                  <TabsContent value="signup" className="mt-0">
-                    <motion.div
-                      initial={{ opacity: 0, x: 10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      <SignupForm onSuccess={() => setActiveTab("login")} />
-                    </motion.div>
-                  </TabsContent>
-                </Tabs>
+                <WhatsAppLoginForm />
               </CardContent>
             </Card>
           </motion.div>
