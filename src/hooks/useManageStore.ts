@@ -260,8 +260,8 @@ export const useManageStore = () => {
         ? data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
         : undefined;
 
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 30);
 
       const { error } = await supabase
         .from('business_profiles')
@@ -271,7 +271,7 @@ export const useManageStore = () => {
           acesso_email: user.email || null,
           slug,
           is_open: true,
-          data_expirar: yesterday.toISOString(),
+          data_expirar: expiresAt.toISOString(),
         } as any);
 
       if (error) throw error;
