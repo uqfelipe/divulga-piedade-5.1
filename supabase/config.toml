@@ -5,3 +5,12 @@ verify_jwt = false
 
 [functions.create-business-renewal]
 verify_jwt = false
+
+[functions.whatsapp-send-code]
+verify_jwt = false
+
+[functions.whatsapp-verify-code]
+verify_jwt = false
+
+[functions.whatsapp-auth]
+verify_jwt = false

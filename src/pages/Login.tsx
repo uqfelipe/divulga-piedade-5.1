@@ -1,15 +1,16 @@
 import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LogIn, UserPlus } from "lucide-react";
+import { LogIn, UserPlus, MessageCircle, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import EmailLoginForm from "@/components/auth/EmailLoginForm";
 import SignupForm from "@/components/auth/SignupForm";
+import WhatsAppLoginForm from "@/components/auth/WhatsAppLoginForm";
 import backgroundImage from "@/assets/background-divulga-piedade.webp";
 
 const Login = () => {
-  const [activeTab, setActiveTab] = useState("login");
+  const [activeTab, setActiveTab] = useState("whatsapp");
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
@@ -164,12 +165,14 @@ const Login = () => {
             className="hidden lg:block text-center mb-8"
           >
             <h2 className="text-2xl font-semibold text-foreground mb-2">
-              {activeTab === "login" ? "Bem-vindo de volta!" : "Crie sua conta"}
+              {activeTab === "whatsapp" ? "Acesse pelo WhatsApp" : activeTab === "login" ? "Bem-vindo de volta!" : "Crie sua conta"}
             </h2>
             <p className="text-muted-foreground text-sm">
-              {activeTab === "login" 
-                ? "Entre com suas credenciais para continuar" 
-                : "Preencha os dados abaixo para começar"}
+              {activeTab === "whatsapp"
+                ? "Entre ou crie sua conta usando WhatsApp"
+                : activeTab === "login" 
+                  ? "Entre com suas credenciais para continuar" 
+                  : "Preencha os dados abaixo para começar"}
             </p>
           </motion.div>
 
@@ -182,22 +185,39 @@ const Login = () => {
             <Card className="border-border/40 shadow-xl shadow-primary/5 rounded-2xl backdrop-blur-sm bg-card/95">
               <CardContent className="p-6">
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                  <TabsList className="grid w-full grid-cols-2 mb-6 h-12 rounded-xl bg-muted/50 p-1">
+                  <TabsList className="grid w-full grid-cols-3 mb-6 h-12 rounded-xl bg-muted/50 p-1">
+                    <TabsTrigger 
+                      value="whatsapp" 
+                      className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all duration-300 flex items-center gap-1.5 text-sm font-medium"
+                    >
+                      <MessageCircle size={16} />
+                      WhatsApp
+                    </TabsTrigger>
                     <TabsTrigger 
                       value="login" 
-                      className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all duration-300 flex items-center gap-2 text-sm font-medium"
+                      className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all duration-300 flex items-center gap-1.5 text-sm font-medium"
                     >
-                      <LogIn size={16} />
-                      Entrar
+                      <Mail size={16} />
+                      Email
                     </TabsTrigger>
                     <TabsTrigger 
                       value="signup" 
-                      className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all duration-300 flex items-center gap-2 text-sm font-medium"
+                      className="rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all duration-300 flex items-center gap-1.5 text-sm font-medium"
                     >
                       <UserPlus size={16} />
-                      Criar conta
+                      Criar
                     </TabsTrigger>
                   </TabsList>
+
+                  <TabsContent value="whatsapp" className="mt-0">
+                    <motion.div
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      <WhatsAppLoginForm />
+                    </motion.div>
+                  </TabsContent>
 
                   <TabsContent value="login" className="mt-0">
                     <motion.div
