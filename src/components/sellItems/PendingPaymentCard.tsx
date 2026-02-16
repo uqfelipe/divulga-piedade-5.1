@@ -132,13 +132,13 @@ const PendingPaymentCard: React.FC<PendingPaymentCardProps> = ({ payment, onDele
       </Card>
 
       <Dialog open={showPreview} onOpenChange={setShowPreview}>
-        <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md max-h-[85vh] overflow-y-auto p-4">
           <DialogHeader>
             <DialogTitle>Prévia do Anúncio</DialogTitle>
           </DialogHeader>
 
           {images.length > 0 && (
-            <Carousel className="w-full">
+            <Carousel className="w-full overflow-hidden">
               <CarouselContent>
                 {images.map((img, idx) => (
                   <CarouselItem key={idx}>
@@ -154,8 +154,8 @@ const PendingPaymentCard: React.FC<PendingPaymentCardProps> = ({ payment, onDele
               </CarouselContent>
               {images.length > 1 && (
                 <>
-                  <CarouselPrevious className="left-2" />
-                  <CarouselNext className="right-2" />
+                  <CarouselPrevious className="left-1 z-10" />
+                  <CarouselNext className="right-1 z-10" />
                 </>
               )}
             </Carousel>
