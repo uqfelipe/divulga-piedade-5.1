@@ -60,8 +60,39 @@ Deno.serve(async (req) => {
     const itemPrice = sellItemData.price || 0;
     const fee = itemPrice > 100 ? 5.90 : 2.00;
 
-    // Get user profile for payer info
     const serviceClient = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Check for existing pending payment for the same item (prevent duplicates)
+    const { data: existingPayments } = await serviceClient
+      .from("sell_item_payments")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+
+    const duplicate = existingPayments?.find(
+      (p: any) => (p.sell_item_data as any)?.title === sellItemData?.title
+    );
+
+    if (duplicate) {
+      // Return existing payment instead of creating a new one
+      return new Response(
+        JSON.stringify({
+          paymentId: duplicate.id,
+          fee: duplicate.amount,
+          qrCodeBase64: duplicate.qr_code_base64,
+          qrCodeUrl: duplicate.qr_code_url,
+          copyPaste: duplicate.copy_paste,
+          transactionId: duplicate.transaction_id,
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Get user profile for payer info
     const { data: profile } = await serviceClient
       .from("profiles")
       .select("name, cpf")
