@@ -41,6 +41,7 @@ const CompleteProfile = lazy(() => import('../pages/CompleteProfile'));
 const CompleteSellProfile = lazy(() => import('../pages/CompleteSellProfile'));
 const SellItemPayment = lazy(() => import('../pages/SellItemPayment'));
 const ManageStore = lazy(() => import('../pages/ManageStore'));
+const ManageStoreProduct = lazy(() => import('../pages/ManageStoreProduct'));
 
 const Essencial = lazy(() => import('../pages/Essencial'));
 const BusSchedules = lazy(() => import('../pages/BusSchedules'));
@@ -116,6 +117,8 @@ export default function Router() {
         <Route path="/complete-sell-profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><CompleteSellProfile /></Suspense></ProtectedRoute>} />
         <Route path="/sell-item-payment" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><SellItemPayment /></Suspense></ProtectedRoute>} />
         <Route path="/gerenciar-loja" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><ManageStore /></Suspense></ProtectedRoute>} />
+        <Route path="/gerenciar-loja/produto" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><ManageStoreProduct /></Suspense></ProtectedRoute>} />
+        <Route path="/gerenciar-loja/produto/:id" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><ManageStoreProduct /></Suspense></ProtectedRoute>} />
         <Route path="/contatos" element={<Navigate to="/essencial" replace />} />
         <Route path="/essencial" element={<Suspense fallback={<LoadingScreen />}><Essencial /></Suspense>} />
         <Route path="/horarios-onibus" element={<Suspense fallback={<LoadingScreen />}><BusSchedules /></Suspense>} />

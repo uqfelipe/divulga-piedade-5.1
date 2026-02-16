@@ -1,43 +1,21 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Pencil, Trash2, Package } from 'lucide-react';
-import ProductFormDialog from './ProductFormDialog';
 import type { StoreProduct } from '@/hooks/useManageStore';
 import { formatCurrency } from '@/utils/priceFormatter';
 
 interface ManageStoreProductsProps {
   products: StoreProduct[];
-  onAdd: (product: Omit<StoreProduct, 'id' | 'created_at'>) => Promise<boolean>;
-  onUpdate: (id: string, product: Partial<StoreProduct>) => Promise<boolean>;
   onDelete: (id: string) => Promise<boolean>;
-  onUploadImage: (file: File) => Promise<string>;
-  saving: boolean;
 }
 
 const ManageStoreProducts: React.FC<ManageStoreProductsProps> = ({
-  products, onAdd, onUpdate, onDelete, onUploadImage, saving
+  products, onDelete
 }) => {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<StoreProduct | null>(null);
-
-  const handleEdit = (product: StoreProduct) => {
-    setEditingProduct(product);
-    setDialogOpen(true);
-  };
-
-  const handleAdd = () => {
-    setEditingProduct(null);
-    setDialogOpen(true);
-  };
-
-  const handleSave = async (product: Omit<StoreProduct, 'id' | 'created_at'>) => {
-    if (editingProduct) {
-      return onUpdate(editingProduct.id, product);
-    }
-    return onAdd(product);
-  };
+  const navigate = useNavigate();
 
   const handleDelete = async (id: string) => {
     if (window.confirm('Tem certeza que deseja remover este produto?')) {
@@ -49,7 +27,7 @@ const ManageStoreProducts: React.FC<ManageStoreProductsProps> = ({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-foreground">Produtos ({products.length})</h3>
-        <Button onClick={handleAdd} size="sm">
+        <Button onClick={() => navigate('/gerenciar-loja/produto')} size="sm">
           <Plus className="w-4 h-4 mr-1" /> Adicionar
         </Button>
       </div>
@@ -58,7 +36,7 @@ const ManageStoreProducts: React.FC<ManageStoreProductsProps> = ({
         <Card className="p-8 text-center">
           <Package className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
           <p className="text-muted-foreground">Nenhum produto cadastrado</p>
-          <Button onClick={handleAdd} variant="outline" className="mt-3">
+          <Button onClick={() => navigate('/gerenciar-loja/produto')} variant="outline" className="mt-3">
             <Plus className="w-4 h-4 mr-1" /> Adicionar primeiro produto
           </Button>
         </Card>
@@ -96,7 +74,7 @@ const ManageStoreProducts: React.FC<ManageStoreProductsProps> = ({
                 </div>
               </div>
               <div className="flex gap-1 flex-shrink-0">
-                <Button variant="ghost" size="icon" onClick={() => handleEdit(product)}>
+                <Button variant="ghost" size="icon" onClick={() => navigate(`/gerenciar-loja/produto/${product.id}`)}>
                   <Pencil className="w-4 h-4" />
                 </Button>
                 <Button variant="ghost" size="icon" onClick={() => handleDelete(product.id)} className="text-destructive hover:text-destructive">
@@ -107,15 +85,6 @@ const ManageStoreProducts: React.FC<ManageStoreProductsProps> = ({
           ))}
         </div>
       )}
-
-      <ProductFormDialog
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
-        onSave={handleSave}
-        onUploadImage={onUploadImage}
-        product={editingProduct}
-        saving={saving}
-      />
     </div>
   );
 };
