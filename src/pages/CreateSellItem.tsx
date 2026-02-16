@@ -1,0 +1,558 @@
+
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Header from '../components/Header';
+import ScrollToTop from '../components/ScrollToTop';
+import BottomNavigation from '../components/BottomNavigation';
+import { Toaster } from "@/components/ui/toaster";
+import { Tag, MessageCircle, Image, DollarSign, Gift, RefreshCw } from 'lucide-react';
+
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/contexts/AuthContext';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { useProfileData } from '@/hooks/profile/useProfileData';
+import { uploadSellItemImages } from '@/utils/sellItemImageUpload';
+import { useSellItems } from '@/hooks/useSellItems';
+import { parseCurrency } from '@/utils/priceFormatter';
+import { logger } from '@/utils/logger';
+import { 
+  RadioGroup, 
+  RadioGroupItem 
+} from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import * as z from "zod";
+
+// Define form schema with validations
+const formSchema = z.object({
+  title: z.string().min(5, "Título deve ter no mínimo 5 caracteres"),
+  description: z.string().min(20, "Descrição deve ter no mínimo 20 caracteres"),
+  price: z.coerce.number().min(0, "Preço deve ser maior que 0").optional(),
+  location: z.string().min(3, "Localização é obrigatória"),
+  itemType: z.enum(["sell", "trade", "donate"], {
+    required_error: "Selecione o tipo de anúncio",
+  }),
+}).refine(data => {
+  // Only require price to be greater than 0 for 'sell' and 'trade' types
+  if (data.itemType === 'sell' || data.itemType === 'trade') {
+    return data.price !== undefined && data.price > 0;
+  }
+  return true;
+}, {
+  message: "Preço deve ser maior que 0 para itens à venda ou troca",
+  path: ["price"],
+});
+
+const CreateSellItem: React.FC = () => {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const { displayProfile, profile, isLoading } = useProfileData();
+  const { createSellItem } = useSellItems();
+  
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isProfileComplete, setIsProfileComplete] = useState(false);
+  const [accountAgeDays, setAccountAgeDays] = useState(0);
+  
+  const [displayPrice, setDisplayPrice] = useState<string>("");
+  
+  // Initialize form
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      price: undefined,
+      location: displayProfile.neighborhood || "",
+      itemType: "sell",
+    },
+  });
+
+  // Watch the item type to conditionally validate price
+  const watchItemType = form.watch("itemType");
+  
+  // Update price validation based on item type
+  useEffect(() => {
+    if (watchItemType === "donate") {
+      form.setValue("price", 0);
+      setDisplayPrice("");
+    }
+  }, [watchItemType, form]);
+  
+  // Verificação automática do perfil ao carregar a página
+  useEffect(() => {
+    if (profile) {
+      // Verificar WhatsApp e Avatar primeiro (obrigatórios para todos)
+      const hasWhatsapp = profile?.whatsapp && profile.whatsapp.trim().length > 0;
+      const hasAvatar = profile?.avatar_url && profile.avatar_url.trim().length > 0;
+      
+      if (!hasWhatsapp || !hasAvatar) {
+        logger.log("Perfil incompleto, redirecionando...", { hasWhatsapp, hasAvatar });
+        navigate("/complete-sell-profile");
+        return;
+      }
+      
+      // Verificar outros campos obrigatórios
+      const requiredFields = [
+        profile.name,
+        profile.whatsapp,
+        profile.city,
+        profile.neighborhood
+      ];
+      
+      setIsProfileComplete(!requiredFields.some(field => !field));
+      
+      // Calculate account age
+      if (user?.created_at) {
+        const creationDate = new Date(user.created_at);
+        const currentDate = new Date();
+        const diffTime = Math.abs(currentDate.getTime() - creationDate.getTime());
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        setAccountAgeDays(diffDays);
+      }
+    }
+  }, [profile, user, navigate]);
+  
+  // Handle image selection
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const filesArray = Array.from(e.target.files);
+      
+      // Limit to max 5 images total
+      if (selectedImages.length + filesArray.length > 5) {
+        toast({
+          title: "Limite de imagens",
+          description: "Você pode adicionar no máximo 5 imagens.",
+          variant: "destructive",
+        });
+        return;
+      }
+      
+      const newImages = [...selectedImages, ...filesArray];
+      setSelectedImages(newImages);
+      
+      // Create preview URLs
+      const newImageUrls = filesArray.map(file => URL.createObjectURL(file));
+      setImagePreviewUrls([...imagePreviewUrls, ...newImageUrls]);
+    }
+  };
+  
+  // Remove an image
+  const removeImage = (index: number) => {
+    const newImages = [...selectedImages];
+    newImages.splice(index, 1);
+    setSelectedImages(newImages);
+    
+    const newImageUrls = [...imagePreviewUrls];
+    URL.revokeObjectURL(newImageUrls[index]);
+    newImageUrls.splice(index, 1);
+    setImagePreviewUrls(newImageUrls);
+  };
+  
+  // Check if publish is allowed
+  const canPublish = () => {
+    const isVerified = profile?.is_verified || false;
+    const hasWhatsapp = profile?.whatsapp && profile.whatsapp.trim().length > 0;
+    
+    // TODOS os usuários precisam ter WhatsApp
+    if (!hasWhatsapp) {
+      return false;
+    }
+    
+    // Usuários verificados só precisam de WhatsApp e imagens
+    if (isVerified) {
+      return (
+        selectedImages.length >= 3 && 
+        selectedImages.length <= 5 &&
+        !isSubmitting
+      );
+    }
+    
+    // Usuários não verificados precisam 5+ dias de conta
+    return (
+      accountAgeDays >= 5 && 
+      selectedImages.length >= 3 && 
+      selectedImages.length <= 5 &&
+      !isSubmitting
+    );
+  };
+
+  // Handle form submission
+  const onSubmit = async (data: z.infer<typeof formSchema>) => {
+    // Validate images first
+    if (selectedImages.length < 3) {
+      toast({
+        title: "Imagens insuficientes",
+        description: "Você precisa adicionar pelo menos 3 imagens.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    const isVerified = profile?.is_verified || false;
+    
+    // Usuários verificados não precisam esperar 5 dias
+    if (!isVerified && accountAgeDays < 5) {
+      toast({
+        title: "Conta recente",
+        description: "Sua conta precisa ter pelo menos 5 dias para publicar anúncios.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      
+      // Fazer upload das imagens
+      const imageUrls = await uploadSellItemImages(selectedImages);
+      
+      // Criar o item no Supabase
+      const newItem = await createSellItem({
+        title: data.title,
+        description: data.description,
+        price: data.itemType === 'donate' ? 0 : data.price || 0,
+        images: imageUrls,
+        location: data.location,
+        item_type: data.itemType,
+        is_active: true
+      });
+      
+      if (newItem) {
+        toast({
+          title: "Item publicado!",
+          description: "Seu anúncio foi compartilhado com sucesso.",
+          duration: 3000,
+        });
+        
+        // Navegar de volta para a listagem de itens
+        navigate('/sell-items');
+      }
+    } catch (error) {
+      logger.error('Erro ao criar anúncio:', error);
+      toast({
+        title: "Erro ao publicar",
+        description: "Ocorreu um erro ao publicar seu anúncio. Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+  
+  // Handle cancel
+  const handleCancel = () => {
+    navigate('/sell-items');
+  };
+
+  // Handle profile completed - refetch profile
+  const handleProfileCompleted = async () => {
+    // Trigger a re-render by refetching profile data
+    window.location.reload();
+  };
+
+  return (
+    <div className="min-h-screen pb-20">
+      <Header title="Criar Anúncio" showBackButton />
+      
+      <div className="max-w-lg mx-auto px-4 pt-4">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <Card className="mb-6">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3 mb-4">
+                  <Avatar className="w-10 h-10">
+                    <AvatarImage src={displayProfile.avatarUrl} alt={displayProfile.name} />
+                    <AvatarFallback>{displayProfile.name.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="font-semibold">{displayProfile.name}</p>
+                  </div>
+                </div>
+                
+                <div className="space-y-4">
+                  {/* Item type selector */}
+                  <FormField
+                    control={form.control}
+                    name="itemType"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Tipo de anúncio</FormLabel>
+                        <RadioGroup
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          className="flex space-x-4"
+                        >
+                          <FormItem className="flex items-center space-x-2">
+                            <FormControl>
+                              <RadioGroupItem value="sell" id="item-sell" />
+                            </FormControl>
+                            <Label htmlFor="item-sell" className="flex items-center">
+                              <DollarSign className="h-4 w-4 mr-1" />
+                              Vender
+                            </Label>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-2">
+                            <FormControl>
+                              <RadioGroupItem value="trade" id="item-trade" />
+                            </FormControl>
+                            <Label htmlFor="item-trade" className="flex items-center">
+                              <RefreshCw className="h-4 w-4 mr-1" />
+                              Trocar
+                            </Label>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-2">
+                            <FormControl>
+                              <RadioGroupItem value="donate" id="item-donate" />
+                            </FormControl>
+                            <Label htmlFor="item-donate" className="flex items-center">
+                              <Gift className="h-4 w-4 mr-1" />
+                              Doar
+                            </Label>
+                          </FormItem>
+                        </RadioGroup>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  {/* Title field */}
+                  <FormField
+                    control={form.control}
+                    name="title"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Título do anúncio</FormLabel>
+                        <FormControl>
+                          <Input {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  {/* Price field - Conditional based on item type */}
+                  {watchItemType !== "donate" && (
+                    <FormField
+                      control={form.control}
+                      name="price"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Preço (R$)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="text"
+                              inputMode="decimal"
+                              placeholder="0,00"
+                              value={displayPrice}
+                              onChange={e => {
+                                const value = e.target.value;
+                                setDisplayPrice(value);
+                                const numValue = parseCurrency(value);
+                                field.onChange(numValue);
+                              }}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                  
+                  {/* Location field */}
+                  <FormField
+                    control={form.control}
+                    name="location"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Localização</FormLabel>
+                        <FormControl>
+                          <Input {...field} placeholder="Bairro, cidade" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  {/* Description field */}
+                  <FormField
+                    control={form.control}
+                    name="description"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Descrição completa</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            {...field}
+                            className="min-h-[100px]" 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  {/* Image upload area */}
+                  <div className="space-y-2">
+                    <Label htmlFor="item-images">
+                      Imagens ({selectedImages.length}/5) - Mínimo 3
+                    </Label>
+                    
+                    <div 
+                      className={`border-2 border-dashed rounded-md p-4 text-center ${
+                        selectedImages.length > 0 ? 'border-primary' : 'border-muted-foreground/25'
+                      } ${selectedImages.length >= 5 ? 'opacity-50 pointer-events-none' : ''}`}
+                      onClick={() => selectedImages.length < 5 && document.getElementById('item-images')?.click()}
+                    >
+                      {selectedImages.length === 0 ? (
+                        <>
+                          <Image className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                          <p className="text-sm font-medium">Clique para adicionar fotos (3-5)</p>
+                          <p className="text-xs text-muted-foreground">ou arraste e solte</p>
+                        </>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">
+                          {selectedImages.length < 3 
+                            ? `Adicione mais ${3 - selectedImages.length} imagens no mínimo` 
+                            : selectedImages.length < 5 
+                              ? 'Clique para adicionar mais imagens (opcional)' 
+                              : 'Limite máximo de imagens atingido'}
+                        </p>
+                      )}
+                      <input
+                        id="item-images"
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={handleImageChange}
+                        disabled={selectedImages.length >= 5}
+                      />
+                    </div>
+                    
+                    {/* Image previews */}
+                    {imagePreviewUrls.length > 0 && (
+                      <div className="grid grid-cols-3 gap-2 mt-2">
+                        {imagePreviewUrls.map((url, index) => (
+                          <div key={index} className="relative rounded-md overflow-hidden h-24">
+                            <img 
+                              src={url} 
+                              alt={`Preview ${index + 1}`} 
+                              className="w-full h-full object-cover" 
+                            />
+                            <Button 
+                              variant="destructive" 
+                              size="sm" 
+                              className="absolute top-1 right-1 h-6 w-6 p-0 rounded-full"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeImage(index);
+                              }}
+                            >
+                              ×
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                
+                <div className="flex justify-end gap-2 mt-6">
+                  <Button 
+                    variant="outline" 
+                    type="button"
+                    onClick={handleCancel}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button 
+                    type="submit"
+                    disabled={!canPublish()}
+                  >
+                    {isSubmitting ? 'Publicando...' : 'Publicar'}
+                  </Button>
+                </div>
+                
+                {/* Show reasons why publishing might be disabled */}
+                {(() => {
+                  const isVerified = profile?.is_verified || false;
+                  const hasWhatsapp = profile?.whatsapp && profile.whatsapp.trim().length > 0;
+                  
+                  // Usuários verificados
+                  if (isVerified) {
+                    if (!hasWhatsapp) {
+                      return (
+                        <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20">
+                          <p className="text-sm text-destructive">• Adicione um WhatsApp para publicar</p>
+                        </div>
+                      );
+                    } else if (selectedImages.length >= 3) {
+                      return (
+                        <div className="mt-4 p-3 rounded-md bg-primary/10 border border-primary/20">
+                          <p className="text-sm text-primary">
+                            ✓ Você é um usuário verificado e tem permissões completas para publicar.
+                          </p>
+                        </div>
+                      );
+                    } else {
+                      // Verificado mas sem imagens suficientes - mostrar APENAS sobre imagens
+                      return (
+                        <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20 space-y-1">
+                          <p className="text-sm text-destructive">• Adicione pelo menos 3 imagens para publicar</p>
+                        </div>
+                      );
+                    }
+                  }
+                  
+                  // Usuários não verificados - mostrar todas as restrições
+                  const needsMoreDays = accountAgeDays < 5;
+                  return (!hasWhatsapp || needsMoreDays || selectedImages.length < 3) && (
+                    <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20 space-y-1">
+                      {!hasWhatsapp && <p className="text-sm text-destructive">• Adicione um WhatsApp para publicar</p>}
+                      {needsMoreDays && (
+                        <div>
+                          <p className="text-sm text-destructive">• Sua conta precisa ter pelo menos 5 dias (atualmente: {accountAgeDays} dias)</p>
+                        </div>
+                      )}
+                      {selectedImages.length < 3 && <p className="text-sm text-destructive">• Adicione pelo menos 3 imagens</p>}
+                    </div>
+                  );
+                })()}
+              </CardContent>
+            </Card>
+          </form>
+        </Form>
+      </div>
+
+      <ScrollToTop />
+      <BottomNavigation />
+      <Toaster />
+    </div>
+  );
+};
+
+export default CreateSellItem;

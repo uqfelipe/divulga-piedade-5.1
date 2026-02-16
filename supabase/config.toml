@@ -1,0 +1,13 @@
+project_id = "lrjmlkrzvinscrmznkzx"
+
+[functions.track-business-analytics]
+verify_jwt = true
+
+[functions.admin-update-business-images]
+verify_jwt = false
+
+[functions.delete-user-account]
+verify_jwt = true
+
+[functions.send-recovery-email]
+verify_jwt = false

@@ -1,0 +1,56 @@
+# Divulga Piedade - Plataforma Digital
+# https://divulgapiedade.com
+
+# Google Bot (prioridade máxima)
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 0
+
+# Google News Bot
+User-agent: Googlebot-News
+Allow: /n/
+Allow: /news
+Crawl-delay: 0
+
+# Bing Bot
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 0
+
+# Social Media Bots
+User-agent: Twitterbot
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: LinkedInBot
+Allow: /
+
+User-agent: WhatsApp
+Allow: /
+
+# Outros bots
+User-agent: *
+Allow: /
+Crawl-delay: 1
+
+# Páginas protegidas/privadas (não indexar)
+Disallow: /profile
+Disallow: /edit-profile
+Disallow: /favorites
+Disallow: /notifications
+Disallow: /create-post
+Disallow: /create-sell-item
+Disallow: /edit-post
+Disallow: /edit-sell-item
+Disallow: /my-posts
+Disallow: /my-sell-items
+Disallow: /complete-profile
+Disallow: /complete-sell-profile
+Disallow: /debug/
+Disallow: /manutencao
+Disallow: /storage-debug
+
+# Sitemap Dinâmico (principal - atualizado em tempo real)
+Sitemap: https://divulgapiedade.com/sitemap.xml
