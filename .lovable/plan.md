@@ -1,40 +1,24 @@
 
 
-# Contatos com estilo expansivel (Collapsible)
+# Adicionar campo para alterar o link da loja
 
 ## Resumo
-Redesenhar a secao de contatos para usar cards expansiveis estilo lista de contatos do celular. O usuario ve apenas o nome e icone do contato, e ao tocar expande para revelar o numero, descricao e botoes de acao (Ligar/WhatsApp). Usa o componente `Collapsible` do Radix ja instalado no projeto.
+Adicionar um campo editavel no formulario de informacoes da loja (`/gerenciar-loja` > aba Info) que permite ao usuario personalizar o slug da URL da loja. O usuario podera ver e editar o link completo (ex: `divulgapiedade.com/c/mercadinho-bom-preco`).
 
-## Visual
+## Alteracoes
 
-Fechado:
-```text
-+------------------------------------------+
-| [icon]  Nome do Contato            [v]   |
-+------------------------------------------+
-```
+### 1. `src/components/manage-store/ManageStoreInfo.tsx`
+- Adicionar o campo `slug` no estado do formulario, inicializado com `business.slug`
+- Adicionar uma secao visual "Link da Loja" dentro do card de Informacoes Basicas (ou como card separado no topo)
+- O campo mostra um preview do link completo: `divulgapiedade.com/c/` + slug editavel
+- O slug e formatado automaticamente ao digitar: lowercase, sem acentos, espacos viram hifens, apenas letras/numeros/hifens permitidos
+- Incluir o `slug` no objeto enviado ao `onSave`
 
-Aberto:
-```text
-+------------------------------------------+
-| [icon]  Nome do Contato            [^]   |
-|------------------------------------------|
-|  Descricao do contato aqui               |
-|  (11) 99999-9999                         |
-|  [  Ligar  ]  [  WhatsApp  ]            |
-+------------------------------------------+
-```
+### 2. `src/hooks/useManageStore.ts`
+- Nenhuma alteracao necessaria -- o `updateStoreInfo` ja aceita qualquer campo parcial de `StoreBusiness` e envia ao banco. O campo `slug` ja existe na interface `StoreBusiness`.
 
-## Alteracoes tecnicas
+## Detalhes tecnicos
 
-### `src/pages/Essencial.tsx`
-
-1. Adicionar import do `Collapsible`, `CollapsibleTrigger`, `CollapsibleContent` de `@/components/ui/collapsible`
-2. Adicionar import do icone `ChevronDown` do lucide-react
-3. Substituir os cards de contato (linhas 336-361) por cards com `Collapsible`:
-   - O `CollapsibleTrigger` mostra icone do contato + nome + seta chevron
-   - O `CollapsibleContent` revela descricao, numero de telefone e botoes de Ligar/WhatsApp
-   - A seta gira 180 graus ao expandir usando `data-[state=open]:rotate-180` com transicao suave
-4. Manter os headers de categoria como estao (separadores visuais)
-5. Remover o numero de telefone e botoes que ficavam visiveis sem expandir
-
+- O campo slug sera sanitizado no front-end com regex: `value.toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-')`
+- O banco ja tem uma funcao `generate_business_slug` que garante unicidade, porem aqui o usuario esta definindo manualmente. Se houver conflito, o erro do banco sera capturado e exibido via toast.
+- O campo tera um icone de `Link` e texto auxiliar mostrando o URL completo como preview.
