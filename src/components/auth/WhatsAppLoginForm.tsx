@@ -86,7 +86,32 @@ const WhatsAppLoginForm = () => {
 
       if (data?.verified) {
         toast.success("Código verificado!");
-        setStep(step === 'forgot-code' ? 'reset-password' : 'register');
+
+        if (step === 'forgot-code') {
+          setStep('reset-password');
+          return;
+        }
+
+        // Tentar login direto (usuário existente)
+        const { data: authData, error: authError } = await supabase.functions.invoke('whatsapp-auth', {
+          body: { phone: getFullPhone(), action: 'login-with-code' },
+        });
+
+        if (authData?.session) {
+          await supabase.auth.setSession({
+            access_token: authData.session.access_token,
+            refresh_token: authData.session.refresh_token,
+          });
+          toast.success("Login realizado!");
+          navigate('/');
+        } else if (authData?.exists === false || authData?.error === 'Conta não encontrada.') {
+          // Usuário novo - ir para registro
+          setStep('register');
+        } else {
+          // Outro erro
+          toast.error(authData?.error || "Erro ao fazer login.");
+          setStep('register');
+        }
       }
     } catch (err: any) {
       console.error(err);
