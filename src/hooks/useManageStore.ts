@@ -1,0 +1,267 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from '@/hooks/use-toast';
+import { uploadImageToSupabase } from '@/utils/imageUpload';
+import { useQueryClient } from '@tanstack/react-query';
+
+export interface StoreProduct {
+  id: string;
+  name: string;
+  price: number;
+  description?: string;
+  category?: string;
+  image_url?: string;
+  images?: string[];
+  in_stock?: boolean;
+  on_promotion?: boolean;
+  original_price?: number;
+  created_at?: string;
+}
+
+export interface StoreBusiness {
+  business_id: number;
+  name: string;
+  slug?: string;
+  description?: string;
+  category?: string;
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  website?: string;
+  instagram?: string;
+  facebook?: string;
+  avatar_url?: string;
+  cover_image?: string;
+  fotos?: any;
+  address_street?: string;
+  address_number?: string;
+  address_neighborhood?: string;
+  address_city?: string;
+  address_state?: string;
+  address_zip?: string;
+  opening_hours?: any;
+  delivery?: boolean;
+  takeout?: boolean;
+  accepts_card?: boolean;
+  accepts_pix?: boolean;
+  is_open?: boolean;
+  products?: StoreProduct[];
+}
+
+export const useManageStore = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [business, setBusiness] = useState<StoreBusiness | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const fetchBusiness = async () => {
+    if (!user) { setLoading(false); return; }
+    
+    try {
+      // First try by user_id
+      let { data, error } = await supabase
+        .from('business_profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      // If not found by user_id, try by acesso_email
+      if (!data && user.email) {
+        const res = await supabase
+          .from('business_profiles')
+          .select('*')
+          .ilike('acesso_email', user.email)
+          .maybeSingle();
+        data = res.data;
+        error = res.error;
+      }
+
+      if (error) throw error;
+
+      if (data) {
+        const products = Array.isArray(data.products) ? data.products : [];
+        setBusiness({
+          ...data,
+          products: products as unknown as StoreProduct[],
+        } as StoreBusiness);
+      }
+    } catch (err: any) {
+      console.error('Error fetching business:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { fetchBusiness(); }, [user]);
+
+  // Products CRUD
+  const saveProducts = async (products: StoreProduct[]) => {
+    if (!business) return false;
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('business_profiles')
+        .update({ products: products as any })
+        .eq('business_id', business.business_id);
+      if (error) throw error;
+      setBusiness(prev => prev ? { ...prev, products } : null);
+      return true;
+    } catch (err: any) {
+      toast({ title: 'Erro ao salvar produtos', description: err.message, variant: 'destructive' });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addProduct = async (product: Omit<StoreProduct, 'id' | 'created_at'>) => {
+    const newProduct: StoreProduct = {
+      ...product,
+      id: crypto.randomUUID(),
+      created_at: new Date().toISOString(),
+    };
+    const updated = [...(business?.products || []), newProduct];
+    const ok = await saveProducts(updated);
+    if (ok) toast({ title: 'Produto adicionado!' });
+    return ok;
+  };
+
+  const updateProduct = async (id: string, product: Partial<StoreProduct>) => {
+    const updated = (business?.products || []).map(p => p.id === id ? { ...p, ...product } : p);
+    const ok = await saveProducts(updated);
+    if (ok) toast({ title: 'Produto atualizado!' });
+    return ok;
+  };
+
+  const deleteProduct = async (id: string) => {
+    const updated = (business?.products || []).filter(p => p.id !== id);
+    const ok = await saveProducts(updated);
+    if (ok) toast({ title: 'Produto removido!' });
+    return ok;
+  };
+
+  // Upload product image
+  const uploadProductImage = async (file: File) => {
+    if (!business) return '';
+    return uploadImageToSupabase(file, 'product-images', `business-${business.business_id}`, 'product');
+  };
+
+  // Update store info
+  const updateStoreInfo = async (info: Partial<StoreBusiness>) => {
+    if (!business) return false;
+    setSaving(true);
+    try {
+      const { products, business_id, ...updateData } = info as any;
+      const { error } = await supabase
+        .from('business_profiles')
+        .update(updateData)
+        .eq('business_id', business.business_id);
+      if (error) throw error;
+      setBusiness(prev => prev ? { ...prev, ...info } : null);
+      toast({ title: 'Informações atualizadas!' });
+      return true;
+    } catch (err: any) {
+      toast({ title: 'Erro ao salvar', description: err.message, variant: 'destructive' });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Photos
+  const uploadAvatar = async (file: File) => {
+    if (!business) return null;
+    setSaving(true);
+    try {
+      const url = await uploadImageToSupabase(file, 'business-images', `business-${business.business_id}`, 'avatar');
+      if (!url) throw new Error('Falha no upload');
+      const { error } = await supabase.from('business_profiles').update({ avatar_url: url }).eq('business_id', business.business_id);
+      if (error) throw error;
+      setBusiness(prev => prev ? { ...prev, avatar_url: url } : null);
+      toast({ title: 'Logo atualizado!' });
+      return url;
+    } catch (err: any) {
+      toast({ title: 'Erro ao atualizar logo', description: err.message, variant: 'destructive' });
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const uploadCover = async (file: File) => {
+    if (!business) return null;
+    setSaving(true);
+    try {
+      const url = await uploadImageToSupabase(file, 'business-images', `business-${business.business_id}`, 'cover');
+      if (!url) throw new Error('Falha no upload');
+      const { error } = await supabase.from('business_profiles').update({ cover_image: url }).eq('business_id', business.business_id);
+      if (error) throw error;
+      setBusiness(prev => prev ? { ...prev, cover_image: url } : null);
+      toast({ title: 'Capa atualizada!' });
+      return url;
+    } catch (err: any) {
+      toast({ title: 'Erro ao atualizar capa', description: err.message, variant: 'destructive' });
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addGalleryPhoto = async (file: File) => {
+    if (!business) return null;
+    setSaving(true);
+    try {
+      const url = await uploadImageToSupabase(file, 'business-images', `business-${business.business_id}`, 'post');
+      if (!url) throw new Error('Falha no upload');
+      const currentPhotos = Array.isArray(business.fotos) ? business.fotos : [];
+      const newPhotos = [...currentPhotos, url];
+      const { error } = await supabase.from('business_profiles').update({ fotos: newPhotos as any }).eq('business_id', business.business_id);
+      if (error) throw error;
+      setBusiness(prev => prev ? { ...prev, fotos: newPhotos } : null);
+      toast({ title: 'Foto adicionada!' });
+      return url;
+    } catch (err: any) {
+      toast({ title: 'Erro ao adicionar foto', description: err.message, variant: 'destructive' });
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeGalleryPhoto = async (photoUrl: string) => {
+    if (!business) return false;
+    setSaving(true);
+    try {
+      const currentPhotos = Array.isArray(business.fotos) ? business.fotos : [];
+      const newPhotos = currentPhotos.filter((p: string) => p !== photoUrl);
+      const { error } = await supabase.from('business_profiles').update({ fotos: newPhotos as any }).eq('business_id', business.business_id);
+      if (error) throw error;
+      setBusiness(prev => prev ? { ...prev, fotos: newPhotos } : null);
+      toast({ title: 'Foto removida!' });
+      return true;
+    } catch (err: any) {
+      toast({ title: 'Erro ao remover foto', description: err.message, variant: 'destructive' });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return {
+    business,
+    loading,
+    saving,
+    fetchBusiness,
+    addProduct,
+    updateProduct,
+    deleteProduct,
+    uploadProductImage,
+    updateStoreInfo,
+    uploadAvatar,
+    uploadCover,
+    addGalleryPhoto,
+    removeGalleryPhoto,
+  };
+};
