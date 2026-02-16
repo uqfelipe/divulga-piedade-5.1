@@ -2,10 +2,10 @@ import React, { useState, useMemo } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Star, MessageSquare, Filter } from 'lucide-react';
+import { Star, MessageSquare, Pencil, Trash2 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import BusinessResponseForm from '@/components/businesses/BusinessResponseForm';
-import { submitBusinessResponse } from '@/utils/businessResponseActions';
+import { submitBusinessResponse, updateBusinessResponse, deleteBusinessResponse } from '@/utils/businessResponseActions';
 import { toast } from '@/hooks/use-toast';
 import type { StoreBusiness } from '@/hooks/useManageStore';
 import { format } from 'date-fns';
@@ -20,6 +20,7 @@ type FilterType = 'all' | 'pending' | 'responded';
 
 const ManageStoreRatings: React.FC<ManageStoreRatingsProps> = ({ business, onRefresh }) => {
   const [respondingTo, setRespondingTo] = useState<string | null>(null);
+  const [editingTo, setEditingTo] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [filter, setFilter] = useState<FilterType>('all');
 
@@ -62,6 +63,40 @@ const ManageStoreRatings: React.FC<ManageStoreRatingsProps> = ({ business, onRef
       onRefresh();
     } catch (err: any) {
       toast({ title: 'Erro ao enviar resposta', description: err.message, variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleEditResponse = async (reviewId: string, response: string) => {
+    setIsSubmitting(true);
+    try {
+      await updateBusinessResponse({
+        businessId: business.business_id,
+        reviewId,
+        response,
+      });
+      toast({ title: 'Resposta editada com sucesso!' });
+      setEditingTo(null);
+      onRefresh();
+    } catch (err: any) {
+      toast({ title: 'Erro ao editar resposta', description: err.message, variant: 'destructive' });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteResponse = async (reviewId: string) => {
+    setIsSubmitting(true);
+    try {
+      await deleteBusinessResponse({
+        businessId: business.business_id,
+        reviewId,
+      });
+      toast({ title: 'Resposta excluída com sucesso!' });
+      onRefresh();
+    } catch (err: any) {
+      toast({ title: 'Erro ao excluir resposta', description: err.message, variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
@@ -172,11 +207,33 @@ const ManageStoreRatings: React.FC<ManageStoreRatingsProps> = ({ business, onRef
               </div>
 
               {/* Existing response */}
-              {review.response && (
+              {review.response && editingTo !== review.id && (
                 <div className="ml-8 sm:ml-11 p-3 bg-primary/5 rounded-lg border border-primary/10">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <MessageSquare className="w-3.5 h-3.5 text-primary" />
-                    <span className="text-xs font-medium text-primary">Resposta do estabelecimento</span>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-1.5">
+                      <MessageSquare className="w-3.5 h-3.5 text-primary" />
+                      <span className="text-xs font-medium text-primary">Resposta do estabelecimento</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => setEditingTo(review.id)}
+                        disabled={isSubmitting}
+                      >
+                        <Pencil className="w-3 h-3 text-muted-foreground" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 text-destructive hover:text-destructive"
+                        onClick={() => handleDeleteResponse(review.id)}
+                        disabled={isSubmitting}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    </div>
                   </div>
                   <p className="text-sm text-foreground">{review.response}</p>
                   {review.response_date && (
@@ -184,6 +241,19 @@ const ManageStoreRatings: React.FC<ManageStoreRatingsProps> = ({ business, onRef
                       {format(new Date(review.response_date), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
                     </span>
                   )}
+                </div>
+              )}
+
+              {/* Edit response form */}
+              {editingTo === review.id && (
+                <div className="ml-8 sm:ml-11">
+                  <BusinessResponseForm
+                    reviewId={review.id}
+                    onSubmit={(response) => handleEditResponse(review.id, response)}
+                    onCancel={() => setEditingTo(null)}
+                    isSubmitting={isSubmitting}
+                    initialValue={review.response || ''}
+                  />
                 </div>
               )}
 
