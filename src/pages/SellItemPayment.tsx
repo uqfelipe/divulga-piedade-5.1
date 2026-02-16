@@ -33,12 +33,55 @@ const SellItemPayment: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const sellItemData = location.state?.sellItemData;
+  const existingPaymentId = location.state?.paymentId;
   const itemPrice = sellItemData?.price || 0;
   const fee = itemPrice > 100 ? 5.90 : 2.00;
 
-  // Create payment on mount
+  // Create payment on mount or resume existing
   useEffect(() => {
-    if (!sellItemData || !user) {
+    if (!user) {
+      navigate('/create-sell-item');
+      return;
+    }
+
+    // Resume existing payment
+    if (existingPaymentId) {
+      const resumePayment = async () => {
+        try {
+          setIsLoading(true);
+          setError(null);
+
+          const { data, error: dbError } = await supabase
+            .from('sell_item_payments')
+            .select('*')
+            .eq('id', existingPaymentId)
+            .eq('user_id', user.id)
+            .single();
+
+          if (dbError) throw dbError;
+
+          setPaymentData({
+            paymentId: data.id,
+            fee: data.amount,
+            qrCodeBase64: data.qr_code_base64 || '',
+            qrCodeUrl: data.qr_code_url || '',
+            copyPaste: data.copy_paste || '',
+            transactionId: data.transaction_id || '',
+          });
+        } catch (err: any) {
+          console.error('Error resuming payment:', err);
+          setError('Não foi possível carregar o pagamento. Tente novamente.');
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      resumePayment();
+      return;
+    }
+
+    // Create new payment
+    if (!sellItemData) {
       navigate('/create-sell-item');
       return;
     }
@@ -64,7 +107,7 @@ const SellItemPayment: React.FC = () => {
     };
 
     createPayment();
-  }, [sellItemData, user, navigate, itemPrice]);
+  }, [sellItemData, user, navigate, itemPrice, existingPaymentId]);
 
   // Auto-check payment status every 10 seconds
   const checkPayment = useCallback(async () => {
