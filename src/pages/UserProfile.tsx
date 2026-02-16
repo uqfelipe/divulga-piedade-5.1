@@ -138,7 +138,7 @@ const UserProfile = () => {
           <UserProfileTabs 
             userId={userId || ""}
             displayProfile={displayProfile}
-            posts={posts}
+            
             sellItems={sellItems}
             isProfileComplete={isProfileComplete()}
           />
