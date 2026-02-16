@@ -6,7 +6,18 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/ui/card';
 import { Loader2, Save } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import type { StoreBusiness } from '@/hooks/useManageStore';
+
+const HOURS_OPTIONS = Array.from({ length: 24 }, (_, h) =>
+  ['00', '30'].map(m => `${String(h).padStart(2, '0')}:${m}`)
+).flat();
 
 const DAYS = [
   { key: 'segunda', label: 'Segunda-feira' },
@@ -214,23 +225,27 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
                 </div>
                 {!day.closed && (
                   <div className="flex items-center gap-2 pl-0 sm:pl-4">
-                    <input
-                      type="time"
-                      value={day.open}
-                      onChange={(e) => handleHoursChange(key, 'open', e.target.value)}
-                      className="w-[120px] text-sm h-10 rounded-md border border-input bg-background px-3 py-2 text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-calendar-picker-indicator]:invert-0 dark:[&::-webkit-calendar-picker-indicator]:invert"
-                      lang="pt-BR"
-                      step="60"
-                    />
+                    <Select value={day.open} onValueChange={(v) => handleHoursChange(key, 'open', v)}>
+                      <SelectTrigger className="w-[100px] text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {HOURS_OPTIONS.map(t => (
+                          <SelectItem key={t} value={t}>{t}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <span className="text-muted-foreground text-sm">às</span>
-                    <input
-                      type="time"
-                      value={day.close}
-                      onChange={(e) => handleHoursChange(key, 'close', e.target.value)}
-                      className="w-[120px] text-sm h-10 rounded-md border border-input bg-background px-3 py-2 text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-calendar-picker-indicator]:invert-0 dark:[&::-webkit-calendar-picker-indicator]:invert"
-                      lang="pt-BR"
-                      step="60"
-                    />
+                    <Select value={day.close} onValueChange={(v) => handleHoursChange(key, 'close', v)}>
+                      <SelectTrigger className="w-[100px] text-sm">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {HOURS_OPTIONS.map(t => (
+                          <SelectItem key={t} value={t}>{t}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 )}
               </div>
