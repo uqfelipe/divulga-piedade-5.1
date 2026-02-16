@@ -214,18 +214,22 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
                 </div>
                 {!day.closed && (
                   <div className="flex items-center gap-2 pl-0 sm:pl-4">
-                    <Input
+                    <input
                       type="time"
                       value={day.open}
                       onChange={(e) => handleHoursChange(key, 'open', e.target.value)}
-                      className="w-[120px] text-sm"
+                      className="w-[120px] text-sm h-10 rounded-md border border-input bg-background px-3 py-2 text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-calendar-picker-indicator]:invert-0 dark:[&::-webkit-calendar-picker-indicator]:invert"
+                      lang="pt-BR"
+                      step="60"
                     />
                     <span className="text-muted-foreground text-sm">às</span>
-                    <Input
+                    <input
                       type="time"
                       value={day.close}
                       onChange={(e) => handleHoursChange(key, 'close', e.target.value)}
-                      className="w-[120px] text-sm"
+                      className="w-[120px] text-sm h-10 rounded-md border border-input bg-background px-3 py-2 text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-calendar-picker-indicator]:invert-0 dark:[&::-webkit-calendar-picker-indicator]:invert"
+                      lang="pt-BR"
+                      step="60"
                     />
                   </div>
                 )}
