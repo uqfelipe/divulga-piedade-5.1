@@ -41,7 +41,16 @@ const MySellItems: React.FC = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setPendingPayments(data || []);
+      
+      // Deduplicate by item title, keeping only the most recent
+      const seen = new Map<string, any>();
+      for (const p of (data || [])) {
+        const itemTitle = (p.sell_item_data as any)?.title || p.id;
+        if (!seen.has(itemTitle)) {
+          seen.set(itemTitle, p);
+        }
+      }
+      setPendingPayments(Array.from(seen.values()));
     } catch (err) {
       console.error('Error fetching pending payments:', err);
     }

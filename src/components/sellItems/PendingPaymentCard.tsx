@@ -2,17 +2,16 @@ import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Clock, CreditCard, Trash2, Eye, MapPin } from 'lucide-react';
+import { Clock, CreditCard, Trash2, Eye, EyeOff, MapPin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/utils/priceFormatter';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
   Carousel,
   CarouselContent,
@@ -45,7 +44,7 @@ const PendingPaymentCard: React.FC<PendingPaymentCardProps> = ({ payment, onDele
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
   const itemData = payment.sell_item_data as any;
   const title = itemData?.title || 'Anúncio sem título';
@@ -89,7 +88,7 @@ const PendingPaymentCard: React.FC<PendingPaymentCardProps> = ({ payment, onDele
     val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
   return (
-    <>
+    <Collapsible open={isOpen} onOpenChange={setIsOpen}>
       <Card className="border-yellow-500/50 bg-yellow-50/30 dark:bg-yellow-950/10">
         <CardContent className="p-4">
           <div className="flex items-start justify-between mb-2">
@@ -110,10 +109,12 @@ const PendingPaymentCard: React.FC<PendingPaymentCardProps> = ({ payment, onDele
           </p>
 
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="flex-1" onClick={() => setShowPreview(true)}>
-              <Eye className="h-4 w-4 mr-1" />
-              Detalhes
-            </Button>
+            <CollapsibleTrigger asChild>
+              <Button size="sm" variant="outline" className="flex-1">
+                {isOpen ? <EyeOff className="h-4 w-4 mr-1" /> : <Eye className="h-4 w-4 mr-1" />}
+                {isOpen ? 'Ocultar' : 'Detalhes'}
+              </Button>
+            </CollapsibleTrigger>
             <Button size="sm" className="flex-1" onClick={handleResume}>
               <CreditCard className="h-4 w-4 mr-1" />
               Pagar agora
@@ -129,39 +130,33 @@ const PendingPaymentCard: React.FC<PendingPaymentCardProps> = ({ payment, onDele
             </Button>
           </div>
         </CardContent>
-      </Card>
 
-      <Dialog open={showPreview} onOpenChange={setShowPreview}>
-        <DialogContent className="w-[calc(100%-2rem)] max-w-md max-h-[85vh] overflow-y-auto p-4">
-          <DialogHeader>
-            <DialogTitle>Prévia do Anúncio</DialogTitle>
-          </DialogHeader>
+        <CollapsibleContent>
+          <div className="border-t px-4 pb-4 pt-3 space-y-3">
+            {images.length > 0 && (
+              <Carousel className="w-full overflow-hidden">
+                <CarouselContent>
+                  {images.map((img, idx) => (
+                    <CarouselItem key={idx}>
+                      <div className="relative pb-[75%] bg-muted rounded-lg overflow-hidden">
+                        <img
+                          src={img}
+                          alt={`${title} - ${idx + 1}`}
+                          className="absolute inset-0 w-full h-full object-cover"
+                        />
+                      </div>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+                {images.length > 1 && (
+                  <>
+                    <CarouselPrevious className="left-1 z-10" />
+                    <CarouselNext className="right-1 z-10" />
+                  </>
+                )}
+              </Carousel>
+            )}
 
-          {images.length > 0 && (
-            <Carousel className="w-full overflow-hidden">
-              <CarouselContent>
-                {images.map((img, idx) => (
-                  <CarouselItem key={idx}>
-                    <div className="relative pb-[75%] bg-muted rounded-lg overflow-hidden">
-                      <img
-                        src={img}
-                        alt={`${title} - ${idx + 1}`}
-                        className="absolute inset-0 w-full h-full object-cover"
-                      />
-                    </div>
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              {images.length > 1 && (
-                <>
-                  <CarouselPrevious className="left-1 z-10" />
-                  <CarouselNext className="right-1 z-10" />
-                </>
-              )}
-            </Carousel>
-          )}
-
-          <div className="space-y-3">
             <div className="flex items-start justify-between">
               <h3 className="text-lg font-bold">{title}</h3>
               <Badge variant="secondary">{itemTypeLabels[itemType] || itemType}</Badge>
@@ -186,15 +181,15 @@ const PendingPaymentCard: React.FC<PendingPaymentCardProps> = ({ payment, onDele
                 <Badge variant="outline" className="text-xs">{category}</Badge>
               )}
             </div>
-          </div>
 
-          <Button className="w-full mt-2" onClick={() => { setShowPreview(false); handleResume(); }}>
-            <CreditCard className="h-4 w-4 mr-2" />
-            Pagar e Publicar
-          </Button>
-        </DialogContent>
-      </Dialog>
-    </>
+            <Button className="w-full" onClick={handleResume}>
+              <CreditCard className="h-4 w-4 mr-2" />
+              Pagar e Publicar
+            </Button>
+          </div>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
   );
 };
 
