@@ -31,9 +31,9 @@ const ManageStorePhotos: React.FC<ManageStorePhotosProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Avatar */}
-      <Card className="p-4">
+      <Card className="p-3 sm:p-4">
         <h3 className="font-semibold text-foreground mb-3">Logo / Avatar</h3>
         <div className="flex items-center gap-4">
           <Avatar className="w-20 h-20 border-2 border-border">
@@ -53,7 +53,7 @@ const ManageStorePhotos: React.FC<ManageStorePhotosProps> = ({
       </Card>
 
       {/* Cover */}
-      <Card className="p-4">
+      <Card className="p-3 sm:p-4">
         <h3 className="font-semibold text-foreground mb-3">Foto de Capa</h3>
         <div className="relative rounded-lg overflow-hidden border border-border bg-muted h-40">
           {business.cover_image ? (
@@ -72,7 +72,7 @@ const ManageStorePhotos: React.FC<ManageStorePhotosProps> = ({
       </Card>
 
       {/* Gallery */}
-      <Card className="p-4">
+      <Card className="p-3 sm:p-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-semibold text-foreground">Galeria de Fotos ({photos.length})</h3>
           <Button variant="outline" size="sm" onClick={() => galleryRef.current?.click()} disabled={saving}>
