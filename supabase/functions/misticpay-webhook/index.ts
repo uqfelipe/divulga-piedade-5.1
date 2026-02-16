@@ -84,48 +84,99 @@ Deno.serve(async (req) => {
 
     console.log("[WEBHOOK:UPDATE]", { payment_id: payment.id, success: !updateError, error: updateError?.message });
 
-    // Create the sell item from stored data
+    // Process based on payment type
     const sellItemData = payment.sell_item_data as Record<string, unknown>;
+    const paymentType = sellItemData.type as string | undefined;
 
-    const itemToCreate = {
-      title: sellItemData.title as string,
-      description: sellItemData.description as string,
-      price: sellItemData.price as number,
-      images: sellItemData.images as string[],
-      location: sellItemData.location as string,
-      item_type: sellItemData.item_type as string,
-      is_active: true,
-      user_id: payment.user_id,
-      seller_id: payment.user_id,
-      seller_name: sellItemData.seller_name as string,
-      seller_avatar: sellItemData.seller_avatar as string,
-    };
+    if (paymentType === "business_renewal") {
+      // Handle business renewal
+      const businessId = sellItemData.business_id as number;
+      const businessName = sellItemData.business_name as string;
 
-    console.log("[WEBHOOK:CREATE_ITEM]", { title: itemToCreate.title, user_id: itemToCreate.user_id, price: itemToCreate.price, item_type: itemToCreate.item_type });
+      console.log("[WEBHOOK:RENEWAL]", { businessId, businessName });
 
-    const { error: insertError } = await serviceClient
-      .from("sell_items")
-      .insert(itemToCreate);
+      // Update data_expirar to +30 days from now
+      const newExpiry = new Date();
+      newExpiry.setDate(newExpiry.getDate() + 30);
 
-    if (insertError) {
-      console.error("[WEBHOOK:ITEM_ERROR]", { payment_id: payment.id, error: insertError.message, code: insertError.code, details: insertError.details, hint: insertError.hint });
-      await serviceClient
-        .from("sell_item_payments")
-        .update({ status: "completed_error" })
-        .eq("id", payment.id);
+      const { error: renewError } = await serviceClient
+        .from("business_profiles")
+        .update({ data_expirar: newExpiry.toISOString() })
+        .eq("business_id", businessId);
+
+      if (renewError) {
+        console.error("[WEBHOOK:RENEWAL_ERROR]", { businessId, error: renewError.message });
+        await serviceClient
+          .from("sell_item_payments")
+          .update({ status: "completed_error" })
+          .eq("id", payment.id);
+      } else {
+        console.log("[WEBHOOK:RENEWAL_OK]", { businessId, new_expiry: newExpiry.toISOString() });
+
+        // Add payment record to business history
+        await serviceClient.rpc("add_payment_record", {
+          p_business_id: businessId,
+          p_plan_name: "Mensal",
+          p_plan_type: "monthly",
+          p_amount: payment.amount,
+          p_method: "pix_misticpay",
+          p_status: "completed",
+          p_paid_at: new Date().toISOString(),
+          p_expires_at: newExpiry.toISOString(),
+          p_user_id: payment.user_id,
+        });
+
+        // Notify user
+        await serviceClient.rpc("create_notification", {
+          p_user_id: payment.user_id,
+          p_title: "Loja renovada!",
+          p_message: `Sua loja "${businessName}" foi renovada com sucesso e está visível novamente.`,
+          p_type: "success",
+          p_action_url: "/gerenciar-loja",
+        });
+      }
     } else {
-      console.log("[WEBHOOK:ITEM_CREATED]", { payment_id: payment.id, title: itemToCreate.title });
+      // Original sell item flow
+      const itemToCreate = {
+        title: sellItemData.title as string,
+        description: sellItemData.description as string,
+        price: sellItemData.price as number,
+        images: sellItemData.images as string[],
+        location: sellItemData.location as string,
+        item_type: sellItemData.item_type as string,
+        is_active: true,
+        user_id: payment.user_id,
+        seller_id: payment.user_id,
+        seller_name: sellItemData.seller_name as string,
+        seller_avatar: sellItemData.seller_avatar as string,
+      };
 
-      // Send notification to user
-      const { error: notifError } = await serviceClient.rpc("create_notification", {
-        p_user_id: payment.user_id,
-        p_title: "Anúncio publicado!",
-        p_message: `Seu anúncio "${sellItemData.title}" foi publicado com sucesso após confirmação do pagamento.`,
-        p_type: "success",
-        p_action_url: "/sell-items",
-      });
+      console.log("[WEBHOOK:CREATE_ITEM]", { title: itemToCreate.title, user_id: itemToCreate.user_id, price: itemToCreate.price, item_type: itemToCreate.item_type });
 
-      console.log("[WEBHOOK:NOTIFICATION]", { user_id: payment.user_id, success: !notifError, error: notifError?.message });
+      const { error: insertError } = await serviceClient
+        .from("sell_items")
+        .insert(itemToCreate);
+
+      if (insertError) {
+        console.error("[WEBHOOK:ITEM_ERROR]", { payment_id: payment.id, error: insertError.message, code: insertError.code, details: insertError.details, hint: insertError.hint });
+        await serviceClient
+          .from("sell_item_payments")
+          .update({ status: "completed_error" })
+          .eq("id", payment.id);
+      } else {
+        console.log("[WEBHOOK:ITEM_CREATED]", { payment_id: payment.id, title: itemToCreate.title });
+
+        // Send notification to user
+        const { error: notifError } = await serviceClient.rpc("create_notification", {
+          p_user_id: payment.user_id,
+          p_title: "Anúncio publicado!",
+          p_message: `Seu anúncio "${sellItemData.title}" foi publicado com sucesso após confirmação do pagamento.`,
+          p_type: "success",
+          p_action_url: "/sell-items",
+        });
+
+        console.log("[WEBHOOK:NOTIFICATION]", { user_id: payment.user_id, success: !notifError, error: notifError?.message });
+      }
     }
 
     const elapsed = (performance.now() - startTime).toFixed(2);

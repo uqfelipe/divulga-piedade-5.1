@@ -2,3 +2,6 @@ project_id = "cdowwstpzmyyiacuwpti"
 
 [functions.misticpay-webhook]
 verify_jwt = false
+
+[functions.create-business-renewal]
+verify_jwt = false
