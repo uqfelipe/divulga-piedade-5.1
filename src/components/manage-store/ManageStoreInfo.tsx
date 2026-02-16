@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +14,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { StoreBusiness } from '@/hooks/useManageStore';
+import { supabase } from '@/integrations/supabase/client';
+import { AlertCircle } from 'lucide-react';
 
 const HOURS_OPTIONS = Array.from({ length: 24 }, (_, h) =>
   ['00', '30'].map(m => `${String(h).padStart(2, '0')}:${m}`)
@@ -44,6 +46,8 @@ interface ManageStoreInfoProps {
 const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, saving }) => {
   const [slugCopied, setSlugCopied] = useState(false);
   const [slug, setSlug] = useState('');
+  const [slugStatus, setSlugStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
+  const slugCheckTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [form, setForm] = useState({
     name: '',
     description: '',
@@ -126,8 +130,31 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
       .replace(/-+/g, '-');
   };
 
+  const checkSlugAvailability = useCallback(async (newSlug: string) => {
+    if (!newSlug || newSlug.length < 2) {
+      setSlugStatus('idle');
+      return;
+    }
+    if (newSlug === business.slug) {
+      setSlugStatus('available');
+      return;
+    }
+    setSlugStatus('checking');
+    const { data } = await supabase
+      .from('business_profiles')
+      .select('business_id')
+      .eq('slug', newSlug)
+      .neq('business_id', business.business_id)
+      .maybeSingle();
+    setSlugStatus(data ? 'taken' : 'available');
+  }, [business.slug, business.business_id]);
+
   const handleSlugChange = (value: string) => {
-    setSlug(sanitizeSlug(value));
+    const sanitized = sanitizeSlug(value);
+    setSlug(sanitized);
+    setSlugStatus('idle');
+    if (slugCheckTimer.current) clearTimeout(slugCheckTimer.current);
+    slugCheckTimer.current = setTimeout(() => checkSlugAvailability(sanitized), 500);
   };
 
   const copyLink = () => {
@@ -139,8 +166,11 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (slugStatus === 'taken') return;
     await onSave({ ...form, slug, opening_hours: openingHours });
   };
+
+  const slugBorderClass = slugStatus === 'taken' ? 'border-destructive' : slugStatus === 'available' ? 'border-green-500' : 'border-border';
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
@@ -151,7 +181,7 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
           <h3 className="font-semibold text-foreground text-sm sm:text-base">Link da Loja</h3>
         </div>
         <div className="space-y-2">
-          <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/50 px-3 py-2">
+          <div className={`flex items-center gap-1 rounded-lg border ${slugBorderClass} bg-muted/50 px-3 py-2 transition-colors`}>
             <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">divulgapiedade.com/c/</span>
             <input
               value={slug}
@@ -159,6 +189,15 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
               className="flex-1 bg-transparent text-xs sm:text-sm text-foreground font-medium outline-none min-w-0"
               placeholder="sua-loja"
             />
+            {slugStatus === 'checking' && (
+              <Loader2 className="w-4 h-4 animate-spin text-muted-foreground shrink-0" />
+            )}
+            {slugStatus === 'available' && (
+              <Check className="w-4 h-4 text-green-500 shrink-0" />
+            )}
+            {slugStatus === 'taken' && (
+              <AlertCircle className="w-4 h-4 text-destructive shrink-0" />
+            )}
             <button
               type="button"
               onClick={copyLink}
@@ -172,6 +211,12 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
               )}
             </button>
           </div>
+          {slugStatus === 'taken' && (
+            <p className="text-xs text-destructive flex items-center gap-1">
+              <AlertCircle className="w-3 h-3" />
+              Este link já está em uso. Escolha outro.
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             Use apenas letras minúsculas, números e hífens. Este é o link que seus clientes usarão para acessar sua loja.
           </p>
@@ -328,7 +373,7 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
         </div>
       </Card>
 
-      <Button type="submit" disabled={saving} className="w-full">
+      <Button type="submit" disabled={saving || slugStatus === 'taken' || slugStatus === 'checking'} className="w-full">
         {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
         Salvar Informações
       </Button>
