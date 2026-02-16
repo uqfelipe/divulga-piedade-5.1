@@ -1,30 +1,17 @@
 
-# Criar loja em modo expirado
+
+# Botao voltar para pagina inicial
 
 ## Resumo
-Ao criar uma nova loja, definir o campo `data_expirar` com uma data no passado (ontem) para que a loja ja nasca expirada e o usuario seja direcionado a fazer o pagamento antes de ficar visivel.
+O botao de voltar no header da pagina `/gerenciar-loja` vai direcionar para a pagina inicial (`/`) em vez de usar `navigate(-1)`.
 
-## Alteracoes
+## Alteracao
 
-### 1. Modificar `src/hooks/useManageStore.ts`
-Na funcao `createBusiness`, adicionar `data_expirar` com a data de ontem no insert:
+### `src/pages/ManageStore.tsx`
+Nos 3 locais onde o `Header` e renderizado (loading, sem loja, e com loja), adicionar a prop `backTo="/"`:
 
-```typescript
-const yesterday = new Date();
-yesterday.setDate(yesterday.getDate() - 1);
-
-const { error } = await supabase
-  .from('business_profiles')
-  .insert({
-    ...data,
-    user_id: user.id,
-    acesso_email: user.email || null,
-    slug,
-    is_open: true,
-    data_expirar: yesterday.toISOString(),
-  } as any);
+```tsx
+<Header title="..." showBackButton centerTitle backTo="/" />
 ```
 
-Isso faz com que ao criar a loja, o alerta de "Sua loja esta expirada" ja apareca automaticamente no dashboard com o botao "Renovar por R$ 60,00/mes", direcionando o usuario para o fluxo de pagamento existente.
-
-Nenhuma outra alteracao e necessaria pois o `ManageStore.tsx` ja verifica `data_expirar` e exibe o alerta de renovacao quando a loja esta expirada.
+O componente `Header` ja suporta essa prop nativamente -- quando `backTo` esta definido, ele navega para essa rota em vez de voltar no historico.
