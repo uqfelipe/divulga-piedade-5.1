@@ -8,6 +8,22 @@ import { Card } from '@/components/ui/card';
 import { Loader2, Save } from 'lucide-react';
 import type { StoreBusiness } from '@/hooks/useManageStore';
 
+const DAYS = [
+  { key: 'segunda', label: 'Segunda-feira' },
+  { key: 'terca', label: 'Terça-feira' },
+  { key: 'quarta', label: 'Quarta-feira' },
+  { key: 'quinta', label: 'Quinta-feira' },
+  { key: 'sexta', label: 'Sexta-feira' },
+  { key: 'sabado', label: 'Sábado' },
+  { key: 'domingo', label: 'Domingo' },
+];
+
+interface DayHours {
+  open: string;
+  close: string;
+  closed?: boolean;
+}
+
 interface ManageStoreInfoProps {
   business: StoreBusiness;
   onSave: (info: Partial<StoreBusiness>) => Promise<boolean>;
@@ -38,6 +54,8 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
     is_open: true,
   });
 
+  const [openingHours, setOpeningHours] = useState<Record<string, DayHours>>({});
+
   useEffect(() => {
     setForm({
       name: business.name || '',
@@ -61,15 +79,35 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
       accepts_pix: business.accepts_pix !== false,
       is_open: business.is_open !== false,
     });
+
+    // Initialize opening hours
+    const hours: Record<string, DayHours> = {};
+    const existing = business.opening_hours || {};
+    DAYS.forEach(({ key }) => {
+      const dayData = existing[key];
+      hours[key] = {
+        open: dayData?.open || '08:00',
+        close: dayData?.close || '18:00',
+        closed: dayData?.closed ?? false,
+      };
+    });
+    setOpeningHours(hours);
   }, [business]);
 
   const handleChange = (field: string, value: string | boolean) => {
     setForm(prev => ({ ...prev, [field]: value }));
   };
 
+  const handleHoursChange = (day: string, field: keyof DayHours, value: string | boolean) => {
+    setOpeningHours(prev => ({
+      ...prev,
+      [day]: { ...prev[day], [field]: value },
+    }));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSave(form);
+    await onSave({ ...form, opening_hours: openingHours });
   };
 
   return (
@@ -150,6 +188,50 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
             <Label>CEP</Label>
             <Input value={form.address_zip} onChange={e => handleChange('address_zip', e.target.value)} />
           </div>
+        </div>
+      </Card>
+
+      {/* Opening Hours */}
+      <Card className="p-3 sm:p-4 space-y-3 sm:space-y-4">
+        <h3 className="font-semibold text-foreground text-sm sm:text-base">Horário de Funcionamento</h3>
+        <div className="space-y-3">
+          {DAYS.map(({ key, label }) => {
+            const day = openingHours[key];
+            if (!day) return null;
+            return (
+              <div key={key} className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-foreground">{label}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {day.closed ? 'Fechado' : 'Aberto'}
+                    </span>
+                    <Switch
+                      checked={!day.closed}
+                      onCheckedChange={(v) => handleHoursChange(key, 'closed', !v)}
+                    />
+                  </div>
+                </div>
+                {!day.closed && (
+                  <div className="flex items-center gap-2 pl-0 sm:pl-4">
+                    <Input
+                      type="time"
+                      value={day.open}
+                      onChange={(e) => handleHoursChange(key, 'open', e.target.value)}
+                      className="w-[120px] text-sm"
+                    />
+                    <span className="text-muted-foreground text-sm">às</span>
+                    <Input
+                      type="time"
+                      value={day.close}
+                      onChange={(e) => handleHoursChange(key, 'close', e.target.value)}
+                      className="w-[120px] text-sm"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </Card>
 

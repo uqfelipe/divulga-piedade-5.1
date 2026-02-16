@@ -49,6 +49,7 @@ export interface StoreBusiness {
   accepts_pix?: boolean;
   is_open?: boolean;
   products?: StoreProduct[];
+  ratings?: any;
 }
 
 export const useManageStore = () => {
