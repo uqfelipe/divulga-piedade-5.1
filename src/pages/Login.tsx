@@ -1,7 +1,5 @@
-import React, { useState } from "react";
+import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LogIn, UserPlus, MessageCircle, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import EmailLoginForm from "@/components/auth/EmailLoginForm";
@@ -10,7 +8,6 @@ import WhatsAppLoginForm from "@/components/auth/WhatsAppLoginForm";
 import backgroundImage from "@/assets/background-divulga-piedade.webp";
 
 const Login = () => {
-  const [activeTab, setActiveTab] = useState("whatsapp");
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
@@ -165,14 +162,10 @@ const Login = () => {
             className="hidden lg:block text-center mb-8"
           >
             <h2 className="text-2xl font-semibold text-foreground mb-2">
-              {activeTab === "whatsapp" ? "Acesse pelo WhatsApp" : activeTab === "login" ? "Bem-vindo de volta!" : "Crie sua conta"}
+              Entre com WhatsApp
             </h2>
             <p className="text-muted-foreground text-sm">
-              {activeTab === "whatsapp"
-                ? "Entre ou crie sua conta usando WhatsApp"
-                : activeTab === "login" 
-                  ? "Entre com suas credenciais para continuar" 
-                  : "Preencha os dados abaixo para começar"}
+              Digite seu número para receber um código de acesso
             </p>
           </motion.div>
 
