@@ -227,35 +227,32 @@ const CreateSellItem: React.FC = () => {
     try {
       setIsSubmitting(true);
       
-      // Fazer upload das imagens
+      // Fazer upload das imagens primeiro
       const imageUrls = await uploadSellItemImages(selectedImages);
       
-      // Criar o item no Supabase
-      const newItem = await createSellItem({
+      // Buscar dados do perfil para o anúncio
+      const sellerName = profile?.name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Anônimo';
+      const sellerAvatar = profile?.avatar_url || null;
+
+      // Preparar dados do anúncio
+      const sellItemData = {
         title: data.title,
         description: data.description,
         price: data.itemType === 'donate' ? 0 : data.price || 0,
         images: imageUrls,
         location: data.location,
         item_type: data.itemType,
-        is_active: true
-      });
-      
-      if (newItem) {
-        toast({
-          title: "Item publicado!",
-          description: "Seu anúncio foi compartilhado com sucesso.",
-          duration: 3000,
-        });
-        
-        // Navegar de volta para a listagem de itens
-        navigate('/sell-items');
-      }
+        seller_name: sellerName,
+        seller_avatar: sellerAvatar,
+      };
+
+      // Redirecionar para a tela de pagamento
+      navigate('/sell-item-payment', { state: { sellItemData } });
     } catch (error) {
-      logger.error('Erro ao criar anúncio:', error);
+      logger.error('Erro ao preparar anúncio:', error);
       toast({
-        title: "Erro ao publicar",
-        description: "Ocorreu um erro ao publicar seu anúncio. Tente novamente.",
+        title: "Erro ao preparar",
+        description: "Ocorreu um erro ao preparar seu anúncio. Tente novamente.",
         variant: "destructive",
       });
     } finally {

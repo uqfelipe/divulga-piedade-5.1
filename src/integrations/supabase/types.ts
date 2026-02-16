@@ -887,6 +887,54 @@ export type Database = {
         }
         Relationships: []
       }
+      sell_item_payments: {
+        Row: {
+          amount: number
+          copy_paste: string | null
+          created_at: string
+          id: string
+          internal_transaction_id: string | null
+          paid_at: string | null
+          qr_code_base64: string | null
+          qr_code_url: string | null
+          sell_item_data: Json
+          status: string
+          transaction_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          copy_paste?: string | null
+          created_at?: string
+          id?: string
+          internal_transaction_id?: string | null
+          paid_at?: string | null
+          qr_code_base64?: string | null
+          qr_code_url?: string | null
+          sell_item_data: Json
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          copy_paste?: string | null
+          created_at?: string
+          id?: string
+          internal_transaction_id?: string | null
+          paid_at?: string | null
+          qr_code_base64?: string | null
+          qr_code_url?: string | null
+          sell_item_data?: Json
+          status?: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sell_item_reports: {
         Row: {
           created_at: string | null
