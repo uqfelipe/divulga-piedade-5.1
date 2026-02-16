@@ -75,7 +75,6 @@ const CreateSellItem: React.FC = () => {
   const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isProfileComplete, setIsProfileComplete] = useState(false);
-  const [accountAgeDays, setAccountAgeDays] = useState(0);
   
   const [displayPrice, setDisplayPrice] = useState<string>("");
   
@@ -125,14 +124,6 @@ const CreateSellItem: React.FC = () => {
       
       setIsProfileComplete(!requiredFields.some(field => !field));
       
-      // Calculate account age
-      if (user?.created_at) {
-        const creationDate = new Date(user.created_at);
-        const currentDate = new Date();
-        const diffTime = Math.abs(currentDate.getTime() - creationDate.getTime());
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        setAccountAgeDays(diffDays);
-      }
     }
   }, [profile, user, navigate]);
   
@@ -191,9 +182,8 @@ const CreateSellItem: React.FC = () => {
       );
     }
     
-    // Usuários não verificados precisam 5+ dias de conta
+    // Usuários não verificados
     return (
-      accountAgeDays >= 5 && 
       selectedImages.length >= 3 && 
       selectedImages.length <= 5 &&
       !isSubmitting
@@ -212,18 +202,6 @@ const CreateSellItem: React.FC = () => {
       return;
     }
     
-    const isVerified = profile?.is_verified || false;
-    
-    // Usuários verificados não precisam esperar 5 dias
-    if (!isVerified && accountAgeDays < 5) {
-      toast({
-        title: "Conta recente",
-        description: "Sua conta precisa ter pelo menos 5 dias para publicar anúncios.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     try {
       setIsSubmitting(true);
       
@@ -525,16 +503,10 @@ const CreateSellItem: React.FC = () => {
                     }
                   }
                   
-                  // Usuários não verificados - mostrar todas as restrições
-                  const needsMoreDays = accountAgeDays < 5;
-                  return (!hasWhatsapp || needsMoreDays || selectedImages.length < 3) && (
+                  // Usuários não verificados - mostrar restrições
+                  return (!hasWhatsapp || selectedImages.length < 3) && (
                     <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20 space-y-1">
                       {!hasWhatsapp && <p className="text-sm text-destructive">• Adicione um WhatsApp para publicar</p>}
-                      {needsMoreDays && (
-                        <div>
-                          <p className="text-sm text-destructive">• Sua conta precisa ter pelo menos 5 dias (atualmente: {accountAgeDays} dias)</p>
-                        </div>
-                      )}
                       {selectedImages.length < 3 && <p className="text-sm text-destructive">• Adicione pelo menos 3 imagens</p>}
                     </div>
                   );
