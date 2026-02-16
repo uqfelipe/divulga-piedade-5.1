@@ -41,6 +41,8 @@ export interface StoreBusiness {
   address_state?: string;
   address_zip?: string;
   opening_hours?: any;
+  data_expirar?: string;
+  plano_contratado?: string;
   delivery?: boolean;
   takeout?: boolean;
   accepts_card?: boolean;
