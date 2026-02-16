@@ -84,7 +84,7 @@ const HomeBusScheduleSection: React.FC = () => {
               </div>
               <h3 className="font-semibold text-foreground">Horários de Ônibus</h3>
             </div>
-            <Link to="/essencial" className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1">
+            <Link to="/horarios-onibus" className="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1">
               Ver todos
               <ChevronRight className="h-3 w-3" />
             </Link>
