@@ -91,32 +91,7 @@ const SellItemPayment: React.FC = () => {
         setIsLoading(true);
         setError(null);
 
-        // Check for existing pending payment for the same item
-        const { data: existing } = await supabase
-          .from('sell_item_payments')
-          .select('*')
-          .eq('user_id', user!.id)
-          .eq('status', 'pending')
-          .order('created_at', { ascending: false });
-
-        const duplicate = existing?.find(
-          (p) => (p.sell_item_data as any)?.title === sellItemData?.title
-        );
-
-        if (duplicate) {
-          // Reuse existing payment
-          setPaymentData({
-            paymentId: duplicate.id,
-            fee: duplicate.amount,
-            qrCodeBase64: duplicate.qr_code_base64 || '',
-            qrCodeUrl: duplicate.qr_code_url || '',
-            copyPaste: duplicate.copy_paste || '',
-            transactionId: duplicate.transaction_id || '',
-          });
-          setIsLoading(false);
-          return;
-        }
-
+        // Server-side duplicate check is handled in the edge function
         const { data, error: fnError } = await supabase.functions.invoke('create-sell-payment', {
           body: { sellItemData, price: itemPrice },
         });
