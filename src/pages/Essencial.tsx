@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { MapPin, Clock, Pill, Phone, MessageCircle, CalendarIcon, Navigation, Loader2, Ambulance, Shield, Flame, Building2, AlertTriangle, Search, X } from 'lucide-react';
+import { MapPin, Clock, Pill, Phone, MessageCircle, CalendarIcon, Navigation, Loader2, Ambulance, Shield, Flame, Building2, AlertTriangle, Search, X, ChevronDown } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
+import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import { usePharmacyShiftsByDate, PharmacyShift } from '@/hooks/usePharmacyShift';
 import { useContacts } from '@/hooks/useContacts';
 import { format, parseISO } from 'date-fns';
@@ -332,32 +333,39 @@ const Essencial: React.FC = () => {
                       </div>
 
                       {/* Contacts */}
-                      <div className="space-y-2 pl-1">
+                      <div className="space-y-1.5 pl-1">
                         {categoria.contacts.map(contato => (
-                          <Card key={contato.id} className="border-border/40 shadow-none">
-                            <CardContent className="p-3">
-                              <div className="flex items-start gap-2.5">
-                                <div className={`p-2 rounded-lg shrink-0 ${colors.iconBg}`}>
-                                  {getIcon(contato.icon_name)}
+                          <Collapsible key={contato.id}>
+                            <Card className="border-border/40 shadow-none overflow-hidden">
+                              <CollapsibleTrigger className="w-full">
+                                <div className="flex items-center gap-3 p-3 hover:bg-muted/50 transition-colors">
+                                  <div className={`p-2 rounded-lg shrink-0 ${colors.iconBg}`}>
+                                    {getIcon(contato.icon_name)}
+                                  </div>
+                                  <h4 className="font-semibold text-sm text-foreground flex-1 text-left">{contato.nome}</h4>
+                                  <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 [[data-state=open]_&]:rotate-180" />
                                 </div>
-                                <div className="flex-1 min-w-0">
-                                  <h4 className="font-semibold text-sm text-foreground">{contato.nome}</h4>
-                                  {contato.descricao && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{contato.descricao}</p>}
-                                  <p className="text-base font-bold text-primary mt-0.5">{contato.telefone}</p>
+                              </CollapsibleTrigger>
+                              <CollapsibleContent>
+                                <div className="px-3 pb-3 pt-0 space-y-2.5 border-t border-border/30">
+                                  {contato.descricao && (
+                                    <p className="text-xs text-muted-foreground pt-2.5">{contato.descricao}</p>
+                                  )}
+                                  <p className="text-base font-bold text-primary">{contato.telefone}</p>
+                                  <div className="flex gap-2">
+                                    <Button onClick={() => handleCall(contato.telefone)} size="sm" className="flex-1 h-8 text-xs bg-blue-500 hover:bg-blue-600 text-white">
+                                      <Phone className="w-3.5 h-3.5 mr-1" /> Ligar
+                                    </Button>
+                                    {contato.whatsapp && (
+                                      <Button onClick={() => handleWhatsApp(contato.whatsapp!)} variant="success" size="sm" className="flex-1 h-8 text-xs">
+                                        <MessageCircle className="w-3.5 h-3.5 mr-1" /> WhatsApp
+                                      </Button>
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                              <div className="flex gap-2 mt-2.5">
-                                <Button onClick={() => handleCall(contato.telefone)} size="sm" className="flex-1 h-8 text-xs bg-blue-500 hover:bg-blue-600 text-white">
-                                  <Phone className="w-3.5 h-3.5 mr-1" /> Ligar
-                                </Button>
-                                {contato.whatsapp && (
-                                  <Button onClick={() => handleWhatsApp(contato.whatsapp!)} variant="success" size="sm" className="flex-1 h-8 text-xs">
-                                    <MessageCircle className="w-3.5 h-3.5 mr-1" /> WhatsApp
-                                  </Button>
-                                )}
-                              </div>
-                            </CardContent>
-                          </Card>
+                              </CollapsibleContent>
+                            </Card>
+                          </Collapsible>
                         ))}
                       </div>
                     </div>
