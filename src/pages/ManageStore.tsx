@@ -43,30 +43,33 @@ const ManageStore: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-24">
       <Header title={business.name || 'Gerenciar Loja'} showBackButton centerTitle />
-      <div className="max-w-2xl mx-auto px-4 py-4">
+      <div className="max-w-2xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
         <Tabs defaultValue="products">
-          <TabsList className="w-full grid grid-cols-3">
-            <TabsTrigger value="products" className="text-xs sm:text-sm">
-              <Package className="w-4 h-4 mr-1" /> Produtos
+          <TabsList className="w-full grid grid-cols-3 h-11">
+            <TabsTrigger value="products" className="text-xs sm:text-sm gap-1.5 px-1">
+              <Package className="w-4 h-4 flex-shrink-0" />
+              <span className="truncate">Produtos</span>
             </TabsTrigger>
-            <TabsTrigger value="info" className="text-xs sm:text-sm">
-              <Info className="w-4 h-4 mr-1" /> Info
+            <TabsTrigger value="info" className="text-xs sm:text-sm gap-1.5 px-1">
+              <Info className="w-4 h-4 flex-shrink-0" />
+              <span className="truncate">Info</span>
             </TabsTrigger>
-            <TabsTrigger value="photos" className="text-xs sm:text-sm">
-              <ImageIcon className="w-4 h-4 mr-1" /> Fotos
+            <TabsTrigger value="photos" className="text-xs sm:text-sm gap-1.5 px-1">
+              <ImageIcon className="w-4 h-4 flex-shrink-0" />
+              <span className="truncate">Fotos</span>
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="products" className="mt-4">
+          <TabsContent value="products" className="mt-3 sm:mt-4">
             <ManageStoreProducts
               products={business.products || []}
               onDelete={deleteProduct}
             />
           </TabsContent>
 
-          <TabsContent value="info" className="mt-4">
+          <TabsContent value="info" className="mt-3 sm:mt-4">
             <ManageStoreInfo
               business={business}
               onSave={updateStoreInfo}
@@ -74,7 +77,7 @@ const ManageStore: React.FC = () => {
             />
           </TabsContent>
 
-          <TabsContent value="photos" className="mt-4">
+          <TabsContent value="photos" className="mt-3 sm:mt-4">
             <ManageStorePhotos
               business={business}
               onUploadAvatar={uploadAvatar}

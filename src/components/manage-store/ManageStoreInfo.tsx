@@ -73,10 +73,10 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
       {/* Basic Info */}
-      <Card className="p-4 space-y-4">
-        <h3 className="font-semibold text-foreground">Informações Básicas</h3>
+      <Card className="p-3 sm:p-4 space-y-3 sm:space-y-4">
+        <h3 className="font-semibold text-foreground text-sm sm:text-base">Informações Básicas</h3>
         <div>
           <Label>Nome da Loja</Label>
           <Input value={form.name} onChange={e => handleChange('name', e.target.value)} required />
@@ -92,8 +92,8 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
       </Card>
 
       {/* Contact */}
-      <Card className="p-4 space-y-4">
-        <h3 className="font-semibold text-foreground">Contato</h3>
+      <Card className="p-3 sm:p-4 space-y-3 sm:space-y-4">
+        <h3 className="font-semibold text-foreground text-sm sm:text-base">Contato</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <Label>Telefone</Label>
@@ -123,8 +123,8 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
       </Card>
 
       {/* Address */}
-      <Card className="p-4 space-y-4">
-        <h3 className="font-semibold text-foreground">Endereço</h3>
+      <Card className="p-3 sm:p-4 space-y-3 sm:space-y-4">
+        <h3 className="font-semibold text-foreground text-sm sm:text-base">Endereço</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
             <Label>Rua</Label>
@@ -154,8 +154,8 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
       </Card>
 
       {/* Options */}
-      <Card className="p-4 space-y-4">
-        <h3 className="font-semibold text-foreground">Opções</h3>
+      <Card className="p-3 sm:p-4 space-y-3 sm:space-y-4">
+        <h3 className="font-semibold text-foreground text-sm sm:text-base">Opções</h3>
         <div className="space-y-3">
           {[
             { key: 'is_open', label: 'Loja aberta' },
