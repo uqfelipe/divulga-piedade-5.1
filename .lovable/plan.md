@@ -1,39 +1,28 @@
 
 
-# Corrigir duplicatas e mudar detalhes para inline
+# Adicionar Logs Detalhados no Webhook MisticPay
 
-## Problemas identificados
+## Objetivo
+Melhorar a rastreabilidade de cada etapa do webhook para facilitar o debug de pagamentos no painel de logs do Supabase.
 
-1. **Duplicatas reais no banco**: O usuario criou multiplos pagamentos para o mesmo anuncio (provavelmente clicando varias vezes no botao). Existem 3 registros pendentes com os mesmos dados.
-2. **Modal de detalhes**: O usuario quer que os detalhes aparecam inline abaixo do card, nao em um modal.
+## Alteracoes no arquivo `supabase/functions/misticpay-webhook/index.ts`
 
-## Solucao
+1. **Log de entrada com timestamp e metodo HTTP**: Registrar o metodo, headers relevantes e IP ao receber a requisicao
 
-### 1. Deduplicar pagamentos pendentes (`src/pages/MySellItems.tsx`)
+2. **Log estruturado por etapa**:
+   - `[WEBHOOK:RECEIVED]` - Dados brutos recebidos com timestamp
+   - `[WEBHOOK:VALIDATION]` - Resultado da validacao dos campos obrigatorios
+   - `[WEBHOOK:SKIP]` - Quando ignora webhook nao-completo, incluindo todos os campos recebidos
+   - `[WEBHOOK:SEARCH]` - Antes e depois de buscar o pagamento no banco, incluindo o transactionId usado na query
+   - `[WEBHOOK:PAYMENT_FOUND]` - Dados do pagamento encontrado (id, user_id, amount, created_at)
+   - `[WEBHOOK:UPDATE]` - Resultado da atualizacao do status do pagamento
+   - `[WEBHOOK:CREATE_ITEM]` - Dados do sell item sendo criado
+   - `[WEBHOOK:ITEM_CREATED]` - Sucesso na criacao do item
+   - `[WEBHOOK:ITEM_ERROR]` - Erro detalhado na criacao do item
+   - `[WEBHOOK:NOTIFICATION]` - Resultado do envio da notificacao
+   - `[WEBHOOK:DONE]` - Conclusao com tempo total de processamento
 
-- Agrupar os pagamentos pendentes pelo titulo do item (`sell_item_data.title`)
-- Manter apenas o mais recente de cada grupo (ja vem ordenado por `created_at DESC`)
-- Isso evita mostrar 3 cards identicos
+3. **Medicao de tempo**: Adicionar `performance.now()` no inicio e fim para medir duracao total do processamento
 
-### 2. Prevenir criacao duplicada (`src/pages/SellItemPayment.tsx`)
-
-- Antes de criar um novo pagamento, verificar se ja existe um pendente para o mesmo item do usuario
-- Se existir, reutilizar o pagamento existente ao inves de criar um novo
-
-### 3. Trocar Dialog por Collapsible inline (`src/components/sellItems/PendingPaymentCard.tsx`)
-
-- Remover o `Dialog` e suas importacoes
-- Substituir pelo componente `Collapsible` do Radix UI (ja instalado)
-- Ao clicar em "Detalhes", expandir uma secao abaixo do card mostrando:
-  - Carousel de imagens
-  - Descricao, preco, localizacao, categoria
-  - Botao "Pagar e Publicar"
-- Clicar novamente em "Detalhes" fecha a secao
-
-### Detalhes tecnicos
-
-**Arquivos modificados:**
-- `src/components/sellItems/PendingPaymentCard.tsx` — remover Dialog, usar Collapsible com estado toggle para expandir detalhes inline
-- `src/pages/MySellItems.tsx` — deduplicar pagamentos por titulo do item antes de renderizar
-- `src/pages/SellItemPayment.tsx` — verificar pagamento existente antes de criar novo
+4. **Log de erro melhorado**: No catch, incluir stack trace e dados parciais disponiveis para contexto
 
