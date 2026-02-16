@@ -1,43 +1,23 @@
 
-# Mostrar itens pendentes de pagamento em "Meus Anuncios"
 
-## O que sera feito
+# Ajustar Dialog de Detalhes para Mobile
 
-Na pagina "Meus Anuncios" (`/my-sell-items`), alem dos anuncios ja publicados, tambem serao exibidos os itens com pagamento pendente (da tabela `sell_item_payments` com status `pending`). Esses itens aparecerao com um badge "Aguardando Pagamento" e um botao para retomar o pagamento.
+## Problema
+O modal de "Detalhes" do pagamento pendente nao esta centralizado corretamente no mobile. Os botoes do carousel e o tamanho do dialog precisam de ajustes para telas pequenas.
 
 ## Alteracoes
 
-### 1. Pagina MySellItems.tsx
+### Arquivo: `src/components/sellItems/PendingPaymentCard.tsx`
 
-- Buscar registros da tabela `sell_item_payments` com `status = 'pending'` do usuario logado
-- Renderizar uma secao separada no topo da lista com os itens pendentes
-- Cada card pendente mostrara:
-  - Titulo e preco do item (extraidos do campo `sell_item_data` JSONB)
-  - Badge amarelo "Aguardando Pagamento"
-  - Valor da taxa
-  - Botao "Pagar agora" que redireciona para a pagina de pagamento com os dados ja preenchidos
+1. **Ajustar classe do DialogContent** (linha 135): Trocar `sm:max-w-md` por `w-[calc(100%-2rem)] max-w-md mx-auto` para garantir margens laterais no mobile
 
-### 2. Componente PendingPaymentCard (novo)
+2. **Corrigir botoes do Carousel** (linhas 157-158): Ajustar posicionamento dos botoes de navegacao para ficarem dentro da area visivel no mobile, usando classes como `left-1 right-1` ao inves de `left-2 right-2`, e adicionando `z-10`
 
-Criar `src/components/sellItems/PendingPaymentCard.tsx`:
-- Card simples que exibe os dados do anuncio pendente
-- Badge com status "Aguardando Pagamento"
-- Mostra o valor da taxa (R$ 2,00 ou R$ 5,90)
-- Botao para retomar o pagamento (navega para `/sell-item-payment` com os dados do payment existente)
-- Botao para cancelar/excluir o pagamento pendente
-
-### 3. Pagina SellItemPayment.tsx
-
-- Ajustar para aceitar um `paymentId` existente via `location.state` para retomar um pagamento ja criado ao inves de criar um novo
-- Se receber `paymentId`, buscar os dados do pagamento existente da tabela e exibir o QR Code sem criar nova transacao
-
----
+3. **Ajustar padding interno**: Garantir que o conteudo do dialog tenha padding adequado para mobile com `p-4`
 
 ### Detalhes tecnicos
 
-**Novo arquivo:**
-- `src/components/sellItems/PendingPaymentCard.tsx` - card para exibir item pendente com acao de pagamento
+- A classe base do `DialogContent` em `dialog.tsx` ja usa `w-[calc(100%-2rem)] max-w-sm` - o override `sm:max-w-md` no PendingPaymentCard esta correto mas precisa manter a largura base responsiva
+- Os botoes do carousel (`CarouselPrevious`/`CarouselNext`) possuem posicionamento absoluto que pode causar overflow - ajustar para ficar dentro do container
+- Adicionar `overflow-hidden` no container do carousel para evitar que elementos vazem
 
-**Arquivos modificados:**
-- `src/pages/MySellItems.tsx` - adicionar query para buscar `sell_item_payments` pendentes e renderizar os cards
-- `src/pages/SellItemPayment.tsx` - suportar retomada de pagamento existente via `paymentId` no state
