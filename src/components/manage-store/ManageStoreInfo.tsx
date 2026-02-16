@@ -214,7 +214,11 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium text-foreground">{label}</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">
+                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                      day.closed 
+                        ? 'bg-destructive/10 text-destructive' 
+                        : 'bg-green-500/10 text-green-600 dark:text-green-400'
+                    }`}>
                       {day.closed ? 'Fechado' : 'Aberto'}
                     </span>
                     <Switch
