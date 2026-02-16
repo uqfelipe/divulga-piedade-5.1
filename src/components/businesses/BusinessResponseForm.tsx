@@ -9,16 +9,18 @@ interface BusinessResponseFormProps {
   onSubmit: (response: string) => Promise<void>;
   onCancel: () => void;
   isSubmitting: boolean;
+  initialValue?: string;
 }
 
 const BusinessResponseForm: React.FC<BusinessResponseFormProps> = ({
   reviewId,
   onSubmit,
   onCancel,
-  isSubmitting
+  isSubmitting,
+  initialValue = ''
 }) => {
-  const [response, setResponse] = useState<string>('');
-  const [charCount, setCharCount] = useState<number>(0);
+  const [response, setResponse] = useState<string>(initialValue);
+  const [charCount, setCharCount] = useState<number>(initialValue.trim().length);
 
   const handleResponseChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;

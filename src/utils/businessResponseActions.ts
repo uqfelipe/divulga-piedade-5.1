@@ -32,15 +32,46 @@ export async function submitBusinessResponse({
   if (error) throw error;
 }
 
+export async function updateBusinessResponse({
+  businessId,
+  reviewId,
+  response,
+}: SubmitBusinessResponseParams) {
+  const trimmedResponse = response.trim();
+  if (trimmedResponse.length < 10) throw new Error('A resposta deve ter no mínimo 10 caracteres');
+  if (trimmedResponse.length > 500) throw new Error('A resposta deve ter no máximo 500 caracteres');
+
+  const { error } = await (supabase.rpc as any)('update_business_review_response', {
+    p_business_id: businessId,
+    p_review_id: reviewId,
+    p_response: trimmedResponse,
+  });
+  if (error) throw error;
+}
+
+export interface DeleteBusinessResponseParams {
+  businessId: number;
+  reviewId: string;
+}
+
+export async function deleteBusinessResponse({
+  businessId,
+  reviewId,
+}: DeleteBusinessResponseParams) {
+  const { error } = await (supabase.rpc as any)('delete_business_review_response', {
+    p_business_id: businessId,
+    p_review_id: reviewId,
+  });
+  if (error) throw error;
+}
+
 export async function checkUserCanRespond(businessId: number): Promise<boolean> {
   const { data, error } = await (supabase.rpc as any)('can_edit_business', {
     p_business_id: businessId
   });
-  
   if (error) {
     console.error('Error checking permissions:', error);
     return false;
   }
-  
   return data === true;
 }
