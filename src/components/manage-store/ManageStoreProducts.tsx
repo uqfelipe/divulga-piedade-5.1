@@ -41,45 +41,51 @@ const ManageStoreProducts: React.FC<ManageStoreProductsProps> = ({
           </Button>
         </Card>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid gap-2 sm:gap-3">
           {products.map((product) => (
-            <Card key={product.id} className="p-3 flex gap-3 items-center">
-              {(product.image_url || product.images?.[0]) ? (
-                <img
-                  src={product.image_url || product.images?.[0]}
-                  alt={product.name}
-                  className="w-16 h-16 rounded-lg object-cover border border-border flex-shrink-0"
-                />
-              ) : (
-                <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                  <Package className="w-6 h-6 text-muted-foreground" />
-                </div>
-              )}
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-foreground truncate">{product.name}</p>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-sm font-semibold text-primary">
-                    R$ {formatCurrency(product.price)}
-                  </span>
-                  {product.on_promotion && product.original_price && (
-                    <span className="text-xs text-muted-foreground line-through">
-                      R$ {formatCurrency(product.original_price)}
+            <Card key={product.id} className="p-2.5 sm:p-3">
+              <div className="flex gap-2.5 sm:gap-3 items-start">
+                {(product.image_url || product.images?.[0]) ? (
+                  <img
+                    src={product.image_url || product.images?.[0]}
+                    alt={product.name}
+                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg object-cover border border-border flex-shrink-0"
+                    onClick={() => navigate(`/gerenciar-loja/produto/${product.id}`)}
+                  />
+                ) : (
+                  <div
+                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg bg-muted flex items-center justify-center flex-shrink-0"
+                    onClick={() => navigate(`/gerenciar-loja/produto/${product.id}`)}
+                  >
+                    <Package className="w-5 h-5 sm:w-6 sm:h-6 text-muted-foreground" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0" onClick={() => navigate(`/gerenciar-loja/produto/${product.id}`)}>
+                  <p className="font-medium text-foreground text-sm sm:text-base line-clamp-2 leading-tight">{product.name}</p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-sm font-semibold text-primary">
+                      R$ {formatCurrency(product.price)}
                     </span>
-                  )}
+                    {product.on_promotion && product.original_price && (
+                      <span className="text-xs text-muted-foreground line-through">
+                        R$ {formatCurrency(product.original_price)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {product.in_stock === false && <Badge variant="destructive" className="text-[10px] sm:text-xs px-1.5 py-0">Sem estoque</Badge>}
+                    {product.on_promotion && <Badge className="text-[10px] sm:text-xs px-1.5 py-0 bg-accent text-accent-foreground">Promoção</Badge>}
+                    {product.category && <Badge variant="outline" className="text-[10px] sm:text-xs px-1.5 py-0">{product.category}</Badge>}
+                  </div>
                 </div>
-                <div className="flex gap-1.5 mt-1">
-                  {product.in_stock === false && <Badge variant="destructive" className="text-xs">Sem estoque</Badge>}
-                  {product.on_promotion && <Badge className="text-xs bg-accent text-accent-foreground">Promoção</Badge>}
-                  {product.category && <Badge variant="outline" className="text-xs">{product.category}</Badge>}
+                <div className="flex flex-col sm:flex-row gap-0.5 flex-shrink-0">
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate(`/gerenciar-loja/produto/${product.id}`)}>
+                    <Pencil className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDelete(product.id)}>
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
                 </div>
-              </div>
-              <div className="flex gap-1 flex-shrink-0">
-                <Button variant="ghost" size="icon" onClick={() => navigate(`/gerenciar-loja/produto/${product.id}`)}>
-                  <Pencil className="w-4 h-4" />
-                </Button>
-                <Button variant="ghost" size="icon" onClick={() => handleDelete(product.id)} className="text-destructive hover:text-destructive">
-                  <Trash2 className="w-4 h-4" />
-                </Button>
               </div>
             </Card>
           ))}
