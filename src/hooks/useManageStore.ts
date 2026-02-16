@@ -48,6 +48,7 @@ export interface StoreBusiness {
   accepts_card?: boolean;
   accepts_pix?: boolean;
   is_open?: boolean;
+  oculto?: boolean;
   products?: StoreProduct[];
   ratings?: any;
 }
@@ -274,6 +275,7 @@ export const useManageStore = () => {
           acesso_email: user.email || null,
           slug,
           is_open: true,
+          oculto: true,
           data_expirar: expiresAt.toISOString(),
         } as any);
 
