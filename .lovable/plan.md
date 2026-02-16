@@ -1,28 +1,13 @@
 
+# Redirecionar "Ver todos" para /horarios-onibus
 
-# Adicionar Logs Detalhados no Webhook MisticPay
+## Alteracao
 
-## Objetivo
-Melhorar a rastreabilidade de cada etapa do webhook para facilitar o debug de pagamentos no painel de logs do Supabase.
+Arquivo: `src/components/home/HomeBusScheduleSection.tsx`
 
-## Alteracoes no arquivo `supabase/functions/misticpay-webhook/index.ts`
+- Linha 87: Trocar o link de `/essencial` para `/horarios-onibus`
+- Isso faz com que ao clicar em "Ver todos" na secao de Horarios de Onibus da Home, o usuario seja levado diretamente para a pagina dedicada de horarios
 
-1. **Log de entrada com timestamp e metodo HTTP**: Registrar o metodo, headers relevantes e IP ao receber a requisicao
+## Escopo
 
-2. **Log estruturado por etapa**:
-   - `[WEBHOOK:RECEIVED]` - Dados brutos recebidos com timestamp
-   - `[WEBHOOK:VALIDATION]` - Resultado da validacao dos campos obrigatorios
-   - `[WEBHOOK:SKIP]` - Quando ignora webhook nao-completo, incluindo todos os campos recebidos
-   - `[WEBHOOK:SEARCH]` - Antes e depois de buscar o pagamento no banco, incluindo o transactionId usado na query
-   - `[WEBHOOK:PAYMENT_FOUND]` - Dados do pagamento encontrado (id, user_id, amount, created_at)
-   - `[WEBHOOK:UPDATE]` - Resultado da atualizacao do status do pagamento
-   - `[WEBHOOK:CREATE_ITEM]` - Dados do sell item sendo criado
-   - `[WEBHOOK:ITEM_CREATED]` - Sucesso na criacao do item
-   - `[WEBHOOK:ITEM_ERROR]` - Erro detalhado na criacao do item
-   - `[WEBHOOK:NOTIFICATION]` - Resultado do envio da notificacao
-   - `[WEBHOOK:DONE]` - Conclusao com tempo total de processamento
-
-3. **Medicao de tempo**: Adicionar `performance.now()` no inicio e fim para medir duracao total do processamento
-
-4. **Log de erro melhorado**: No catch, incluir stack trace e dados parciais disponiveis para contexto
-
+Apenas 1 linha alterada em 1 arquivo. A rota `/horarios-onibus` ja existe e renderiza o componente `BusSchedules`.
