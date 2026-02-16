@@ -39,6 +39,7 @@ const GameRanking = lazy(() => import('../pages/GameRanking'));
 const BusinessRedirect = lazy(() => import('../pages/BusinessRedirect'));
 const CompleteProfile = lazy(() => import('../pages/CompleteProfile'));
 const CompleteSellProfile = lazy(() => import('../pages/CompleteSellProfile'));
+const SellItemPayment = lazy(() => import('../pages/SellItemPayment'));
 
 const Essencial = lazy(() => import('../pages/Essencial'));
 const BusSchedules = lazy(() => import('../pages/BusSchedules'));
@@ -112,6 +113,7 @@ export default function Router() {
         <Route path="/game/ranking" element={<Suspense fallback={<LoadingScreen />}><GameRanking /></Suspense>} />
         <Route path="/complete-profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><CompleteProfile /></Suspense></ProtectedRoute>} />
         <Route path="/complete-sell-profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><CompleteSellProfile /></Suspense></ProtectedRoute>} />
+        <Route path="/sell-item-payment" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><SellItemPayment /></Suspense></ProtectedRoute>} />
         <Route path="/contatos" element={<Navigate to="/essencial" replace />} />
         <Route path="/essencial" element={<Suspense fallback={<LoadingScreen />}><Essencial /></Suspense>} />
         <Route path="/horarios-onibus" element={<Suspense fallback={<LoadingScreen />}><BusSchedules /></Suspense>} />
