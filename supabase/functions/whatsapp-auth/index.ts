@@ -20,13 +20,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Password is required for all actions except login-with-code
-    if (action !== 'login-with-code' && (!password || password.length < 6)) {
-      return new Response(JSON.stringify({ error: 'A senha deve ter no mínimo 6 caracteres' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
+    // Password is optional - generate one if not provided
+    const effectivePassword = (password && password.length >= 6) ? password : crypto.randomUUID();
 
     const cleanPhone = phone.replace(/\D/g, '');
     const syntheticEmail = `${cleanPhone}@whatsapp.local`;
@@ -78,7 +73,7 @@ Deno.serve(async (req) => {
       // Criar usuário no Supabase Auth
       const { data: newUser, error: createError } = await adminClient.auth.admin.createUser({
         email: syntheticEmail,
-        password,
+        password: effectivePassword,
         email_confirm: true,
         user_metadata: {
           name: name.trim(),
@@ -103,7 +98,7 @@ Deno.serve(async (req) => {
       // Login automático
       const { data: session, error: loginError } = await anonClient.auth.signInWithPassword({
         email: syntheticEmail,
-        password,
+        password: effectivePassword,
       });
 
       if (loginError) {
@@ -126,7 +121,7 @@ Deno.serve(async (req) => {
     } else if (action === 'login') {
       const { data: session, error: loginError } = await anonClient.auth.signInWithPassword({
         email: syntheticEmail,
-        password,
+        password: effectivePassword,
       });
 
       if (loginError) {
@@ -177,7 +172,7 @@ Deno.serve(async (req) => {
 
       // Atualizar senha
       const { error: updateError } = await adminClient.auth.admin.updateUserById(user.id, {
-        password,
+        password: effectivePassword,
       });
 
       if (updateError) {
@@ -197,7 +192,7 @@ Deno.serve(async (req) => {
       // Login automático
       const { data: session, error: loginError } = await anonClient.auth.signInWithPassword({
         email: syntheticEmail,
-        password,
+        password: effectivePassword,
       });
 
       if (loginError) {
