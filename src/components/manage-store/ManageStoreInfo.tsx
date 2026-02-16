@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/ui/card';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2, Save, Link, Copy, Check } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -42,6 +42,8 @@ interface ManageStoreInfoProps {
 }
 
 const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, saving }) => {
+  const [slugCopied, setSlugCopied] = useState(false);
+  const [slug, setSlug] = useState('');
   const [form, setForm] = useState({
     name: '',
     description: '',
@@ -68,6 +70,7 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
   const [openingHours, setOpeningHours] = useState<Record<string, DayHours>>({});
 
   useEffect(() => {
+    setSlug(business.slug || '');
     setForm({
       name: business.name || '',
       description: business.description || '',
@@ -116,13 +119,65 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
     }));
   };
 
+  const sanitizeSlug = (value: string) => {
+    return value
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, '')
+      .replace(/-+/g, '-');
+  };
+
+  const handleSlugChange = (value: string) => {
+    setSlug(sanitizeSlug(value));
+  };
+
+  const copyLink = () => {
+    const fullUrl = `https://divulgapiedade.com/c/${slug}`;
+    navigator.clipboard.writeText(fullUrl);
+    setSlugCopied(true);
+    setTimeout(() => setSlugCopied(false), 2000);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await onSave({ ...form, opening_hours: openingHours });
+    await onSave({ ...form, slug, opening_hours: openingHours });
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+      {/* Store Link */}
+      <Card className="p-3 sm:p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <Link className="w-4 h-4 text-primary" />
+          <h3 className="font-semibold text-foreground text-sm sm:text-base">Link da Loja</h3>
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/50 px-3 py-2">
+            <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">divulgapiedade.com/c/</span>
+            <input
+              value={slug}
+              onChange={e => handleSlugChange(e.target.value)}
+              className="flex-1 bg-transparent text-xs sm:text-sm text-foreground font-medium outline-none min-w-0"
+              placeholder="sua-loja"
+            />
+            <button
+              type="button"
+              onClick={copyLink}
+              className="ml-1 p-1 rounded hover:bg-muted transition-colors"
+              title="Copiar link"
+            >
+              {slugCopied ? (
+                <Check className="w-4 h-4 text-green-500" />
+              ) : (
+                <Copy className="w-4 h-4 text-muted-foreground" />
+              )}
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Use apenas letras minúsculas, números e hífens. Este é o link que seus clientes usarão para acessar sua loja.
+          </p>
+        </div>
+      </Card>
+
       {/* Basic Info */}
       <Card className="p-3 sm:p-4 space-y-3 sm:space-y-4">
         <h3 className="font-semibold text-foreground text-sm sm:text-base">Informações Básicas</h3>
