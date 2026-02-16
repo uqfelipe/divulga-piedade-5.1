@@ -260,6 +260,9 @@ export const useManageStore = () => {
         ? data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
         : undefined;
 
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+
       const { error } = await supabase
         .from('business_profiles')
         .insert({
@@ -268,6 +271,7 @@ export const useManageStore = () => {
           acesso_email: user.email || null,
           slug,
           is_open: true,
+          data_expirar: yesterday.toISOString(),
         } as any);
 
       if (error) throw error;
