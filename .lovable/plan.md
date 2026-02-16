@@ -1,23 +1,39 @@
 
 
-# Ajustar Dialog de Detalhes para Mobile
+# Corrigir duplicatas e mudar detalhes para inline
 
-## Problema
-O modal de "Detalhes" do pagamento pendente nao esta centralizado corretamente no mobile. Os botoes do carousel e o tamanho do dialog precisam de ajustes para telas pequenas.
+## Problemas identificados
 
-## Alteracoes
+1. **Duplicatas reais no banco**: O usuario criou multiplos pagamentos para o mesmo anuncio (provavelmente clicando varias vezes no botao). Existem 3 registros pendentes com os mesmos dados.
+2. **Modal de detalhes**: O usuario quer que os detalhes aparecam inline abaixo do card, nao em um modal.
 
-### Arquivo: `src/components/sellItems/PendingPaymentCard.tsx`
+## Solucao
 
-1. **Ajustar classe do DialogContent** (linha 135): Trocar `sm:max-w-md` por `w-[calc(100%-2rem)] max-w-md mx-auto` para garantir margens laterais no mobile
+### 1. Deduplicar pagamentos pendentes (`src/pages/MySellItems.tsx`)
 
-2. **Corrigir botoes do Carousel** (linhas 157-158): Ajustar posicionamento dos botoes de navegacao para ficarem dentro da area visivel no mobile, usando classes como `left-1 right-1` ao inves de `left-2 right-2`, e adicionando `z-10`
+- Agrupar os pagamentos pendentes pelo titulo do item (`sell_item_data.title`)
+- Manter apenas o mais recente de cada grupo (ja vem ordenado por `created_at DESC`)
+- Isso evita mostrar 3 cards identicos
 
-3. **Ajustar padding interno**: Garantir que o conteudo do dialog tenha padding adequado para mobile com `p-4`
+### 2. Prevenir criacao duplicada (`src/pages/SellItemPayment.tsx`)
+
+- Antes de criar um novo pagamento, verificar se ja existe um pendente para o mesmo item do usuario
+- Se existir, reutilizar o pagamento existente ao inves de criar um novo
+
+### 3. Trocar Dialog por Collapsible inline (`src/components/sellItems/PendingPaymentCard.tsx`)
+
+- Remover o `Dialog` e suas importacoes
+- Substituir pelo componente `Collapsible` do Radix UI (ja instalado)
+- Ao clicar em "Detalhes", expandir uma secao abaixo do card mostrando:
+  - Carousel de imagens
+  - Descricao, preco, localizacao, categoria
+  - Botao "Pagar e Publicar"
+- Clicar novamente em "Detalhes" fecha a secao
 
 ### Detalhes tecnicos
 
-- A classe base do `DialogContent` em `dialog.tsx` ja usa `w-[calc(100%-2rem)] max-w-sm` - o override `sm:max-w-md` no PendingPaymentCard esta correto mas precisa manter a largura base responsiva
-- Os botoes do carousel (`CarouselPrevious`/`CarouselNext`) possuem posicionamento absoluto que pode causar overflow - ajustar para ficar dentro do container
-- Adicionar `overflow-hidden` no container do carousel para evitar que elementos vazem
+**Arquivos modificados:**
+- `src/components/sellItems/PendingPaymentCard.tsx` — remover Dialog, usar Collapsible com estado toggle para expandir detalhes inline
+- `src/pages/MySellItems.tsx` — deduplicar pagamentos por titulo do item antes de renderizar
+- `src/pages/SellItemPayment.tsx` — verificar pagamento existente antes de criar novo
 
