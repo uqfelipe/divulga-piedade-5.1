@@ -4,16 +4,17 @@ import Header from '@/components/Header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Loader2, Store, Package, Info, ImageIcon, AlertTriangle } from 'lucide-react';
+import { Loader2, Store, Package, Info, ImageIcon, AlertTriangle, Star } from 'lucide-react';
 import { useManageStore } from '@/hooks/useManageStore';
 import ManageStoreProducts from '@/components/manage-store/ManageStoreProducts';
 import ManageStoreInfo from '@/components/manage-store/ManageStoreInfo';
 import ManageStorePhotos from '@/components/manage-store/ManageStorePhotos';
+import ManageStoreRatings from '@/components/manage-store/ManageStoreRatings';
 
 const ManageStore: React.FC = () => {
   const navigate = useNavigate();
   const {
-    business, loading, saving,
+    business, loading, saving, fetchBusiness,
     addProduct, updateProduct, deleteProduct, uploadProductImage,
     updateStoreInfo,
     uploadAvatar, uploadCover, addGalleryPhoto, removeGalleryPhoto,
@@ -88,18 +89,22 @@ const ManageStore: React.FC = () => {
         )}
 
         <Tabs defaultValue="products">
-          <TabsList className="w-full grid grid-cols-3 h-11">
-            <TabsTrigger value="products" className="text-xs sm:text-sm gap-1.5 px-1">
+          <TabsList className="w-full grid grid-cols-4 h-11">
+            <TabsTrigger value="products" className="text-xs sm:text-sm gap-1 px-1">
               <Package className="w-4 h-4 flex-shrink-0" />
               <span className="truncate">Produtos</span>
             </TabsTrigger>
-            <TabsTrigger value="info" className="text-xs sm:text-sm gap-1.5 px-1">
+            <TabsTrigger value="info" className="text-xs sm:text-sm gap-1 px-1">
               <Info className="w-4 h-4 flex-shrink-0" />
               <span className="truncate">Info</span>
             </TabsTrigger>
-            <TabsTrigger value="photos" className="text-xs sm:text-sm gap-1.5 px-1">
+            <TabsTrigger value="photos" className="text-xs sm:text-sm gap-1 px-1">
               <ImageIcon className="w-4 h-4 flex-shrink-0" />
               <span className="truncate">Fotos</span>
+            </TabsTrigger>
+            <TabsTrigger value="ratings" className="text-xs sm:text-sm gap-1 px-1">
+              <Star className="w-4 h-4 flex-shrink-0" />
+              <span className="truncate">Avaliações</span>
             </TabsTrigger>
           </TabsList>
 
@@ -126,6 +131,13 @@ const ManageStore: React.FC = () => {
               onAddGalleryPhoto={addGalleryPhoto}
               onRemoveGalleryPhoto={removeGalleryPhoto}
               saving={saving}
+            />
+          </TabsContent>
+
+          <TabsContent value="ratings" className="mt-3 sm:mt-4">
+            <ManageStoreRatings
+              business={business}
+              onRefresh={fetchBusiness}
             />
           </TabsContent>
         </Tabs>
