@@ -10,11 +10,12 @@ import ManageStoreProducts from '@/components/manage-store/ManageStoreProducts';
 import ManageStoreInfo from '@/components/manage-store/ManageStoreInfo';
 import ManageStorePhotos from '@/components/manage-store/ManageStorePhotos';
 import ManageStoreRatings from '@/components/manage-store/ManageStoreRatings';
+import CreateStoreForm from '@/components/manage-store/CreateStoreForm';
 
 const ManageStore: React.FC = () => {
   const navigate = useNavigate();
   const {
-    business, loading, saving, fetchBusiness,
+    business, loading, saving, fetchBusiness, createBusiness,
     addProduct, updateProduct, deleteProduct, uploadProductImage,
     updateStoreInfo,
     uploadAvatar, uploadCover, addGalleryPhoto, removeGalleryPhoto,
@@ -37,16 +38,9 @@ const ManageStore: React.FC = () => {
 
   if (!business) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header title="Gerenciar Loja" showBackButton centerTitle />
-        <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
-          <Store className="w-16 h-16 text-muted-foreground mb-4" />
-          <h2 className="text-xl font-semibold text-foreground mb-2">Você não possui uma loja cadastrada</h2>
-          <p className="text-muted-foreground max-w-md">
-            Seu e-mail ou conta não está associado a nenhuma loja no Divulga Piedade. 
-            Entre em contato com o suporte para cadastrar sua loja.
-          </p>
-        </div>
+      <div className="min-h-screen bg-background pb-24">
+        <Header title="Criar Loja" showBackButton centerTitle />
+        <CreateStoreForm onSubmit={createBusiness} saving={saving} />
       </div>
     );
   }
