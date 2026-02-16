@@ -28,7 +28,7 @@ const ManageStore: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
-        <Header title="Gerenciar Loja" showBackButton centerTitle />
+        <Header title="Gerenciar Loja" showBackButton centerTitle backTo="/" />
         <div className="flex items-center justify-center py-20">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
@@ -39,7 +39,7 @@ const ManageStore: React.FC = () => {
   if (!business) {
     return (
       <div className="min-h-screen bg-background pb-24">
-        <Header title="Criar Loja" showBackButton centerTitle />
+        <Header title="Criar Loja" showBackButton centerTitle backTo="/" />
         <CreateStoreForm onSubmit={createBusiness} saving={saving} />
       </div>
     );
@@ -47,7 +47,7 @@ const ManageStore: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <Header title={business.name || 'Gerenciar Loja'} showBackButton centerTitle />
+      <Header title={business.name || 'Gerenciar Loja'} showBackButton centerTitle backTo="/" />
       <div className="max-w-2xl mx-auto px-3 sm:px-4 py-3 sm:py-4">
         {/* Expired alert */}
         {isExpired && (
