@@ -260,8 +260,11 @@ export const useManageStore = () => {
         ? data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
         : undefined;
 
-      const expiresAt = new Date();
+      // Get current date in São Paulo timezone and add 30 days
+      const nowSP = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+      const expiresAt = new Date(nowSP);
       expiresAt.setDate(expiresAt.getDate() + 30);
+      expiresAt.setHours(23, 59, 59, 999);
 
       const { error } = await supabase
         .from('business_profiles')
