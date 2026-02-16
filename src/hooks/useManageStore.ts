@@ -252,11 +252,43 @@ export const useManageStore = () => {
     }
   };
 
+  const createBusiness = async (data: Partial<StoreBusiness>) => {
+    if (!user) return false;
+    setSaving(true);
+    try {
+      const slug = data.name
+        ? data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+        : undefined;
+
+      const { error } = await supabase
+        .from('business_profiles')
+        .insert({
+          ...data,
+          user_id: user.id,
+          acesso_email: user.email || null,
+          slug,
+          is_open: true,
+        } as any);
+
+      if (error) throw error;
+
+      toast({ title: 'Loja criada com sucesso!' });
+      await fetchBusiness();
+      return true;
+    } catch (err: any) {
+      toast({ title: 'Erro ao criar loja', description: err.message, variant: 'destructive' });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return {
     business,
     loading,
     saving,
     fetchBusiness,
+    createBusiness,
     addProduct,
     updateProduct,
     deleteProduct,
