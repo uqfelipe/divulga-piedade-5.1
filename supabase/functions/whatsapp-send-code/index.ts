@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (recentCodes && recentCodes.length >= 3) {
+    if (recentCodes && recentCodes.length >= 10) {
       return new Response(JSON.stringify({ error: 'Muitas tentativas. Aguarde 15 minutos.' }), {
         status: 429,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

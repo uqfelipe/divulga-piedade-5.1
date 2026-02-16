@@ -13,8 +13,16 @@ Deno.serve(async (req) => {
   try {
     const { phone, password, name, action } = await req.json();
 
-    if (!phone || !password || !action) {
+    if (!phone || !action) {
       return new Response(JSON.stringify({ error: 'Campos obrigatórios faltando' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Password is required for all actions except login-with-code
+    if (action !== 'login-with-code' && (!password || password.length < 6)) {
+      return new Response(JSON.stringify({ error: 'A senha deve ter no mínimo 6 caracteres' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -22,13 +30,6 @@ Deno.serve(async (req) => {
 
     const cleanPhone = phone.replace(/\D/g, '');
     const syntheticEmail = `${cleanPhone}@whatsapp.local`;
-
-    if (password.length < 6) {
-      return new Response(JSON.stringify({ error: 'A senha deve ter no mínimo 6 caracteres' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -208,6 +209,69 @@ Deno.serve(async (req) => {
 
       return new Response(JSON.stringify({ 
         success: true, 
+        session: session.session,
+        user: session.user,
+      }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+
+    } else if (action === 'login-with-code') {
+      // Login direto via código verificado (sem senha)
+      const { data: verifiedCode } = await adminClient
+        .from('whatsapp_verification_codes')
+        .select('id')
+        .eq('phone', cleanPhone)
+        .eq('verified', true)
+        .gte('expires_at', new Date(Date.now() - 10 * 60 * 1000).toISOString())
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (!verifiedCode) {
+        return new Response(JSON.stringify({ error: 'Código não verificado.' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      // Buscar usuário existente
+      const { data: users } = await adminClient.auth.admin.listUsers();
+      const user = users?.users?.find(u => u.email === syntheticEmail);
+
+      if (!user) {
+        return new Response(JSON.stringify({ error: 'Conta não encontrada.', exists: false }), {
+          status: 404,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      // Gerar senha temporária para login via código
+      const tempPassword = crypto.randomUUID();
+      await adminClient.auth.admin.updateUserById(user.id, { password: tempPassword });
+
+      // Limpar códigos
+      await adminClient
+        .from('whatsapp_verification_codes')
+        .delete()
+        .eq('phone', cleanPhone);
+
+      // Login com senha temporária
+      const { data: session, error: loginError } = await anonClient.auth.signInWithPassword({
+        email: syntheticEmail,
+        password: tempPassword,
+      });
+
+      if (loginError) {
+        console.error('Erro login-with-code:', loginError);
+        return new Response(JSON.stringify({ error: 'Erro ao fazer login.' }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response(JSON.stringify({
+        success: true,
         session: session.session,
         user: session.user,
       }), {
