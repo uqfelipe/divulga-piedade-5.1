@@ -138,7 +138,7 @@ const Profile = () => {
               
               {/* Stats Section */}
               <ProfileStats 
-                postsCount={profile?.posts?.length || 0}
+                postsCount={0}
                 sellItemsCount={profile?.sellItems?.length || 0}
                 gameCoins={profile?.gameCoins || 0}
               />
@@ -162,7 +162,7 @@ const Profile = () => {
                   religion: displayProfile.religion,
                   gender: displayProfile.gender,
                 }}
-                posts={profile?.posts || []}
+                
                 sellItems={profile?.sellItems || []}
                 isProfileComplete={true}
               />

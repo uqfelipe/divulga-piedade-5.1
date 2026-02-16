@@ -20,7 +20,6 @@ const HomeBusScheduleSection = lazy(() => import('../components/home/HomeBusSche
 const GamesSection = lazy(() => import('../components/home/GamesSection'));
 const UsersSection = lazy(() => import('../components/home/UsersSection'));
 const NewsSection = lazy(() => import('../components/home/NewsSection'));
-const PostsSection = lazy(() => import('../components/home/PostsSection'));
 const SellItemsSection = lazy(() => import('../components/home/SellItemsSection'));
 
 const SectionSkeleton = () => (
@@ -82,9 +81,6 @@ const Index = () => {
         )}
         <LazySection minHeight="280px" className="mb-6">
           <NewsSection />
-        </LazySection>
-        <LazySection minHeight="280px" className="mb-6">
-          <PostsSection />
         </LazySection>
         <LazySection minHeight="280px" className="mb-6">
           <SellItemsSection />

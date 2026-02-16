@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Post } from "@/hooks/usePosts";
+
 import { SellItem } from "@/hooks/useSellItems";
 import { logger } from "@/utils/logger";
 
@@ -33,7 +33,7 @@ export interface Profile {
   gender: string | null;
   chave_pix: string | null;
   cover_url: string | null;
-  posts?: Post[];
+  
   sellItems?: SellItem[];
   gameCoins?: number;
 }
@@ -84,13 +84,8 @@ export const useProfileData = () => {
           return null;
         }
         
-        // Fetch user's posts
-        const { data: postsData } = await supabase
-          .from('posts')
-          .select('*')
-          .eq('author', user.id)
-          .order('created_at', { ascending: false });
-        
+
+
         // Fetch user's sell items
         const { data: sellItemsData } = await supabase
           .from('sell_items')
@@ -107,7 +102,6 @@ export const useProfileData = () => {
         
         return {
           ...data,
-          posts: postsData || [],
           sellItems: sellItemsData || [],
           gameCoins: gameScoreData?.coins || 0,
         } as Profile;

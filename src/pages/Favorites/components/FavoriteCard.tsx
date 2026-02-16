@@ -7,7 +7,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
 import { getOptimizedImageUrl } from '@/utils/imageOptimization';
-import { PollDisplay } from '@/components/posts/PostCard/PollDisplay';
 
 interface FavoriteItem {
   id: string;
@@ -37,7 +36,6 @@ const FavoriteCard: React.FC<FavoriteCardProps> = ({ item, onRemove }) => {
   const navigate = useNavigate();
   const [imageError, setImageError] = React.useState(false);
   
-  // Icon display based on item type
   const getTypeIcon = (type: string) => {
     switch (type) {
       case 'sell-item': return <Tag className="h-4 w-4" />;
@@ -47,7 +45,6 @@ const FavoriteCard: React.FC<FavoriteCardProps> = ({ item, onRemove }) => {
     }
   };
   
-  // Label display based on item type
   const getTypeLabel = (type: string) => {
     switch (type) {
       case 'sell-item': return 'À venda';
@@ -57,15 +54,13 @@ const FavoriteCard: React.FC<FavoriteCardProps> = ({ item, onRemove }) => {
     }
   };
 
-  // Navigate to item page based on type
   const handleNavigateToItem = () => {
     switch (item.type) {
       case 'sell-item':
-        // Navigate to sell-items page with item ID as query parameter
         navigate(`/sell-items?highlightItem=${item.id}`);
         break;
       case 'post':
-        navigate(`/posts?post=${item.id}`);
+        navigate(`/sell-items`);
         break;
       case 'business':
         navigate(`/c/${item.id}`);
@@ -75,25 +70,19 @@ const FavoriteCard: React.FC<FavoriteCardProps> = ({ item, onRemove }) => {
     }
   };
 
-  // Get the display name (seller or author)
   const displayName = item.seller || item.author || 'Comércio';
   
-  // Use avatarUrl for businesses, otherwise authorAvatar
   const avatarImage = item.type === 'business' && item.avatarUrl
     ? getOptimizedImageUrl(item.avatarUrl)
     : item.authorAvatar 
     ? getOptimizedImageUrl(item.authorAvatar)
     : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=random`;
 
-  // For businesses, use cover image if available, otherwise fall back to image
-  // Always apply getOptimizedImageUrl for consistency
   const rawImage = item.type === 'business' && item.coverImage
     ? item.coverImage
     : item.image;
 
   const mainImage = getOptimizedImageUrl(rawImage);
-
-  // Check if the item has a valid image
   const hasValidImage = mainImage && mainImage.trim() !== '' && !mainImage.includes('undefined') && !imageError;
 
   return (
@@ -137,21 +126,11 @@ const FavoriteCard: React.FC<FavoriteCardProps> = ({ item, onRemove }) => {
               <span>{item.location}</span>
             </div>
           )}
-          
-          {item.hasPoll && item.pollQuestion && item.pollOptions && item.pollOptions.length > 0 && (
-            <div className="mb-3 border-t pt-3">
-              <PollDisplay 
-                postId={item.id}
-                question={item.pollQuestion}
-                options={item.pollOptions}
-              />
-            </div>
-          )}
         </div>
         
         {hasValidImage && (
           <div 
-            className="relative pb-[56.25%] bg-slate-100 cursor-pointer"
+            className="relative pb-[56.25%] bg-muted cursor-pointer"
             onClick={handleNavigateToItem}
           >
             <img 

@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
-import { Home, Heart, Store, Tag, Newspaper, ChevronUp, Car, Compass, Star, Layers, FileText, Bus, Book } from 'lucide-react';
+import { Home, Heart, Store, Tag, Newspaper, ChevronUp, Car, Compass, Star, Layers, Bus, Book } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 const BottomNavigation: React.FC = () => {
   const location = useLocation();
   const [isNewsMenuOpen, setIsNewsMenuOpen] = useState(false);
-  const [isPostMenuOpen, setIsPostMenuOpen] = useState(false);
   const [isCommerceMenuOpen, setIsCommerceMenuOpen] = useState(false);
   const [isServicesMenuOpen, setIsServicesMenuOpen] = useState(false);
   const isNewsActive = ['/news', '/essencial'].includes(location.pathname);
-  const isPostActive = ['/posts', '/sell-items'].includes(location.pathname);
+  const isPostActive = ['/sell-items'].includes(location.pathname);
   const isCommerceActive = ['/businesses', '/services', '/favorites'].includes(location.pathname);
   const isServicesActive = location.pathname.startsWith('/drivers') || location.pathname === '/horarios-onibus';
   const EssencialIcon = ({ className }: { className?: string }) => (
@@ -32,15 +31,7 @@ const BottomNavigation: React.FC = () => {
     label: 'Essencial',
     icon: EssencialIcon
   }];
-  const postMenuItems = [{
-    to: '/posts',
-    label: 'Postagem',
-    icon: FileText
-  }, {
-    to: '/sell-items',
-    label: 'Divulgação',
-    icon: Tag
-  }];
+
   const FavoritesIcon = ({ className }: { className?: string }) => (
     <svg height="24" width="24" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor" className={className}>
       <path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM104,184H64a8,8,0,0,1,0-16h40a8,8,0,0,1,0,16ZM56,128a8,8,0,0,1,8-8H96a8,8,0,0,1,0,16H64A8,8,0,0,1,56,128Zm105.79,57.58a4,4,0,0,1-3.58,0C156.65,184.8,120,166.17,120,140a22,22,0,0,1,40-12.64A22,22,0,0,1,200,140C200,166.17,163.35,184.8,161.79,185.58ZM192,88H64a8,8,0,0,1,0-16H192a8,8,0,0,1,0,16Z"/>
@@ -99,36 +90,12 @@ const BottomNavigation: React.FC = () => {
   }];
   return <nav className="fixed bottom-0 left-0 right-0 bg-background border-t border-border z-50" aria-label="Navegação principal">
       <div className="flex justify-around items-center h-16 px-2 max-w-lg mx-auto">
-        {/* Menu Postagem com Popover */}
-        <Popover open={isPostMenuOpen} onOpenChange={setIsPostMenuOpen}>
-          <PopoverTrigger asChild>
-            <button className={`flex flex-col items-center justify-center relative ${isPostActive ? 'text-divulga' : 'text-muted-foreground'}`} aria-label="Menu de publicações" aria-expanded={isPostMenuOpen}>
-              <div className="relative">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6">
-                  <path d="M9 18h3" />
-                  <path d="M19 22v-6" />
-                  <path d="M22 19l-3 -3l-3 3" />
-                  <path d="M13.5 21h-6.5a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v7" />
-                </svg>
-                <ChevronUp className={`w-3 h-3 absolute -top-1 -right-2 transition-transform duration-200 ${isPostMenuOpen ? 'rotate-180' : ''}`} />
-              </div>
-              <span className="text-xs mt-1">Publicar </span>
-            </button>
-          </PopoverTrigger>
-          <PopoverContent className="w-48 p-2 bg-background border-border shadow-lg" side="top" sideOffset={12} align="center">
-            <div className="flex flex-col gap-1">
-              {postMenuItems.map(item => {
-              const Icon = item.icon;
-              const isActive = location.pathname === item.to;
-              return <Link key={item.to} to={item.to} onClick={() => setIsPostMenuOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${isActive ? 'bg-divulga/10 text-divulga' : 'hover:bg-muted text-foreground'}`}>
-                    <Icon className="w-5 h-5" />
-                    <span className="font-medium">{item.label}</span>
-                  </Link>;
-            })}
-            </div>
-          </PopoverContent>
-        </Popover>
-        
+        {/* Botão Divulgar - link direto */}
+        <Link to="/sell-items" className={`flex flex-col items-center justify-center ${isPostActive ? 'text-divulga' : 'text-muted-foreground'}`} aria-label="Divulgação">
+          <Tag className="w-6 h-6" />
+          <span className="text-xs mt-1">Divulgar</span>
+        </Link>
+
         {/* Menu Notícias com Popover */}
         <Popover open={isNewsMenuOpen} onOpenChange={setIsNewsMenuOpen}>
           <PopoverTrigger asChild>
@@ -164,7 +131,7 @@ const BottomNavigation: React.FC = () => {
           <span className="text-xs mt-1">Início</span>
         </Link>
 
-        {/* Menu Serviços (Motoristas e Contatos) com Popover */}
+        {/* Menu Serviços com Popover */}
         <Popover open={isServicesMenuOpen} onOpenChange={setIsServicesMenuOpen}>
           <PopoverTrigger asChild>
             <button className={`flex flex-col items-center justify-center relative ${isServicesActive ? 'text-divulga' : 'text-muted-foreground'}`} aria-label="Menu de serviços" aria-expanded={isServicesMenuOpen}>

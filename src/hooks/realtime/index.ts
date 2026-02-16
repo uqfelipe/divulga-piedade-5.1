@@ -1,5 +1,5 @@
 // Hooks legados mantidos para compatibilidade
-export { useRealtimePosts } from './useRealtimePosts';
+
 export { useRealtimeFavorites } from './useRealtimeFavorites';
 export { useRealtimeBusinesses } from './useRealtimeBusinesses';
 export { useRealtimeSellItems } from './useRealtimeSellItems';

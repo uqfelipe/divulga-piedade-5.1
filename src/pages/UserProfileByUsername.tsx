@@ -10,7 +10,7 @@ import UserProfileTabs from '@/components/profile/UserProfileTabs';
 import UserProfileSkeleton from '@/components/profile/UserProfileSkeleton';
 import UserProfileError from '@/components/profile/UserProfileError';
 import { SellItem } from '@/hooks/useSellItems';
-import { Post } from '@/hooks/usePosts';
+
 
 const UserProfileByUsername = () => {
   const { username } = useParams<{ username: string }>();
@@ -38,24 +38,7 @@ const UserProfileByUsername = () => {
     enabled: !!username
   });
 
-  // Buscar posts e sell items do usuário
-  const { data: posts = [] } = useQuery<Post[]>({
-    queryKey: ['user-posts', profile?.id],
-    queryFn: async () => {
-      if (!profile?.id) return [];
-      
-      const { data, error } = await supabase
-        .from('posts')
-        .select('*')
-        .eq('author', profile.id)
-        .eq('is_hidden', false)
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
-      return (data || []) as Post[];
-    },
-    enabled: !!profile?.id
-  });
+
 
   const { data: sellItems = [] } = useQuery<SellItem[]>({
     queryKey: ['user-sell-items', profile?.id],
@@ -186,7 +169,7 @@ const UserProfileByUsername = () => {
         <UserProfileTabs 
           userId={profile?.id || ""}
           displayProfile={displayProfile}
-          posts={posts}
+          
           sellItems={sellItems}
           isProfileComplete={isProfileComplete()}
         />

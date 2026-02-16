@@ -2,7 +2,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { Post } from '@/types/post';
+
 import { logger } from '@/utils/logger';
 import { createBatchedInvalidator, clearPendingInvalidations, DEBOUNCE_DELAYS } from '@/utils/debounceInvalidate';
 
@@ -28,31 +28,13 @@ export function useConsolidatedRealtime() {
 
     const channel = supabase.channel('consolidated-realtime');
 
-    // Posts changes - usa setQueryData diretamente (sem debounce para updates inline)
+    // Posts changes - invalidate query
     channel.on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'posts' },
       (payload) => {
         logger.log('Post change:', payload.eventType);
-        
-        if (payload.eventType === 'INSERT') {
-          queryClient.setQueryData(['posts'], (oldData: Post[] | undefined) => {
-            if (!oldData) return oldData;
-            return [payload.new as Post, ...oldData];
-          });
-        } else if (payload.eventType === 'UPDATE') {
-          queryClient.setQueryData(['posts'], (oldData: Post[] | undefined) => {
-            if (!oldData) return oldData;
-            return oldData.map(post => 
-              post.id === (payload.new as Post).id ? { ...post, ...(payload.new as Post) } : post
-            );
-          });
-        } else if (payload.eventType === 'DELETE') {
-          queryClient.setQueryData(['posts'], (oldData: Post[] | undefined) => {
-            if (!oldData) return oldData;
-            return oldData.filter(post => post.id !== (payload.old as Post).id);
-          });
-        }
+        batchedInvalidate(['posts'], DEBOUNCE_DELAYS.sellItems);
       }
     );
 
