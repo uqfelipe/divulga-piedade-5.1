@@ -176,6 +176,19 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+      {/* Visibility Toggle */}
+      <Card className="p-3 sm:p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <Label className="text-sm font-semibold">Visível no aplicativo</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {form.oculto ? 'Sua loja está oculta para os usuários' : 'Sua loja está visível para todos'}
+            </p>
+          </div>
+          <Switch checked={!form.oculto} onCheckedChange={v => handleChange('oculto', !v)} />
+        </div>
+      </Card>
+
       {/* Store Link */}
       <Card className="p-3 sm:p-4 space-y-3">
         <div className="flex items-center gap-2">
@@ -360,15 +373,6 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
       <Card className="p-3 sm:p-4 space-y-3 sm:space-y-4">
         <h3 className="font-semibold text-foreground text-sm sm:text-base">Opções</h3>
         <div className="space-y-3">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-border">
-            <div>
-              <Label className="text-sm font-semibold">Visível no aplicativo</Label>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {form.oculto ? 'Sua loja está oculta para os usuários' : 'Sua loja está visível para todos'}
-              </p>
-            </div>
-            <Switch checked={!form.oculto} onCheckedChange={v => handleChange('oculto', !v)} />
-          </div>
           {[
             { key: 'is_open', label: 'Loja aberta' },
             { key: 'delivery', label: 'Delivery' },
