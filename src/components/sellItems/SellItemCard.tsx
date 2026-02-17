@@ -8,7 +8,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Trash2, MessageCircle, Flag, Edit, ShieldAlert, EyeOff, CheckCircle, RotateCcw } from 'lucide-react';
+import { Heart, Trash2, MessageCircle, Flag, Edit, EyeOff, CheckCircle, RotateCcw } from 'lucide-react';
 import { SellItem } from '@/hooks/useSellItems';
 import { 
   Carousel,
@@ -28,14 +28,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useFavorites } from '@/contexts/FavoritesContext';
@@ -530,46 +522,16 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         isLoading={isMarkingAvailable}
       />
 
-      <Dialog open={showWhatsAppWarning} onOpenChange={setShowWhatsAppWarning}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader className="space-y-4">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950">
-              <ShieldAlert className="h-6 w-6 text-amber-600 dark:text-amber-400" />
-            </div>
-            <DialogTitle className="text-center text-xl">Aviso de Segurança</DialogTitle>
-            <DialogDescription className="text-center text-base space-y-4 pt-2">
-              <div className="bg-muted/50 p-4 rounded-lg space-y-3">
-                <p className="font-semibold text-foreground">
-                  A Divulga Piedade é apenas uma plataforma de divulgação.
-                </p>
-                <p className="text-muted-foreground">
-                  Não nos responsabilizamos por transações entre usuários. Todas as negociações são de responsabilidade exclusiva do comprador e vendedor.
-                </p>
-              </div>
-              <p className="font-medium text-amber-600 dark:text-amber-400 flex items-center justify-center gap-2">
-                <ShieldAlert className="h-4 w-4" />
-                Em caso de dúvida, não prossiga com a negociação!
-              </p>
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-2 sm:flex-row">
-            <Button 
-              variant="outline" 
-              onClick={() => setShowWhatsAppWarning(false)}
-              className="flex-1"
-            >
-              Cancelar
-            </Button>
-            <Button 
-              onClick={proceedToWhatsApp}
-              className="flex-1 bg-green-600 hover:bg-green-700 active:scale-95 transition-transform"
-            >
-              <MessageCircle className="h-4 w-4 mr-2" />
-              Prosseguir para WhatsApp
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ElegantAlert
+        isOpen={showWhatsAppWarning}
+        onClose={() => setShowWhatsAppWarning(false)}
+        onConfirm={proceedToWhatsApp}
+        type="warning"
+        title="Aviso de Segurança"
+        message="A Divulga Piedade é apenas uma plataforma de divulgação. Não nos responsabilizamos por transações entre usuários. Todas as negociações são de responsabilidade exclusiva do comprador e vendedor. Em caso de dúvida, não prossiga com a negociação!"
+        confirmText="Prosseguir para WhatsApp"
+        cancelText="Cancelar"
+      />
     </Card>
   );
 });
