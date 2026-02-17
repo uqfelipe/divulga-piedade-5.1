@@ -71,9 +71,7 @@ const Index = () => {
           <HomeBusScheduleSection />
         </Suspense>
         <DriversSection vehicleFilter={vehicleFilter} setVehicleFilter={setVehicleFilter} />
-        <LazySection minHeight="200px" className="mb-6">
-          <GamesSection games={games} />
-        </LazySection>
+        {/* GamesSection hidden */}
         {user && (
           <LazySection minHeight="280px" className="mb-6">
             <UsersSection />
