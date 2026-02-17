@@ -11,6 +11,7 @@ import { VehicleFilter } from '../components/home/DriversSection';
 import { supabase } from '@/integrations/supabase/client';
 import { Json } from '@/integrations/supabase/types';
 import { useSEO } from '@/hooks/useSEO';
+import { logger } from '@/utils/logger';
 
 interface DbDriver {
   id: number;
@@ -77,7 +78,7 @@ const AllDrivers: React.FC = () => {
         const typedData = data as unknown as DbDriver[];
         setDrivers(typedData || []);
       } catch (err) {
-        console.error('Error fetching drivers:', err);
+        logger.error('Error fetching drivers:', err);
         setError('Falha ao carregar os motoristas');
       } finally {
         setLoading(false);

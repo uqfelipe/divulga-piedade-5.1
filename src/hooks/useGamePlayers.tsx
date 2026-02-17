@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 export const useGamePlayers = () => {
   return useQuery({
@@ -10,7 +11,7 @@ export const useGamePlayers = () => {
         .select('user_id', { count: 'exact', head: true });
 
       if (error) {
-        console.error('Error fetching players count:', error);
+        logger.error('Error fetching players count:', error);
         return 0;
       }
 

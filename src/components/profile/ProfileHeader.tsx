@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { logger } from "@/utils/logger";
 import { useUsernameValidation } from "@/hooks/useUsernameValidation";
 import { useUserRole } from "@/hooks/useUserRole";
 import { RoleBadge } from "@/components/common/RoleBadge";
@@ -106,7 +107,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       // Recarregar a página para mostrar as alterações
       window.location.reload();
     } catch (error) {
-      console.error("Erro ao atualizar o nome:", error);
+      logger.error("Erro ao atualizar o nome:", error);
       toast.error("Erro ao atualizar o nome. Tente novamente.");
       setNewName(name);
     } finally {
@@ -202,7 +203,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       toast.success("Nome de usuário atualizado com sucesso!");
       window.location.reload();
     } catch (error) {
-      console.error("Erro ao atualizar o nome de usuário:", error);
+      logger.error("Erro ao atualizar o nome de usuário:", error);
       toast.error("Erro ao atualizar o nome de usuário. Tente novamente.");
       setNewUsername(username || "");
     } finally {

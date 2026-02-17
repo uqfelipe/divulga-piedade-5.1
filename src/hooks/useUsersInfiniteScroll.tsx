@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 interface Profile {
   id: string;
@@ -45,7 +46,7 @@ export const useUsersInfiniteScroll = (searchTerm: string = '') => {
     const { data, error } = await query.range(from, to);
 
     if (error) {
-      console.error('Error fetching profiles:', error);
+      logger.error('Error fetching profiles:', error);
       setIsLoading(false);
       setIsLoadingMore(false);
       return;

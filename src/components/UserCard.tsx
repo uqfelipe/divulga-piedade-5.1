@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { VerifiedBadge } from './common/VerifiedBadge';
 import { RoleBadge } from './common/RoleBadge';
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 interface UserCardProps {
   user: {
@@ -40,7 +41,7 @@ const UserCard: React.FC<UserCardProps> = memo(({ user, index }) => {
           setUserRole(data.role as 'admin' | 'moderator');
         }
       } catch (error) {
-        console.error('Error fetching user role:', error);
+        logger.error('Error fetching user role:', error);
       }
     };
 

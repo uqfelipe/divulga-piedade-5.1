@@ -44,6 +44,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import ElegantAlert from '@/components/common/ElegantAlert';
+import { logger } from '@/utils/logger';
 
 interface SellItemCardProps {
   item: SellItem & { seller_whatsapp?: string | null };
@@ -103,7 +104,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         });
       }
     } catch (error) {
-      console.error("Erro ao excluir anúncio:", error);
+      logger.error("Erro ao excluir anúncio:", error);
       setIsDeleting(false);
     }
   }, [onDeleteItem, item.id, toast]);

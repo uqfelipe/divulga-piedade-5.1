@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import Header from '../components/Header';
 import SearchBar from '../components/SearchBar';
-import { games } from '../assets/data';
 import { useAuth } from '@/contexts/AuthContext';
 import { Skeleton } from "@/components/ui/skeleton";
 import BottomNavigation from '../components/BottomNavigation';
@@ -17,7 +16,6 @@ import DriversSection, { VehicleFilter } from '../components/home/DriversSection
 const RandomAdvertisement = lazy(() => import('../components/home/RandomAdvertisement'));
 const PharmacyShiftSection = lazy(() => import('../components/home/PharmacyShiftSection'));
 const HomeBusScheduleSection = lazy(() => import('../components/home/HomeBusScheduleSection'));
-const GamesSection = lazy(() => import('../components/home/GamesSection'));
 const UsersSection = lazy(() => import('../components/home/UsersSection'));
 const NewsSection = lazy(() => import('../components/home/NewsSection'));
 const SellItemsSection = lazy(() => import('../components/home/SellItemsSection'));
@@ -71,7 +69,6 @@ const Index = () => {
           <HomeBusScheduleSection />
         </Suspense>
         <DriversSection vehicleFilter={vehicleFilter} setVehicleFilter={setVehicleFilter} />
-        {/* GamesSection hidden */}
         {user && (
           <LazySection minHeight="280px" className="mb-6">
             <UsersSection />

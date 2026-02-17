@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 export interface SubmitBusinessResponseParams {
   businessId: number;
@@ -70,7 +71,7 @@ export async function checkUserCanRespond(businessId: number): Promise<boolean> 
     p_business_id: businessId
   });
   if (error) {
-    console.error('Error checking permissions:', error);
+    logger.error('Error checking permissions:', error);
     return false;
   }
   return data === true;

@@ -22,7 +22,7 @@ export const extractStoragePath = (url: string): { bucket: string; path: string 
     
     return { bucket, path };
   } catch (error) {
-    console.error('Error extracting storage path:', error);
+    logger.error('Error extracting storage path:', error);
     return null;
   }
 };

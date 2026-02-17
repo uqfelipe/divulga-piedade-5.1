@@ -14,6 +14,7 @@ import { formatCurrency } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from "@/components/ui/badge";
+import { logger } from '@/utils/logger';
 
 interface CartDrawerProps {
   open: boolean;
@@ -45,7 +46,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, businessName, bu
           .single();
           
         if (error) {
-          console.error('Erro ao buscar o telefone do comércio:', error);
+          logger.error('Erro ao buscar o telefone do comércio:', error);
           throw new Error('Não foi possível encontrar o telefone do comércio');
         }
         
@@ -93,7 +94,7 @@ const CartDrawer: React.FC<CartDrawerProps> = ({ open, onClose, businessName, bu
       // Fechar o drawer
       onClose();
     } catch (error: any) {
-      console.error('Erro ao processar o pedido:', error);
+      logger.error('Erro ao processar o pedido:', error);
       
       // Mostrar mensagem de erro
       toast({

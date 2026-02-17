@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { logger } from "@/utils/logger";
 
 export const useAccountActions = () => {
   const { signOut, user } = useAuth();
@@ -15,7 +16,7 @@ export const useAccountActions = () => {
     try {
       await signOut();
     } catch (error) {
-      console.error("Error signing out:", error);
+      logger.error("Error signing out:", error);
       toast({
         title: "Erro ao desconectar",
         description: "Não foi possível desconectar. Tente novamente.",
@@ -66,7 +67,7 @@ export const useAccountActions = () => {
       }, 1000);
 
     } catch (error) {
-      console.error("Error deleting account:", error);
+      logger.error("Error deleting account:", error);
       toast({
         title: "Erro ao excluir conta",
         description: "Não foi possível excluir sua conta. Tente novamente ou entre em contato com o suporte.",

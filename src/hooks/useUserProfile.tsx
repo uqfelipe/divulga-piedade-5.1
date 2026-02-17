@@ -61,7 +61,7 @@ export const useUserProfile = (userId: string | number): UserProfileData => {
             .order('created_at', { ascending: false });
           
           if (sellItemsError) {
-            console.error('Erro ao buscar itens à venda:', sellItemsError);
+            logger.error('Erro ao buscar itens à venda:', sellItemsError);
           } else if (sellItemsData) {
             const processedItems = sellItemsData.map(item => ({
               ...item,
@@ -76,7 +76,7 @@ export const useUserProfile = (userId: string | number): UserProfileData => {
           setSellItems([]);
         }
       } catch (err) {
-        console.error('Erro ao buscar perfil do usuário:', err);
+        logger.error('Erro ao buscar perfil do usuário:', err);
         setError(err instanceof Error ? err : new Error('Erro ao buscar dados do perfil'));
         toast({
           title: "Erro",

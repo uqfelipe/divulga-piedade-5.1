@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 export const useUsernameValidation = (currentUserId?: string) => {
   const [isChecking, setIsChecking] = useState(false);
@@ -54,7 +55,7 @@ export const useUsernameValidation = (currentUserId?: string) => {
       
       return data;
     } catch (error) {
-      console.error('Error checking username:', error);
+      logger.error('Error checking username:', error);
       setValidationError("Erro ao verificar disponibilidade");
       setIsAvailable(false);
       return false;

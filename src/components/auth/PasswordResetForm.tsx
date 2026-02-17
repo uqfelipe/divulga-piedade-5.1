@@ -6,6 +6,7 @@ import EmailResetForm from "./EmailResetForm";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { UserPlus } from "lucide-react";
+import { logger } from "@/utils/logger";
 
 // Esquema de validação para o email
 const emailSchema = z.object({
@@ -40,7 +41,7 @@ const PasswordResetForm = () => {
         }
       });
       if (error) {
-        console.error("Recovery email error:", error);
+        logger.error("Recovery email error:", error);
         toast({
           title: "Erro na solicitação",
           description: "Ocorreu um erro ao enviar o email. Tente novamente.",
@@ -61,7 +62,7 @@ const PasswordResetForm = () => {
         });
       }
     } catch (error) {
-      console.error("Password reset request error:", error);
+      logger.error("Password reset request error:", error);
       toast({
         title: "Erro na solicitação",
         description: "Ocorreu um erro ao enviar o email de recuperação. Tente novamente.",

@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { MessageCircle, User, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { logger } from "@/utils/logger";
 import { useProfileData } from "@/hooks/profile/useProfileData";
 import LoadingScreen from "@/components/common/LoadingScreen";
 import { 
@@ -107,7 +108,7 @@ export default function CompleteSellProfile() {
         
       return data.publicUrl;
     } catch (error) {
-      console.error("Error uploading avatar:", error);
+      logger.error("Error uploading avatar:", error);
       return null;
     }
   };
@@ -207,7 +208,7 @@ export default function CompleteSellProfile() {
       // Redirecionar de volta para criar anúncio
       navigate("/create-sell-item");
     } catch (error) {
-      console.error("Erro ao completar perfil:", error);
+      logger.error("Erro ao completar perfil:", error);
       toast({
         title: "Erro ao salvar",
         description: "Não foi possível salvar as informações. Tente novamente.",

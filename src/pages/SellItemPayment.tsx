@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Copy, CheckCircle, Loader2, QrCode, AlertCircle, RefreshCw } from 'lucide-react';
 import { formatCurrency } from '@/utils/priceFormatter';
 import { Toaster } from '@/components/ui/toaster';
+import { logger } from '@/utils/logger';
 
 const SellItemPayment: React.FC = () => {
   const navigate = useNavigate();
@@ -69,7 +70,7 @@ const SellItemPayment: React.FC = () => {
             transactionId: data.transaction_id || '',
           });
         } catch (err: any) {
-          console.error('Error resuming payment:', err);
+          logger.error('Error resuming payment:', err);
           setError('Não foi possível carregar o pagamento. Tente novamente.');
         } finally {
           setIsLoading(false);
@@ -100,7 +101,7 @@ const SellItemPayment: React.FC = () => {
 
         setPaymentData(data);
       } catch (err: any) {
-        console.error('Error creating payment:', err);
+        logger.error('Error creating payment:', err);
         setError('Não foi possível criar o pagamento. Tente novamente.');
       } finally {
         setIsLoading(false);
@@ -131,7 +132,7 @@ const SellItemPayment: React.FC = () => {
         setTimeout(() => navigate('/sell-items'), 2000);
       }
     } catch (err) {
-      console.error('Error checking payment:', err);
+      logger.error('Error checking payment:', err);
     } finally {
       setIsChecking(false);
     }

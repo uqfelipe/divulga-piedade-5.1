@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { logger } from "@/utils/logger";
 
 export const useAvatarActions = () => {
   const { user } = useAuth();
@@ -68,7 +69,7 @@ export const useAvatarActions = () => {
         
       return `${data.publicUrl}?t=${Date.now()}`;
     } catch (error) {
-      console.error("Error uploading avatar:", error);
+      logger.error("Error uploading avatar:", error);
       toast({
         title: "Erro ao fazer upload da imagem",
         description: "Não foi possível fazer o upload da imagem. Tente novamente.",
@@ -119,7 +120,7 @@ export const useAvatarActions = () => {
         }
       }
     } catch (error) {
-      console.error("Error updating avatar:", error);
+      logger.error("Error updating avatar:", error);
       toast({
         title: "Erro ao atualizar foto",
         description: "Não foi possível atualizar sua foto. Tente novamente.",

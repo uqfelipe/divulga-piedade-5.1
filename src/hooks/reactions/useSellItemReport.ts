@@ -1,6 +1,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { logger } from '@/utils/logger';
 
 export const useSellItemReport = (itemId: string, userId: string | undefined) => {
   const { toast } = useToast();
@@ -67,7 +68,7 @@ export const useSellItemReport = (itemId: string, userId: string | undefined) =>
           .eq('id', itemId);
       }
     } catch (error) {
-      console.error('Error reporting item:', error);
+      logger.error('Error reporting item:', error);
       toast({
         title: "Falha ao denunciar",
         description: "Ocorreu um erro ao processar sua denúncia.",

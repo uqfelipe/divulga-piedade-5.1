@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 interface RankingPlayer {
   user_id: string;
@@ -38,7 +39,7 @@ export const useGameRanking = () => {
         .in('id', userIds);
 
       if (profilesError) {
-        console.error('Error fetching profiles for ranking:', profilesError);
+        logger.error('Error fetching profiles for ranking:', profilesError);
       }
 
       // Mapear scores com dados dos perfis (mostrar todos os jogadores que têm perfil)

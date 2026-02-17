@@ -4,6 +4,7 @@ import { ReactionType } from './types';
 import { useToast } from '@/hooks/use-toast';
 import { useOfflineAction } from '@/hooks/useOfflineAction';
 import { isOnline } from '@/utils/offlineActions';
+import { logger } from '@/utils/logger';
 
 export const useHandleReaction = (
   postId: string, 
@@ -137,7 +138,7 @@ export const useHandleReaction = (
       try {
         await performOnlineAction();
       } catch (error) {
-        console.error('Error handling reaction:', error);
+        logger.error('Error handling reaction:', error);
         toast({
           title: "Falha ao reagir",
           description: "Ocorreu um erro ao processar sua reação.",
