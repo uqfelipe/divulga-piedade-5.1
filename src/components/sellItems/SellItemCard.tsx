@@ -389,41 +389,41 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
       </CardContent>
       
       {!isSold && (
-        <CardFooter className="px-4 py-3 flex justify-between border-t border-border">
-          <div className="flex items-center gap-1">
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="text-muted-foreground hover:text-red-500 active:scale-95 transition-all"
-              onClick={handleToggleFavorite}
-            >
-              <Heart className={`h-4 w-4 mr-1 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
-              {isFavorited ? 'Favoritado' : 'Favoritar'}
-            </Button>
+        <CardFooter className="px-4 py-3 flex justify-between items-center border-t border-border">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="text-muted-foreground hover:text-red-500 active:scale-95 transition-all"
+            onClick={handleToggleFavorite}
+          >
+            <Heart className={`h-4 w-4 mr-1 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
+            {isFavorited ? 'Favoritado' : 'Favoritar'}
+          </Button>
+          
+          <div className="flex items-center gap-2">
+            {!isOwner && (
+              <Button 
+                variant="default" 
+                size="sm"
+                onClick={handleContactWhatsapp}
+                className="active:scale-95 transition-transform"
+              >
+                <MessageCircle className="h-4 w-4 mr-1" />
+                Chamar WhatsApp
+              </Button>
+            )}
             {isOwner && onMarkAsSold && (
               <Button 
-                variant="ghost" 
+                variant="outline" 
                 size="sm"
-                className="text-muted-foreground hover:text-green-500 active:scale-95 transition-all"
+                className="border-green-500/50 text-green-600 hover:bg-green-500/10 hover:text-green-600 dark:text-green-400 dark:hover:text-green-400 active:scale-95 transition-all gap-1.5"
                 onClick={() => setShowSoldAlert(true)}
               >
-                <CheckCircle className="h-4 w-4 mr-1" />
-                Vendido
+                <CheckCircle className="h-4 w-4" />
+                Marcar Vendido
               </Button>
             )}
           </div>
-          
-          {!isOwner && (
-            <Button 
-              variant="default" 
-              size="sm"
-              onClick={handleContactWhatsapp}
-              className="active:scale-95 transition-transform"
-            >
-              <MessageCircle className="h-4 w-4 mr-1" />
-              Chamar WhatsApp
-            </Button>
-          )}
         </CardFooter>
       )}
 
