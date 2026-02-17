@@ -26,7 +26,6 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
     handleAvatarChange,
     isSignupLoading,
     isFetchingAvatar,
-    isFetchingGravatar,
     showSuccessMessage,
     handleSignUp
   } = useSignupForm({ onSuccess });
@@ -58,7 +57,7 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
           className="relative cursor-pointer group"
         >
           <div className="w-24 h-24 rounded-full border-4 border-border/50 shadow-lg transition-all duration-300 group-hover:border-primary/50 group-hover:scale-105 overflow-hidden bg-muted flex items-center justify-center">
-            {(isFetchingAvatar || isFetchingGravatar) ? (
+            {isFetchingAvatar ? (
               <Loader2 className="w-8 h-8 text-primary animate-spin" />
             ) : avatarPreview ? (
               <img 
@@ -86,7 +85,7 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
         />
       </div>
       <p className="text-xs text-muted-foreground text-center mb-4">
-        {avatarPreview ? "Toque para alterar foto" : "Insira seu email ou WhatsApp para buscar foto automaticamente"}
+        {avatarPreview ? "Toque para alterar foto" : "Insira seu WhatsApp para buscar foto automaticamente"}
       </p>
 
       {/* Name Input */}
