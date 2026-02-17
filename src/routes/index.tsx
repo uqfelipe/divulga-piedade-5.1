@@ -9,50 +9,70 @@ import AnimatedPage from '../components/AnimatedPage';
 // Import non-lazy loaded components
 import NotFound from '../pages/NotFound';
 
-// Lazy loaded components
-const Home = lazy(() => import('../pages/Index'));
-const Login = lazy(() => import('../pages/Login'));
-const Profile = lazy(() => import('../pages/Profile'));
+// Helper: retry lazy imports up to 3 times (handles flaky network chunk failures)
+function lazyWithRetry(importFn: () => Promise<any>, retries = 3) {
+  return lazy(() => {
+    return new Promise((resolve, reject) => {
+      const attempt = (retriesLeft: number) => {
+        importFn()
+          .then(resolve)
+          .catch((error: Error) => {
+            if (retriesLeft <= 0) {
+              reject(error);
+              return;
+            }
+            setTimeout(() => attempt(retriesLeft - 1), 1000);
+          });
+      };
+      attempt(retries);
+    });
+  });
+}
 
-const AllBusinesses = lazy(() => import('../pages/AllBusinesses'));
-const AllServices = lazy(() => import('../pages/AllServices'));
-const BusinessProfile = lazy(() => import('../pages/BusinessProfile'));
-const ProductDetail = lazy(() => import('../pages/ProductDetail'));
-const SellItems = lazy(() => import('../pages/SellItems'));
-const CreateSellItem = lazy(() => import('../pages/CreateSellItem'));
-const MySellItems = lazy(() => import('../pages/MySellItems'));
-const EditSellItem = lazy(() => import('../pages/EditSellItem'));
-const Favorites = lazy(() => import('../pages/Favorites/index'));
-const Notifications = lazy(() => import('../pages/Notifications'));
-const AllUsers = lazy(() => import('../pages/AllUsers'));
-const UserProfile = lazy(() => import('../pages/UserProfile'));
-const UserProfileByUsername = lazy(() => import('../pages/UserProfileByUsername'));
-const AllDrivers = lazy(() => import('../pages/AllDrivers'));
-const DriverProfile = lazy(() => import('../pages/DriverProfile'));
-const News = lazy(() => import('../pages/News'));
-const NewsDetail = lazy(() => import('../pages/NewsDetail'));
-const CreateNews = lazy(() => import('../pages/CreateNews'));
-const EditNews = lazy(() => import('../pages/EditNews'));
-const StickHeroGame = lazy(() => import('../pages/StickHeroGame'));
-const GameRanking = lazy(() => import('../pages/GameRanking'));
+// Lazy loaded components with retry
+const Home = lazyWithRetry(() => import('../pages/Index'));
+const Login = lazyWithRetry(() => import('../pages/Login'));
+const Profile = lazyWithRetry(() => import('../pages/Profile'));
 
-const BusinessRedirect = lazy(() => import('../pages/BusinessRedirect'));
-const CompleteProfile = lazy(() => import('../pages/CompleteProfile'));
-const CompleteSellProfile = lazy(() => import('../pages/CompleteSellProfile'));
-const SellItemPayment = lazy(() => import('../pages/SellItemPayment'));
-const ManageStore = lazy(() => import('../pages/ManageStore'));
-const ManageStoreProduct = lazy(() => import('../pages/ManageStoreProduct'));
-const BusinessRenewalPayment = lazy(() => import('../pages/BusinessRenewalPayment'));
-const VerifiedPayment = lazy(() => import('../pages/VerifiedPayment'));
+const AllBusinesses = lazyWithRetry(() => import('../pages/AllBusinesses'));
+const AllServices = lazyWithRetry(() => import('../pages/AllServices'));
+const BusinessProfile = lazyWithRetry(() => import('../pages/BusinessProfile'));
+const ProductDetail = lazyWithRetry(() => import('../pages/ProductDetail'));
+const SellItems = lazyWithRetry(() => import('../pages/SellItems'));
+const CreateSellItem = lazyWithRetry(() => import('../pages/CreateSellItem'));
+const MySellItems = lazyWithRetry(() => import('../pages/MySellItems'));
+const EditSellItem = lazyWithRetry(() => import('../pages/EditSellItem'));
+const Favorites = lazyWithRetry(() => import('../pages/Favorites/index'));
+const Notifications = lazyWithRetry(() => import('../pages/Notifications'));
+const AllUsers = lazyWithRetry(() => import('../pages/AllUsers'));
+const UserProfile = lazyWithRetry(() => import('../pages/UserProfile'));
+const UserProfileByUsername = lazyWithRetry(() => import('../pages/UserProfileByUsername'));
+const AllDrivers = lazyWithRetry(() => import('../pages/AllDrivers'));
+const DriverProfile = lazyWithRetry(() => import('../pages/DriverProfile'));
+const News = lazyWithRetry(() => import('../pages/News'));
+const NewsDetail = lazyWithRetry(() => import('../pages/NewsDetail'));
+const CreateNews = lazyWithRetry(() => import('../pages/CreateNews'));
+const EditNews = lazyWithRetry(() => import('../pages/EditNews'));
+const StickHeroGame = lazyWithRetry(() => import('../pages/StickHeroGame'));
+const GameRanking = lazyWithRetry(() => import('../pages/GameRanking'));
 
-const Essencial = lazy(() => import('../pages/Essencial'));
-const BusSchedules = lazy(() => import('../pages/BusSchedules'));
-const Maintenance = lazy(() => import('../pages/Maintenance'));
-const PrivacyPolicy = lazy(() => import('../pages/PrivacyPolicy'));
-const TermsOfUse = lazy(() => import('../pages/TermsOfUse'));
-const ForgotPassword = lazy(() => import('../pages/ForgotPassword'));
-const Install = lazy(() => import('../pages/Install'));
-const Signup = lazy(() => import('../pages/Signup'));
+const BusinessRedirect = lazyWithRetry(() => import('../pages/BusinessRedirect'));
+const CompleteProfile = lazyWithRetry(() => import('../pages/CompleteProfile'));
+const CompleteSellProfile = lazyWithRetry(() => import('../pages/CompleteSellProfile'));
+const SellItemPayment = lazyWithRetry(() => import('../pages/SellItemPayment'));
+const ManageStore = lazyWithRetry(() => import('../pages/ManageStore'));
+const ManageStoreProduct = lazyWithRetry(() => import('../pages/ManageStoreProduct'));
+const BusinessRenewalPayment = lazyWithRetry(() => import('../pages/BusinessRenewalPayment'));
+const VerifiedPayment = lazyWithRetry(() => import('../pages/VerifiedPayment'));
+
+const Essencial = lazyWithRetry(() => import('../pages/Essencial'));
+const BusSchedules = lazyWithRetry(() => import('../pages/BusSchedules'));
+const Maintenance = lazyWithRetry(() => import('../pages/Maintenance'));
+const PrivacyPolicy = lazyWithRetry(() => import('../pages/PrivacyPolicy'));
+const TermsOfUse = lazyWithRetry(() => import('../pages/TermsOfUse'));
+const ForgotPassword = lazyWithRetry(() => import('../pages/ForgotPassword'));
+const Install = lazyWithRetry(() => import('../pages/Install'));
+const Signup = lazyWithRetry(() => import('../pages/Signup'));
 
 // Protected route wrapper with proper suspense handling
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {

@@ -83,7 +83,7 @@ export const useSellItems = () => {
               seller_avatar: profile?.avatar_url || item.seller_avatar,
               seller_username: profile?.username || null,
               seller_is_verified: profile?.is_verified || false,
-              date: new Date(item.date).toLocaleDateString('pt-BR'),
+              date: item.date ? new Date(item.date).toLocaleDateString('pt-BR') : '',
               item_type: (item.item_type as 'sell' | 'trade' | 'donate') || 'sell'
             };
           }) as SellItem[];
@@ -260,10 +260,10 @@ export const useSellItems = () => {
     const term = searchTerm.toLowerCase().trim();
     return items.filter(
       item => 
-        item.title.toLowerCase().includes(term) || 
-        item.description.toLowerCase().includes(term) ||
-        item.seller_name.toLowerCase().includes(term) ||
-        item.location.toLowerCase().includes(term)
+        (item.title?.toLowerCase() || '').includes(term) || 
+        (item.description?.toLowerCase() || '').includes(term) ||
+        (item.seller_name?.toLowerCase() || '').includes(term) ||
+        (item.location?.toLowerCase() || '').includes(term)
     );
   };
 

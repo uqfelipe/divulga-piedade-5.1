@@ -10,7 +10,6 @@ import SellItemFeed from '../components/sellItems/SellItemFeed';
 import { useSellItems } from '@/hooks/useSellItems';
 import { useLocation } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
-import { useConsolidatedRealtime } from '@/hooks/realtime';
 import { useSEO } from '@/hooks/useSEO';
 
 const SellItems: React.FC = () => {
@@ -28,10 +27,7 @@ const SellItems: React.FC = () => {
     url: '/sell-items',
   });
   
-  // Adicionar realtime para sell items
-  useConsolidatedRealtime();
-  
-  const { 
+  const {
     items, 
     loading, 
     error, 
