@@ -337,9 +337,22 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
               </div>
             )}
             {isSold && (
-              <Badge variant="secondary" className="bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400">
-                {soldLabel}
-              </Badge>
+              <div className="flex items-center gap-1">
+                {isAdminOrMod && (
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8" 
+                    title="Excluir"
+                    onClick={() => setShowDeleteAlert(true)}
+                  >
+                    <Trash2 className="h-4 w-4 text-red-500" />
+                  </Button>
+                )}
+                <Badge variant="secondary" className="bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400">
+                  {soldLabel}
+                </Badge>
+              </div>
             )}
           </div>
         </div>
@@ -429,7 +442,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
                 Chamar WhatsApp
               </Button>
             )}
-            {isOwner && onMarkAsSold && (
+            {(isOwner || isAdminOrMod) && onMarkAsSold && (
               <Button 
                 variant="outline" 
                 size="sm"
@@ -444,7 +457,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         </CardFooter>
       )}
 
-      {isSold && isOwner && onMarkAsAvailable && (
+      {isSold && (isOwner || isAdminOrMod) && onMarkAsAvailable && (
         <CardFooter className="px-4 py-3 flex justify-center items-center border-t border-border">
           <Button 
             variant="outline" 

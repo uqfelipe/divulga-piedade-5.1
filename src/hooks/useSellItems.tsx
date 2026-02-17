@@ -299,12 +299,23 @@ export const useSellItems = () => {
   // Function to update a sell item
   const updateItem = async (itemId: string, updatedData: Partial<SellItem>) => {
     try {
-      // Verify if the current user is the owner
       const { data: { user } } = await supabase.auth.getUser();
       
+      if (!user) {
+        toast({ title: 'Erro', description: 'Você precisa estar logado', variant: 'destructive' });
+        return false;
+      }
+
       const itemToUpdate = items.find(i => i.id === itemId);
       
-      if (!user || (itemToUpdate?.seller_id && user.id !== itemToUpdate.seller_id)) {
+      // Check if admin/moderator
+      const { data: roleData } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id);
+      const isAdminOrMod = roleData?.some(r => r.role === 'admin' || r.role === 'moderator');
+      
+      if (itemToUpdate?.seller_id && user.id !== itemToUpdate.seller_id && !isAdminOrMod) {
         toast({
           title: 'Erro',
           description: 'Você não tem permissão para editar este item',
