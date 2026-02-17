@@ -1,20 +1,15 @@
 
 
-## Isentar administradores e verificados do pagamento para anunciar
+## Corrigir erro "Cannot coerce the result to a single JSON object" ao abrir comercio favorito
 
-### O que sera feito
+### Causa do problema
+O comercio "Ayra Açaiteria" tem a assinatura expirada (`data_expirar: 2026-01-12`), por isso nao aparece na view `business_profiles_public`. Quando o hook `useBusinessProfile` faz a consulta com `.single()` e nenhuma linha e retornada, o Supabase lanca o erro "Cannot coerce the result to a single JSON object".
 
-Atualmente, apenas usuarios com selo "Verificado" podem publicar anuncios sem pagar a taxa. Administradores e moderadores precisam pagar normalmente. A mudanca fara com que administradores (e moderadores) tambem publiquem diretamente, sem passar pela tela de pagamento.
+### Solucao
+Trocar `.single()` por `.maybeSingle()` no hook `useBusinessProfile` e tratar o caso de resultado vazio com uma mensagem amigavel (ex: "Comercio nao encontrado ou com assinatura expirada").
 
-### Alteracoes
+### Alteracao
 
-**Arquivo: `src/pages/CreateSellItem.tsx`**
-
-1. Importar o hook `useUserRole` para verificar se o usuario logado e admin/moderador.
-2. Na logica de publicacao (linha ~274), expandir a condicao `if (profile?.is_verified)` para incluir admins/moderadores:
-   - Antes: `if (profile?.is_verified)`
-   - Depois: `if (profile?.is_verified || isAdmin || isModerator)`
-3. Na funcao `canPublish()` e nos textos informativos sobre a taxa, tambem considerar admin/moderador como isento.
-
-Nenhuma alteracao no banco de dados e necessaria. A verificacao de role ja existe via `useUserRole` que consulta a tabela `user_roles`.
-
+**Arquivo: `src/hooks/useBusinessProfile.tsx`**
+- Linha ~100: trocar `.single()` por `.maybeSingle()`
+- Isso fara com que, quando o comercio nao existir na view (por estar expirado ou oculto), o hook retorne `null` em vez de lancar excecao, e a tela exibira a mensagem "Negocio nao encontrado" que ja existe no codigo.
