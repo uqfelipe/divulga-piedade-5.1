@@ -2,12 +2,13 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { MessageCircle, ArrowLeft, Loader2, UserPlus } from "lucide-react";
+import { MessageCircle, ArrowLeft, Loader2, UserPlus, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 
-type Step = 'phone' | 'code' | 'register';
+type Step = 'phone' | 'code' | 'register' | 'success';
 
 const WhatsAppLoginForm = () => {
   const [step, setStep] = useState<Step>('phone');
@@ -81,8 +82,6 @@ const WhatsAppLoginForm = () => {
       }
 
       if (data?.verified) {
-        toast.success("Código verificado!");
-
         // Tentar login direto (usuário existente)
         const { data: authData } = await supabase.functions.invoke('whatsapp-auth', {
           body: { phone: getFullPhone(), action: 'login-with-code' },
@@ -93,8 +92,8 @@ const WhatsAppLoginForm = () => {
             access_token: authData.session.access_token,
             refresh_token: authData.session.refresh_token,
           });
-          toast.success("Login realizado!");
-          navigate('/');
+          setStep('success');
+          setTimeout(() => navigate('/'), 1800);
         } else if (authData?.exists === false || authData?.error === 'Conta não encontrada.') {
           setStep('register');
         } else {
@@ -133,8 +132,8 @@ const WhatsAppLoginForm = () => {
           access_token: data.session.access_token,
           refresh_token: data.session.refresh_token,
         });
-        toast.success("Conta criada com sucesso!");
-        navigate('/');
+        setStep('success');
+        setTimeout(() => navigate('/'), 1800);
       }
     } catch (err: any) {
       console.error(err);
@@ -278,6 +277,42 @@ const WhatsAppLoginForm = () => {
           Criar conta
         </Button>
       </div>
+    );
+  }
+
+  if (step === 'success') {
+    return (
+      <AnimatePresence>
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="flex flex-col items-center justify-center py-8 space-y-4"
+        >
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 200, damping: 15, delay: 0.1 }}
+          >
+            <CheckCircle2 className="h-16 w-16 text-[#25D366]" />
+          </motion.div>
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className="text-lg font-semibold text-foreground"
+          >
+            Login realizado!
+          </motion.p>
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.5 }}
+            className="text-sm text-muted-foreground"
+          >
+            Redirecionando...
+          </motion.p>
+        </motion.div>
+      </AnimatePresence>
     );
   }
 
