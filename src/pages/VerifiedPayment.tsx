@@ -41,6 +41,18 @@ const VerifiedPayment: React.FC = () => {
         setIsLoading(true);
         setError(null);
 
+        // Check if user has a username
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('username')
+          .eq('id', user.id)
+          .single();
+
+        if (!profile?.username) {
+          setError('Você precisa cadastrar um nome de usuário antes de obter o selo verificado. Acesse seu perfil e defina seu @username.');
+          return;
+        }
+
         const { data, error: fnError } = await supabase.functions.invoke('create-verified-payment');
 
         if (fnError) throw fnError;
