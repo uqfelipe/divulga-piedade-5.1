@@ -313,17 +313,6 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
                     <EyeOff className="h-4 w-4 text-yellow-500" />
                   </Button>
                 )}
-                {isOwner && onMarkAsSold && (
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="h-8 w-8"
-                    title="Marcar como vendido"
-                    onClick={() => setShowSoldAlert(true)}
-                  >
-                    <CheckCircle className="h-4 w-4 text-green-500" />
-                  </Button>
-                )}
                 {isAdminOrMod && (
                   <Button 
                     variant="ghost" 
@@ -401,15 +390,28 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
       
       {!isSold && (
         <CardFooter className="px-4 py-3 flex justify-between border-t border-border">
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className="text-muted-foreground hover:text-red-500 active:scale-95 transition-all"
-            onClick={handleToggleFavorite}
-          >
-            <Heart className={`h-4 w-4 mr-1 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
-            {isFavorited ? 'Favoritado' : 'Favoritar'}
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="text-muted-foreground hover:text-red-500 active:scale-95 transition-all"
+              onClick={handleToggleFavorite}
+            >
+              <Heart className={`h-4 w-4 mr-1 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
+              {isFavorited ? 'Favoritado' : 'Favoritar'}
+            </Button>
+            {isOwner && onMarkAsSold && (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                className="text-muted-foreground hover:text-green-500 active:scale-95 transition-all"
+                onClick={() => setShowSoldAlert(true)}
+              >
+                <CheckCircle className="h-4 w-4 mr-1" />
+                Vendido
+              </Button>
+            )}
+          </div>
           
           {!isOwner && (
             <Button 
