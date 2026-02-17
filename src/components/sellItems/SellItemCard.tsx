@@ -492,9 +492,9 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         onClose={() => setShowSoldAlert(false)}
         onConfirm={handleMarkAsSold}
         type="warning"
-        title="Marcar como vendido"
-        message="Tem certeza que deseja marcar este anúncio como vendido? Ele não aparecerá mais no feed público."
-        confirmText="Marcar como Vendido"
+        title={`Marcar como ${soldLabel.toLowerCase()}`}
+        message={`Tem certeza que deseja marcar este anúncio como ${soldLabel.toLowerCase()}? Ele não aparecerá mais no feed público.`}
+        confirmText={`Marcar como ${soldLabel}`}
         cancelText="Cancelar"
         isLoading={isMarkingSold}
       />
