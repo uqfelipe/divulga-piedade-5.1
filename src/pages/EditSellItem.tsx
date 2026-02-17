@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useProfileData } from '@/hooks/profile/useProfileData';
 import { useSellItems } from '@/hooks/useSellItems';
 import { supabase } from '@/integrations/supabase/client';
+import { useUserRole } from '@/hooks/useUserRole';
 import { parseCurrency } from '@/utils/priceFormatter';
 import { logger } from '@/utils/logger';
 import { formatPhoneNumber, phoneSchema } from '@/utils/phoneValidator';
@@ -59,6 +60,8 @@ const EditSellItem: React.FC = () => {
   const navigate = useNavigate();
   const { displayProfile } = useProfileData();
   const { updateItem } = useSellItems();
+  const { isAdmin, isModerator } = useUserRole();
+  const isAdminOrMod = isAdmin || isModerator;
   
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -94,7 +97,7 @@ const EditSellItem: React.FC = () => {
         
         if (error) throw error;
         
-        if (data.seller_id !== user?.id && data.user_id !== user?.id) {
+        if (data.seller_id !== user?.id && data.user_id !== user?.id && !isAdminOrMod) {
           toast({
             title: "Acesso negado",
             description: "Você não tem permissão para editar este item.",
