@@ -95,7 +95,7 @@ export function useBusinessProfile(id: string | undefined) {
           query = query.eq('slug', id);
         }
         
-        const { data, error } = await query.single();
+        const { data, error } = await query.maybeSingle();
           
         if (error) throw error;
         
