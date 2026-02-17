@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import Header from '../components/Header';
 import ScrollToTop from '../components/ScrollToTop';
@@ -71,11 +71,18 @@ const CreateSellItem: React.FC = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const { displayProfile, profile, isLoading } = useProfileData();
   const { createSellItem } = useSellItems();
   
+  // Check if editing a pending payment
+  const editingPayment = (location.state as any)?.editingPayment || null;
+  const editingData = editingPayment?.sell_item_data as any;
+  const isEditing = !!editingPayment;
+  
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
+  const [existingImageUrls, setExistingImageUrls] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isProfileComplete, setIsProfileComplete] = useState(false);
   
@@ -85,14 +92,26 @@ const CreateSellItem: React.FC = () => {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      title: "",
-      description: "",
-      price: undefined,
-      location: displayProfile.neighborhood || "",
-      whatsapp: "",
-      itemType: "sell",
+      title: editingData?.title || "",
+      description: editingData?.description || "",
+      price: editingData?.price || undefined,
+      location: editingData?.location || displayProfile.neighborhood || "",
+      whatsapp: editingData?.whatsapp ? formatPhoneNumber(editingData.whatsapp) : "",
+      itemType: (editingData?.item_type as "sell" | "trade" | "donate") || "sell",
     },
   });
+
+  // Pre-fill editing data
+  useEffect(() => {
+    if (editingData) {
+      if (editingData.price && editingData.price > 0) {
+        setDisplayPrice(editingData.price.toString());
+      }
+      if (editingData.images && editingData.images.length > 0) {
+        setExistingImageUrls(editingData.images);
+      }
+    }
+  }, []);
 
   // Watch the item type to conditionally validate price
   const watchItemType = form.watch("itemType");
@@ -141,9 +160,10 @@ const CreateSellItem: React.FC = () => {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const filesArray = Array.from(e.target.files);
+      const totalImages = selectedImages.length + existingImageUrls.length;
       
       // Limit to max 5 images total
-      if (selectedImages.length + filesArray.length > 5) {
+      if (totalImages + filesArray.length > 5) {
         toast({
           title: "Limite de imagens",
           description: "Você pode adicionar no máximo 5 imagens.",
@@ -177,33 +197,19 @@ const CreateSellItem: React.FC = () => {
   const canPublish = () => {
     const isVerified = profile?.is_verified || false;
     const hasWhatsapp = profile?.whatsapp && profile.whatsapp.trim().length > 0;
+    const totalImages = selectedImages.length + existingImageUrls.length;
     
-    // TODOS os usuários precisam ter WhatsApp
-    if (!hasWhatsapp) {
-      return false;
-    }
+    if (!hasWhatsapp) return false;
     
-    // Usuários verificados só precisam de WhatsApp e imagens
-    if (isVerified) {
-      return (
-        selectedImages.length >= 3 && 
-        selectedImages.length <= 5 &&
-        !isSubmitting
-      );
-    }
-    
-    // Usuários não verificados
-    return (
-      selectedImages.length >= 3 && 
-      selectedImages.length <= 5 &&
-      !isSubmitting
-    );
+    return totalImages >= 3 && totalImages <= 5 && !isSubmitting;
   };
 
   // Handle form submission
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
+    const totalImages = selectedImages.length + existingImageUrls.length;
+    
     // Validate images first
-    if (selectedImages.length < 3) {
+    if (totalImages < 3) {
       toast({
         title: "Imagens insuficientes",
         description: "Você precisa adicionar pelo menos 3 imagens.",
@@ -215,8 +221,12 @@ const CreateSellItem: React.FC = () => {
     try {
       setIsSubmitting(true);
       
-      // Fazer upload das imagens primeiro
-      const imageUrls = await uploadSellItemImages(selectedImages);
+      // Upload new images if any
+      let imageUrls = [...existingImageUrls];
+      if (selectedImages.length > 0) {
+        const newImageUrls = await uploadSellItemImages(selectedImages);
+        imageUrls = [...imageUrls, ...newImageUrls];
+      }
       
       // Buscar dados do perfil para o anúncio
       const sellerName = profile?.name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Anônimo';
@@ -234,6 +244,23 @@ const CreateSellItem: React.FC = () => {
         seller_avatar: sellerAvatar,
         whatsapp: data.whatsapp?.replace(/\D/g, '') || null,
       };
+
+      // If editing a pending payment, update the payment record
+      if (isEditing && editingPayment) {
+        const { error: updateError } = await supabase
+          .from('sell_item_payments')
+          .update({ sell_item_data: sellItemData as any })
+          .eq('id', editingPayment.id);
+
+        if (updateError) throw updateError;
+
+        toast({
+          title: '✅ Anúncio atualizado!',
+          description: 'Os dados do anúncio foram atualizados. Agora finalize o pagamento.',
+        });
+        navigate('/my-sell-items');
+        return;
+      }
 
       // Verificar se o usuário é verificado - publicação direta sem taxa
       if (profile?.is_verified) {
@@ -282,7 +309,7 @@ const CreateSellItem: React.FC = () => {
   
   // Handle cancel
   const handleCancel = () => {
-    navigate('/sell-items');
+    navigate(isEditing ? '/my-sell-items' : '/sell-items');
   };
 
   // Handle profile completed - refetch profile
@@ -293,7 +320,7 @@ const CreateSellItem: React.FC = () => {
 
   return (
     <div className="min-h-screen pb-20">
-      <Header title="Criar Anúncio" showBackButton />
+      <Header title={isEditing ? "Editar Anúncio" : "Criar Anúncio"} showBackButton />
       
       <div className="max-w-lg mx-auto px-4 pt-4">
         <Form {...form}>
@@ -458,42 +485,73 @@ const CreateSellItem: React.FC = () => {
                   {/* Image upload area */}
                   <div className="space-y-2">
                     <Label htmlFor="item-images">
-                      Imagens ({selectedImages.length}/5) - Mínimo 3
+                      Imagens ({selectedImages.length + existingImageUrls.length}/5) - Mínimo 3
                     </Label>
                     
-                    <div 
-                      className={`border-2 border-dashed rounded-md p-4 text-center ${
-                        selectedImages.length > 0 ? 'border-primary' : 'border-muted-foreground/25'
-                      } ${selectedImages.length >= 5 ? 'opacity-50 pointer-events-none' : ''}`}
-                      onClick={() => selectedImages.length < 5 && document.getElementById('item-images')?.click()}
-                    >
-                      {selectedImages.length === 0 ? (
-                        <>
-                          <Image className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                          <p className="text-sm font-medium">Clique para adicionar fotos (3-5)</p>
-                          <p className="text-xs text-muted-foreground">ou arraste e solte</p>
-                        </>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">
-                          {selectedImages.length < 3 
-                            ? `Adicione mais ${3 - selectedImages.length} imagens no mínimo` 
-                            : selectedImages.length < 5 
-                              ? 'Clique para adicionar mais imagens (opcional)' 
-                              : 'Limite máximo de imagens atingido'}
-                        </p>
-                      )}
-                      <input
-                        id="item-images"
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        className="hidden"
-                        onChange={handleImageChange}
-                        disabled={selectedImages.length >= 5}
-                      />
-                    </div>
+                    {/* Existing images from pending payment */}
+                    {existingImageUrls.length > 0 && (
+                      <div className="grid grid-cols-3 gap-2">
+                        {existingImageUrls.map((url, index) => (
+                          <div key={`existing-${index}`} className="relative rounded-md overflow-hidden h-24">
+                            <img 
+                              src={url} 
+                              alt={`Imagem ${index + 1}`} 
+                              className="w-full h-full object-cover" 
+                            />
+                            <Button 
+                              variant="destructive" 
+                              size="sm" 
+                              className="absolute top-1 right-1 h-6 w-6 p-0 rounded-full"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setExistingImageUrls(prev => prev.filter((_, i) => i !== index));
+                              }}
+                            >
+                              ×
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     
-                    {/* Image previews */}
+                    {(() => {
+                      const totalImages = selectedImages.length + existingImageUrls.length;
+                      return (
+                        <div 
+                          className={`border-2 border-dashed rounded-md p-4 text-center ${
+                            totalImages > 0 ? 'border-primary' : 'border-muted-foreground/25'
+                          } ${totalImages >= 5 ? 'opacity-50 pointer-events-none' : ''}`}
+                          onClick={() => totalImages < 5 && document.getElementById('item-images')?.click()}
+                        >
+                          {totalImages === 0 ? (
+                            <>
+                              <Image className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                              <p className="text-sm font-medium">Clique para adicionar fotos (3-5)</p>
+                              <p className="text-xs text-muted-foreground">ou arraste e solte</p>
+                            </>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">
+                              {totalImages < 3 
+                                ? `Adicione mais ${3 - totalImages} imagens no mínimo` 
+                                : totalImages < 5 
+                                  ? 'Clique para adicionar mais imagens (opcional)' 
+                                  : 'Limite máximo de imagens atingido'}
+                            </p>
+                          )}
+                          <input
+                            id="item-images"
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            className="hidden"
+                            onChange={handleImageChange}
+                            disabled={totalImages >= 5}
+                          />
+                        </div>
+                      );
+                    })()}
+                    
+                    {/* New image previews */}
                     {imagePreviewUrls.length > 0 && (
                       <div className="grid grid-cols-3 gap-2 mt-2">
                         {imagePreviewUrls.map((url, index) => (
@@ -533,7 +591,7 @@ const CreateSellItem: React.FC = () => {
                     type="submit"
                     disabled={!canPublish()}
                   >
-                    {isSubmitting ? 'Publicando...' : 'Publicar'}
+                    {isSubmitting ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Publicar'}
                   </Button>
                 </div>
                 
@@ -550,7 +608,7 @@ const CreateSellItem: React.FC = () => {
                           <p className="text-sm text-destructive">• Adicione um WhatsApp para publicar</p>
                         </div>
                       );
-                    } else if (selectedImages.length >= 3) {
+                    } else if ((selectedImages.length + existingImageUrls.length) >= 3) {
                       return (
                         <div className="mt-4 p-3 rounded-md bg-primary/10 border border-primary/20">
                           <p className="text-sm text-primary">
@@ -569,10 +627,11 @@ const CreateSellItem: React.FC = () => {
                   }
                   
                   // Usuários não verificados - mostrar restrições
-                  return (!hasWhatsapp || selectedImages.length < 3) && (
+                  const totalImgs = selectedImages.length + existingImageUrls.length;
+                  return (!hasWhatsapp || totalImgs < 3) && (
                     <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20 space-y-1">
                       {!hasWhatsapp && <p className="text-sm text-destructive">• Adicione um WhatsApp para publicar</p>}
-                      {selectedImages.length < 3 && <p className="text-sm text-destructive">• Adicione pelo menos 3 imagens</p>}
+                      {totalImgs < 3 && <p className="text-sm text-destructive">• Adicione pelo menos 3 imagens</p>}
                     </div>
                   );
                 })()}

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Clock, CreditCard, Trash2, Eye, EyeOff, MapPin } from 'lucide-react';
+import { Clock, CreditCard, Trash2, Eye, EyeOff, MapPin, Edit } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/utils/priceFormatter';
 import { supabase } from '@/integrations/supabase/client';
@@ -118,6 +118,13 @@ const PendingPaymentCard: React.FC<PendingPaymentCardProps> = ({ payment, onDele
             <Button size="sm" className="flex-1" onClick={handleResume}>
               <CreditCard className="h-4 w-4 mr-1" />
               Pagar agora
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => navigate('/create-sell-item', { state: { editingPayment: payment } })}
+            >
+              <Edit className="h-4 w-4" />
             </Button>
             <Button
               size="sm"
