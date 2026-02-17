@@ -1,15 +1,56 @@
 
+## Permitir que administradores editem todos os campos do anuncio
 
-## Corrigir erro "Cannot coerce the result to a single JSON object" ao abrir comercio favorito
+### Situacao atual
+Apos a publicacao, qualquer usuario (incluindo admins) so pode alterar o preco e o WhatsApp. Os campos titulo, descricao, localizacao, tipo de anuncio e imagens ficam desabilitados (read-only).
 
-### Causa do problema
-O comercio "Ayra Açaiteria" tem a assinatura expirada (`data_expirar: 2026-01-12`), por isso nao aparece na view `business_profiles_public`. Quando o hook `useBusinessProfile` faz a consulta com `.single()` e nenhuma linha e retornada, o Supabase lanca o erro "Cannot coerce the result to a single JSON object".
+### O que sera feito
+Quando o usuario logado for admin ou moderador, todos os campos do formulario de edicao serao desbloqueados e editaveis. Usuarios comuns continuam com a restricao atual (apenas preco e WhatsApp).
 
-### Solucao
-Trocar `.single()` por `.maybeSingle()` no hook `useBusinessProfile` e tratar o caso de resultado vazio com uma mensagem amigavel (ex: "Comercio nao encontrado ou com assinatura expirada").
+### Alteracoes
 
-### Alteracao
+**Arquivo: `src/pages/EditSellItem.tsx`**
 
-**Arquivo: `src/hooks/useBusinessProfile.tsx`**
-- Linha ~100: trocar `.single()` por `.maybeSingle()`
-- Isso fara com que, quando o comercio nao existir na view (por estar expirado ou oculto), o hook retorne `null` em vez de lancar excecao, e a tela exibira a mensagem "Negocio nao encontrado" que ja existe no codigo.
+1. **Expandir o schema de validacao**: Adicionar campos `title`, `description`, `location` e `itemType` ao schema do formulario, tornando-os condicionalmente obrigatorios para admins.
+
+2. **Registrar os campos no formulario**: Em vez de usar estados locais separados (`itemTitle`, `itemDescription`, `itemLocation`), registrar esses campos no `react-hook-form` para que admins possam edita-los.
+
+3. **Renderizacao condicional dos campos**: 
+   - Se `isAdminOrMod` for `true`: mostrar titulo, descricao, localizacao e tipo de anuncio como `FormField` editaveis (sem `disabled` e sem `opacity-60`).
+   - Se `isAdminOrMod` for `false`: manter o comportamento atual (campos desabilitados com opacidade reduzida).
+
+4. **Atualizar o `onSubmit`**: Quando admin, incluir `title`, `description`, `location` e `item_type` no objeto enviado ao `updateItem`.
+
+5. **Atualizar o banner informativo**: Mostrar mensagem diferente para admins, como "Como administrador, voce pode alterar todas as informacoes do anuncio."
+
+### Detalhes tecnicos
+
+O schema sera ajustado para:
+
+```text
+editSchema = z.object({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  location: z.string().optional(),
+  price: z.coerce.number().min(0).optional(),
+  whatsapp: phoneSchemaRequired,
+  itemType: z.enum(["sell", "trade", "donate"]).optional(),
+})
+```
+
+No `onSubmit`, a logica sera:
+
+```text
+const updatedData = {
+  price: ...,
+  whatsapp: ...,
+  ...(isAdminOrMod && {
+    title: data.title,
+    description: data.description,
+    location: data.location,
+    item_type: data.itemType,
+  }),
+};
+```
+
+Cada campo no JSX tera a condicao `isAdminOrMod` para alternar entre editavel e read-only. As politicas RLS ja permitem que admins/moderadores atualizem qualquer sell_item, entao nenhuma alteracao no banco e necessaria.
