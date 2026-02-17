@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useSignupForm } from "@/hooks/auth/useSignupForm";
-import { Eye, EyeOff, Camera, User, Mail, Lock, Phone, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Eye, EyeOff, Camera, User, Mail, Lock, Phone, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 
 interface SignupFormProps {
   onSuccess?: () => void;
@@ -25,6 +25,7 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
     avatarPreview,
     handleAvatarChange,
     isSignupLoading,
+    isFetchingAvatar,
     showSuccessMessage,
     handleSignUp
   } = useSignupForm({ onSuccess });
@@ -56,7 +57,9 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
           className="relative cursor-pointer group"
         >
           <div className="w-24 h-24 rounded-full border-4 border-border/50 shadow-lg transition-all duration-300 group-hover:border-primary/50 group-hover:scale-105 overflow-hidden bg-muted flex items-center justify-center">
-            {avatarPreview ? (
+            {isFetchingAvatar ? (
+              <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            ) : avatarPreview ? (
               <img 
                 src={avatarPreview} 
                 alt="Preview" 
@@ -81,7 +84,9 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
           className="hidden"
         />
       </div>
-      <p className="text-xs text-muted-foreground text-center mb-4">Toque para adicionar foto</p>
+      <p className="text-xs text-muted-foreground text-center mb-4">
+        {avatarPreview ? "Toque para alterar foto" : "Insira seu WhatsApp para buscar foto automaticamente"}
+      </p>
 
       {/* Name Input */}
       <div className="space-y-2">

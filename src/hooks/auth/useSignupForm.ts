@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { validatePhone } from "@/utils/phoneValidator";
@@ -36,6 +36,9 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
   const [avatarPreview, setAvatarPreview] = useState<string>("");
   const [isSignupLoading, setIsSignupLoading] = useState(false);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+  const [isFetchingAvatar, setIsFetchingAvatar] = useState(false);
+  const [whatsappAvatarUrl, setWhatsappAvatarUrl] = useState<string | null>(null);
+  const fetchAvatarTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -53,9 +56,51 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
     return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 7)}-${numbers.slice(7, 11)}`;
   };
 
+  const fetchWhatsAppAvatar = useCallback(async (phoneNumber: string) => {
+    const cleanPhone = phoneNumber.replace(/\D/g, '');
+    // Need at least 10 digits (DDD + number) to search
+    if (cleanPhone.length < 10) return;
+
+    // Add country code if not present
+    const fullPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
+    
+    if (fullPhone.length < 12 || fullPhone.length > 13) return;
+
+    setIsFetchingAvatar(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('fetch-whatsapp-avatar', {
+        body: { phone: fullPhone },
+      });
+
+      if (!error && data?.avatar_url) {
+        setWhatsappAvatarUrl(data.avatar_url);
+        // Only set as preview if user hasn't manually uploaded a photo
+        if (!avatarFile) {
+          setAvatarPreview(data.avatar_url);
+        }
+      }
+    } catch (err) {
+      logger.error('Erro ao buscar avatar do WhatsApp:', err);
+    } finally {
+      setIsFetchingAvatar(false);
+    }
+  }, [avatarFile]);
+
   const handleWhatsappChange = (value: string) => {
     const formatted = formatWhatsapp(value);
     setSignupWhatsapp(formatted);
+
+    // Debounce: fetch avatar after user stops typing
+    if (fetchAvatarTimeoutRef.current) {
+      clearTimeout(fetchAvatarTimeoutRef.current);
+    }
+
+    const cleanNumbers = value.replace(/\D/g, '');
+    if (cleanNumbers.length >= 10) {
+      fetchAvatarTimeoutRef.current = setTimeout(() => {
+        fetchWhatsAppAvatar(formatted);
+      }, 1000);
+    }
   };
 
   const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -247,10 +292,10 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
       return;
     }
 
-    if (!avatarFile) {
+    if (!avatarFile && !whatsappAvatarUrl) {
       toast({
         title: "Foto obrigatória",
-        description: "Por favor, selecione uma foto de perfil.",
+        description: "Por favor, selecione uma foto de perfil ou insira seu WhatsApp para buscarmos automaticamente.",
         variant: "destructive",
       });
       return;
@@ -324,8 +369,13 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
         let avatarUrl: string | null = null;
         
         try {
-          // Fazer upload do avatar
-          avatarUrl = await uploadAvatar(authData.user.id);
+          if (avatarFile) {
+            // Fazer upload do avatar manual
+            avatarUrl = await uploadAvatar(authData.user.id);
+          } else if (whatsappAvatarUrl) {
+            // Usar avatar do WhatsApp
+            avatarUrl = whatsappAvatarUrl;
+          }
           
           if (avatarUrl) {
             // Tentar atualizar o perfil com o avatar
@@ -413,6 +463,7 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
     avatarPreview,
     handleAvatarChange,
     isSignupLoading,
+    isFetchingAvatar,
     showSuccessMessage,
     handleSignUp
   };
