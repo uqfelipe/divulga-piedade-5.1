@@ -24,6 +24,7 @@ import { parseCurrency } from '@/utils/priceFormatter';
 import { logger } from '@/utils/logger';
 import { formatPhoneNumber, phoneSchemaRequired } from '@/utils/phoneValidator';
 import ElegantAlert from '@/components/common/ElegantAlert';
+import { useUserRole } from '@/hooks/useUserRole';
 import { 
   RadioGroup, 
   RadioGroupItem 
@@ -75,6 +76,7 @@ const CreateSellItem: React.FC = () => {
   const location = useLocation();
   const { displayProfile, profile, isLoading } = useProfileData();
   const { createSellItem } = useSellItems();
+  const { isAdmin, isModerator } = useUserRole();
   
   // Check if editing a pending payment
   const editingPayment = (location.state as any)?.editingPayment || null;
@@ -270,8 +272,8 @@ const CreateSellItem: React.FC = () => {
         return;
       }
 
-      // Verificar se o usuário é verificado - publicação direta sem taxa
-      if (profile?.is_verified) {
+      // Verificar se o usuário é verificado ou admin/moderador - publicação direta sem taxa
+      if (profile?.is_verified || isAdmin || isModerator) {
         const { error: insertError } = await supabase
           .from('sell_items')
           .insert({
@@ -605,11 +607,11 @@ const CreateSellItem: React.FC = () => {
                 
                 {/* Show reasons why publishing might be disabled */}
                 {(() => {
-                  const isVerified = profile?.is_verified || false;
+                  const isExempt = profile?.is_verified || isAdmin || isModerator;
                   const hasWhatsapp = profile?.whatsapp && profile.whatsapp.trim().length > 0;
                   
-                  // Usuários verificados
-                  if (isVerified) {
+                  // Usuários isentos (verificados, admin, moderador)
+                  if (isExempt) {
                     if (!hasWhatsapp) {
                       return (
                         <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20">
@@ -620,7 +622,7 @@ const CreateSellItem: React.FC = () => {
                       return (
                         <div className="mt-4 p-3 rounded-md bg-primary/10 border border-primary/20">
                           <p className="text-sm text-primary">
-                            ✓ Você é verificado! Publique sem taxa de publicação.
+                            ✓ Publique sem taxa de publicação.
                           </p>
                         </div>
                       );
