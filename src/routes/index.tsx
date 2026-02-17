@@ -51,6 +51,7 @@ const PrivacyPolicy = lazy(() => import('../pages/PrivacyPolicy'));
 const TermsOfUse = lazy(() => import('../pages/TermsOfUse'));
 const ForgotPassword = lazy(() => import('../pages/ForgotPassword'));
 const Install = lazy(() => import('../pages/Install'));
+const Signup = lazy(() => import('../pages/Signup'));
 
 // Protected route wrapper with proper suspense handling
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -88,6 +89,7 @@ export default function Router() {
         <Route path="/" element={<Suspense fallback={<LoadingScreen />}><AnimatedPage><Home /></AnimatedPage></Suspense>} />
         <Route path="/login" element={<Suspense fallback={<LoadingScreen />}><Login /></Suspense>} />
         <Route path="/esqueceu-senha" element={<Suspense fallback={<LoadingScreen />}><ForgotPassword /></Suspense>} />
+        <Route path="/cadastro" element={<Suspense fallback={<LoadingScreen />}><Signup /></Suspense>} />
         <Route path="/profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><Profile /></Suspense></ProtectedRoute>} />
         <Route path="/edit-profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><EditProfile /></Suspense></ProtectedRoute>} />
         <Route path="/profile/edit" element={<Navigate to="/edit-profile" replace />} />
