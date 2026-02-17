@@ -1459,6 +1459,10 @@ export type Database = {
         }
         Returns: string
       }
+      delete_business_rating: {
+        Args: { p_business_id: number; p_user_id: string }
+        Returns: undefined
+      }
       delete_business_review_response: {
         Args: { p_business_id: number; p_review_id: string }
         Returns: undefined
