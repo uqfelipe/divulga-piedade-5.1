@@ -1,30 +1,28 @@
 
-## Remover Login WhatsApp, Manter Email/Senha + Google
 
-### O que sera feito
+## Remover busca de foto via Gravatar
 
-Substituir o formulario WhatsApp pelo formulario de email/senha que ja existe (`EmailLoginForm`), adicionando o botao de login com Google e um link para criar conta.
+Manter apenas a busca automática de foto pelo WhatsApp durante o cadastro, removendo toda a lógica do Gravatar.
 
-### Mudancas
+### Alteracoes
 
-#### 1. `src/pages/Login.tsx`
-- Trocar `WhatsAppLoginForm` por `EmailLoginForm`
-- Atualizar textos do header desktop: "Bem-vindo de volta" / "Entre com seu email e senha"
-- Remover import do `WhatsAppLoginForm`
-- Adicionar botao Google e link de cadastro abaixo do `EmailLoginForm`
+**1. `src/hooks/auth/useSignupForm.ts`**
+- Remover estados `gravatarUrl` e `isFetchingGravatar` e `fetchGravatarTimeoutRef`
+- Remover funcao `fetchGravatarAvatar`
+- Simplificar `handleEmailChange` para apenas setar o email (sem busca de Gravatar)
+- Remover `gravatarUrl` da logica de validacao e do fluxo de upload de avatar
+- Remover `isFetchingGravatar` do retorno do hook
+- Remover import de `getGravatarUrl`
 
-#### 2. `src/pages/Login.tsx` - Conteudo do Card
-O card tera:
-1. `EmailLoginForm` (email + senha + lembrar dados + esqueceu senha + botao Entrar)
-2. Divisor "ou"
-3. Botao "Entrar com Google" (usando `supabase.auth.signInWithOAuth`)
-4. Link "Nao tem conta? Cadastre-se" apontando para `/cadastro`
+**2. `src/components/auth/SignupForm.tsx`**
+- Remover referencia a `isFetchingGravatar` (se houver spinner vinculado)
+- Atualizar texto de ajuda para mencionar apenas WhatsApp
 
-#### 3. Nenhum arquivo sera deletado
-Os componentes WhatsApp continuam existindo no codigo mas nao serao mais usados na pagina de login. Podem ser removidos depois se quiser.
+**3. `src/utils/md5.ts`**
+- Remover o arquivo, ja que era usado exclusivamente para o Gravatar
 
-### Detalhes tecnicos
+### Resultado
+- A foto de perfil sera buscada apenas pelo WhatsApp (via Uazapi)
+- Prioridade de foto: Upload Manual > Foto do WhatsApp
+- Cadastro mais simples e sem dependencia do Gravatar
 
-- O login com Google usa `supabase.auth.signInWithOAuth({ provider: 'google' })` direto no componente Login
-- O `EmailLoginForm` ja tem toda a logica de email/senha implementada
-- O `redirectTo` do Google sera `window.location.origin`
