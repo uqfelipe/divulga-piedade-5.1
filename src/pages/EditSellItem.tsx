@@ -4,7 +4,7 @@ import Header from '../components/Header';
 import ScrollToTop from '../components/ScrollToTop';
 import BottomNavigation from '../components/BottomNavigation';
 import { Toaster } from "@/components/ui/toaster";
-import { DollarSign, Gift, RefreshCw } from 'lucide-react';
+import { DollarSign, Gift, RefreshCw, Info } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -14,7 +14,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useProfileData } from '@/hooks/profile/useProfileData';
-import { uploadSellItemImages } from '@/utils/sellItemImageUpload';
 import { useSellItems } from '@/hooks/useSellItems';
 import { supabase } from '@/integrations/supabase/client';
 import { parseCurrency } from '@/utils/priceFormatter';
@@ -37,15 +36,10 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import LoadingScreen from '@/components/common/LoadingScreen';
 
-const formSchema = z.object({
-  title: z.string().min(5, "Título deve ter no mínimo 5 caracteres"),
-  description: z.string().min(20, "Descrição deve ter no mínimo 20 caracteres"),
+const editSchema = z.object({
   price: z.coerce.number().min(0, "Preço deve ser maior que 0").optional(),
-  location: z.string().min(3, "Localização é obrigatória"),
   whatsapp: phoneSchema,
-  itemType: z.enum(["sell", "trade", "donate"], {
-    required_error: "Selecione o tipo de anúncio",
-  }),
+  itemType: z.enum(["sell", "trade", "donate"]).optional(),
 }).refine(data => {
   if (data.itemType === 'sell' || data.itemType === 'trade') {
     return data.price !== undefined && data.price > 0;
@@ -56,6 +50,8 @@ const formSchema = z.object({
   path: ["price"],
 });
 
+type EditFormValues = z.infer<typeof editSchema>;
+
 const EditSellItem: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -64,34 +60,25 @@ const EditSellItem: React.FC = () => {
   const { displayProfile } = useProfileData();
   const { updateItem } = useSellItems();
   
-  const [selectedImages, setSelectedImages] = useState<File[]>([]);
-  const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
-  const [existingImages, setExistingImages] = useState<string[]>([]);
-  const [removedImages, setRemovedImages] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [displayPrice, setDisplayPrice] = useState<string>("");
   
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  // Read-only display data
+  const [itemTitle, setItemTitle] = useState("");
+  const [itemDescription, setItemDescription] = useState("");
+  const [itemLocation, setItemLocation] = useState("");
+  const [itemType, setItemType] = useState<string>("sell");
+  const [existingImages, setExistingImages] = useState<string[]>([]);
+  
+  const form = useForm<EditFormValues>({
+    resolver: zodResolver(editSchema),
     defaultValues: {
-      title: "",
-      description: "",
       price: undefined,
-      location: "",
       whatsapp: "",
       itemType: "sell",
     },
   });
-
-  const watchItemType = form.watch("itemType");
-  
-  useEffect(() => {
-    if (watchItemType === "donate") {
-      form.setValue("price", 0);
-      setDisplayPrice("");
-    }
-  }, [watchItemType, form]);
 
   // Load item data
   useEffect(() => {
@@ -107,7 +94,6 @@ const EditSellItem: React.FC = () => {
         
         if (error) throw error;
         
-        // Verify ownership
         if (data.seller_id !== user?.id && data.user_id !== user?.id) {
           toast({
             title: "Acesso negado",
@@ -118,22 +104,23 @@ const EditSellItem: React.FC = () => {
           return;
         }
         
-        form.setValue('title', data.title || '');
-        form.setValue('description', data.description || '');
+        // Read-only fields
+        setItemTitle(data.title || '');
+        setItemDescription(data.description || '');
+        setItemLocation(data.location || '');
+        setItemType(data.item_type || 'sell');
+        if (data.images && data.images.length > 0) {
+          setExistingImages(data.images);
+        }
+        
+        // Editable fields
+        const type = (data.item_type as "sell" | "trade" | "donate") || 'sell';
+        form.setValue('itemType', type);
         form.setValue('price', data.price || 0);
-        form.setValue('location', data.location || '');
-        form.setValue('itemType', data.item_type as "sell" | "trade" | "donate" || 'sell');
         form.setValue('whatsapp', data.whatsapp ? formatPhoneNumber(data.whatsapp) : '');
         
         if (data.price && data.price > 0) {
           setDisplayPrice(data.price.toString());
-        } else {
-          setDisplayPrice("");
-        }
-        
-        if (data.images && data.images.length > 0) {
-          setExistingImages(data.images);
-          setImagePreviewUrls(data.images);
         }
       } catch (error) {
         logger.error('Error loading item:', error);
@@ -151,97 +138,18 @@ const EditSellItem: React.FC = () => {
     loadItem();
   }, [id, user, navigate, toast, form]);
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const filesArray = Array.from(e.target.files);
-      const totalImages = selectedImages.length + existingImages.length;
-      
-      if (totalImages + filesArray.length > 5) {
-        toast({
-          title: "Limite de imagens",
-          description: "Você pode ter no máximo 5 imagens.",
-          variant: "destructive",
-        });
-        return;
-      }
-      
-      const newImages = [...selectedImages, ...filesArray];
-      setSelectedImages(newImages);
-      
-      const newImageUrls = filesArray.map(file => URL.createObjectURL(file));
-      setImagePreviewUrls([...imagePreviewUrls, ...newImageUrls]);
-    }
-  };
-  
-  const removeImage = (index: number) => {
-    if (index < existingImages.length) {
-      // Remove existing image and mark for deletion
-      const imageToDelete = existingImages[index];
-      const newExistingImages = [...existingImages];
-      newExistingImages.splice(index, 1);
-      setExistingImages(newExistingImages);
-      
-      // Store removed image URL for deletion after successful update
-      setRemovedImages(prev => [...prev, imageToDelete]);
-      
-      const newPreviews = [...imagePreviewUrls];
-      newPreviews.splice(index, 1);
-      setImagePreviewUrls(newPreviews);
-    } else {
-      // Remove new image
-      const newIndex = index - existingImages.length;
-      const newImages = [...selectedImages];
-      newImages.splice(newIndex, 1);
-      setSelectedImages(newImages);
-      
-      const newImageUrls = [...imagePreviewUrls];
-      URL.revokeObjectURL(newImageUrls[index]);
-      newImageUrls.splice(index, 1);
-      setImagePreviewUrls(newImageUrls);
-    }
-  };
-
-  const onSubmit = async (data: z.infer<typeof formSchema>) => {
-    const totalImages = selectedImages.length + existingImages.length;
-    
-    if (totalImages < 3) {
-      toast({
-        title: "Imagens insuficientes",
-        description: "Você precisa ter pelo menos 3 imagens.",
-        variant: "destructive",
-      });
-      return;
-    }
-
+  const onSubmit = async (data: EditFormValues) => {
     try {
       setIsSubmitting(true);
       
-      let finalImageUrls = [...existingImages];
-      
-      if (selectedImages.length > 0) {
-        const newImageUrls = await uploadSellItemImages(selectedImages);
-        finalImageUrls = [...finalImageUrls, ...newImageUrls];
-      }
-      
       const updatedData = {
-        title: data.title,
-        description: data.description,
-        price: data.itemType === 'donate' ? 0 : data.price || 0,
-        images: finalImageUrls,
-        location: data.location,
-        item_type: data.itemType,
+        price: itemType === 'donate' ? 0 : data.price || 0,
         whatsapp: data.whatsapp?.replace(/\D/g, '') || null,
       };
       
       const success = await updateItem(id!, updatedData);
       
       if (success) {
-        // Deletar imagens que foram removidas
-        if (removedImages.length > 0) {
-          const { deleteStorageImages } = await import('@/utils/storageHelpers');
-          await deleteStorageImages(removedImages);
-        }
-        
         navigate('/sell-items');
       }
     } catch (error) {
@@ -260,11 +168,20 @@ const EditSellItem: React.FC = () => {
     return <LoadingScreen />;
   }
 
+  const typeLabel = itemType === 'sell' ? 'Vender' : itemType === 'trade' ? 'Trocar' : 'Doar';
+  const TypeIcon = itemType === 'sell' ? DollarSign : itemType === 'trade' ? RefreshCw : Gift;
+
   return (
     <div className="min-h-screen pb-20">
       <Header title="Editar Anúncio" showBackButton />
       
       <div className="max-w-lg mx-auto px-4 pt-4">
+        {/* Info banner */}
+        <div className="flex items-center gap-2 p-3 mb-4 rounded-lg bg-muted text-muted-foreground text-sm">
+          <Info className="h-4 w-4 shrink-0" />
+          <span>Apenas o preço e o WhatsApp podem ser alterados após a publicação.</span>
+        </div>
+
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <Card className="mb-6">
@@ -280,65 +197,23 @@ const EditSellItem: React.FC = () => {
                 </div>
                 
                 <div className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="itemType"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Tipo de anúncio</FormLabel>
-                        <RadioGroup
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                          className="flex space-x-4"
-                        >
-                          <FormItem className="flex items-center space-x-2">
-                            <FormControl>
-                              <RadioGroupItem value="sell" id="item-sell" />
-                            </FormControl>
-                            <Label htmlFor="item-sell" className="flex items-center">
-                              <DollarSign className="h-4 w-4 mr-1" />
-                              Vender
-                            </Label>
-                          </FormItem>
-                          <FormItem className="flex items-center space-x-2">
-                            <FormControl>
-                              <RadioGroupItem value="trade" id="item-trade" />
-                            </FormControl>
-                            <Label htmlFor="item-trade" className="flex items-center">
-                              <RefreshCw className="h-4 w-4 mr-1" />
-                              Trocar
-                            </Label>
-                          </FormItem>
-                          <FormItem className="flex items-center space-x-2">
-                            <FormControl>
-                              <RadioGroupItem value="donate" id="item-donate" />
-                            </FormControl>
-                            <Label htmlFor="item-donate" className="flex items-center">
-                              <Gift className="h-4 w-4 mr-1" />
-                              Doar
-                            </Label>
-                          </FormItem>
-                        </RadioGroup>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {/* Tipo de anúncio - read only */}
+                  <div className="opacity-60">
+                    <Label>Tipo de anúncio</Label>
+                    <div className="flex items-center gap-1 mt-1 text-sm">
+                      <TypeIcon className="h-4 w-4" />
+                      <span>{typeLabel}</span>
+                    </div>
+                  </div>
                   
-                  <FormField
-                    control={form.control}
-                    name="title"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Título do anúncio</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {/* Título - read only */}
+                  <div className="opacity-60">
+                    <Label>Título do anúncio</Label>
+                    <Input value={itemTitle} disabled className="mt-1" />
+                  </div>
                   
-                  {watchItemType !== "donate" && (
+                  {/* Preço - editável */}
+                  {itemType !== "donate" && (
                     <FormField
                       control={form.control}
                       name="price"
@@ -365,38 +240,19 @@ const EditSellItem: React.FC = () => {
                     />
                   )}
                   
-                  <FormField
-                    control={form.control}
-                    name="location"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Localização</FormLabel>
-                        <FormControl>
-                          <Input {...field} placeholder="Bairro, cidade" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {/* Localização - read only */}
+                  <div className="opacity-60">
+                    <Label>Localização</Label>
+                    <Input value={itemLocation} disabled className="mt-1" />
+                  </div>
                   
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Descrição completa</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            {...field}
-                            className="min-h-[100px]" 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {/* Descrição - read only */}
+                  <div className="opacity-60">
+                    <Label>Descrição completa</Label>
+                    <Textarea value={itemDescription} disabled className="min-h-[100px] mt-1" />
+                  </div>
                   
-                  {/* WhatsApp field */}
+                  {/* WhatsApp - editável */}
                   <FormField
                     control={form.control}
                     name="whatsapp"
@@ -419,53 +275,23 @@ const EditSellItem: React.FC = () => {
                     )}
                   />
                   
-                  <div className="space-y-2">
-                    <Label htmlFor="item-images">
-                      Imagens ({imagePreviewUrls.length}/5) - Mínimo 3
-                    </Label>
-                    
-                    {imagePreviewUrls.length > 0 && (
-                      <div className="grid grid-cols-3 gap-2 mb-2">
-                        {imagePreviewUrls.map((url, index) => (
-                          <div key={index} className="relative rounded-md overflow-hidden h-24">
+                  {/* Imagens - read only */}
+                  {existingImages.length > 0 && (
+                    <div className="opacity-60">
+                      <Label>Imagens ({existingImages.length})</Label>
+                      <div className="grid grid-cols-3 gap-2 mt-1">
+                        {existingImages.map((url, index) => (
+                          <div key={index} className="rounded-md overflow-hidden h-24">
                             <img 
                               src={url} 
-                              alt={`Preview ${index + 1}`} 
+                              alt={`Imagem ${index + 1}`} 
                               className="w-full h-full object-cover" 
                             />
-                            <Button 
-                              variant="destructive" 
-                              size="sm" 
-                              className="absolute top-1 right-1 h-6 w-6 p-0 rounded-full"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                removeImage(index);
-                              }}
-                            >
-                              ×
-                            </Button>
                           </div>
                         ))}
                       </div>
-                    )}
-                    
-                    {imagePreviewUrls.length < 5 && (
-                      <div 
-                        className="border-2 border-dashed rounded-md p-4 text-center cursor-pointer"
-                        onClick={() => document.getElementById('item-images')?.click()}
-                      >
-                        <p className="text-sm">Adicionar mais imagens</p>
-                        <input
-                          id="item-images"
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          className="hidden"
-                          onChange={handleImageChange}
-                        />
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                   
                   <div className="flex justify-end gap-2 pt-4">
                     <Button 
