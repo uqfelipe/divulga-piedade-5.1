@@ -1,56 +1,28 @@
 
-## Permitir que administradores editem todos os campos do anuncio
 
-### Situacao atual
-Apos a publicacao, qualquer usuario (incluindo admins) so pode alterar o preco e o WhatsApp. Os campos titulo, descricao, localizacao, tipo de anuncio e imagens ficam desabilitados (read-only).
+## Trocar o modal do WhatsApp para usar ElegantAlert
 
-### O que sera feito
-Quando o usuario logado for admin ou moderador, todos os campos do formulario de edicao serao desbloqueados e editaveis. Usuarios comuns continuam com a restricao atual (apenas preco e WhatsApp).
+### Problema atual
+O aviso de seguranca ao clicar em "Chamar WhatsApp" usa o componente `Dialog` padrao do Radix, que fica cortado e visualmente diferente dos outros alertas da tela (como "Marcar como Vendido", "Excluir", "Ocultar"), que usam o componente `ElegantAlert`.
+
+### Solucao
+Substituir o `Dialog` do WhatsApp pelo `ElegantAlert`, mantendo o mesmo visual bonito e consistente dos outros alertas.
+
+Como o `ElegantAlert` aceita apenas texto simples no campo `message`, a mensagem sera adaptada para um texto corrido que mantem todas as informacoes importantes do aviso de seguranca.
 
 ### Alteracoes
 
-**Arquivo: `src/pages/EditSellItem.tsx`**
+**Arquivo: `src/components/sellItems/SellItemCard.tsx`**
 
-1. **Expandir o schema de validacao**: Adicionar campos `title`, `description`, `location` e `itemType` ao schema do formulario, tornando-os condicionalmente obrigatorios para admins.
+1. Remover o bloco `<Dialog>` do WhatsApp (linhas 533-572) e substituir por um `<ElegantAlert>` com:
+   - `type="warning"`
+   - `title="Aviso de Seguranca"`
+   - `message` com o texto resumido: "A Divulga Piedade e apenas uma plataforma de divulgacao. Nao nos responsabilizamos por transacoes entre usuarios. Todas as negociacoes sao de responsabilidade exclusiva do comprador e vendedor. Em caso de duvida, nao prossiga com a negociacao!"
+   - `confirmText="Prosseguir para WhatsApp"`
+   - `cancelText="Cancelar"`
+   - `onConfirm={proceedToWhatsApp}`
 
-2. **Registrar os campos no formulario**: Em vez de usar estados locais separados (`itemTitle`, `itemDescription`, `itemLocation`), registrar esses campos no `react-hook-form` para que admins possam edita-los.
+2. Remover os imports de `Dialog`, `DialogContent`, `DialogHeader`, `DialogTitle`, `DialogDescription`, `DialogFooter` caso nao sejam mais usados neste arquivo.
 
-3. **Renderizacao condicional dos campos**: 
-   - Se `isAdminOrMod` for `true`: mostrar titulo, descricao, localizacao e tipo de anuncio como `FormField` editaveis (sem `disabled` e sem `opacity-60`).
-   - Se `isAdminOrMod` for `false`: manter o comportamento atual (campos desabilitados com opacidade reduzida).
+O resultado sera um alerta identico ao de "Marcar como Vendido" -- centralizado no topo, com animacao, icone de alerta e botoes estilizados.
 
-4. **Atualizar o `onSubmit`**: Quando admin, incluir `title`, `description`, `location` e `item_type` no objeto enviado ao `updateItem`.
-
-5. **Atualizar o banner informativo**: Mostrar mensagem diferente para admins, como "Como administrador, voce pode alterar todas as informacoes do anuncio."
-
-### Detalhes tecnicos
-
-O schema sera ajustado para:
-
-```text
-editSchema = z.object({
-  title: z.string().optional(),
-  description: z.string().optional(),
-  location: z.string().optional(),
-  price: z.coerce.number().min(0).optional(),
-  whatsapp: phoneSchemaRequired,
-  itemType: z.enum(["sell", "trade", "donate"]).optional(),
-})
-```
-
-No `onSubmit`, a logica sera:
-
-```text
-const updatedData = {
-  price: ...,
-  whatsapp: ...,
-  ...(isAdminOrMod && {
-    title: data.title,
-    description: data.description,
-    location: data.location,
-    item_type: data.itemType,
-  }),
-};
-```
-
-Cada campo no JSX tera a condicao `isAdminOrMod` para alternar entre editavel e read-only. As politicas RLS ja permitem que admins/moderadores atualizem qualquer sell_item, entao nenhuma alteracao no banco e necessaria.
