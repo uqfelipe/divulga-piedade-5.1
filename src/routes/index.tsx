@@ -13,7 +13,7 @@ import NotFound from '../pages/NotFound';
 const Home = lazy(() => import('../pages/Index'));
 const Login = lazy(() => import('../pages/Login'));
 const Profile = lazy(() => import('../pages/Profile'));
-const EditProfile = lazy(() => import('../pages/EditProfile'));
+
 const AllBusinesses = lazy(() => import('../pages/AllBusinesses'));
 const AllServices = lazy(() => import('../pages/AllServices'));
 const BusinessProfile = lazy(() => import('../pages/BusinessProfile'));
@@ -92,8 +92,8 @@ export default function Router() {
         <Route path="/esqueceu-senha" element={<Suspense fallback={<LoadingScreen />}><ForgotPassword /></Suspense>} />
         <Route path="/cadastro" element={<Suspense fallback={<LoadingScreen />}><Signup /></Suspense>} />
         <Route path="/profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><Profile /></Suspense></ProtectedRoute>} />
-        <Route path="/edit-profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><EditProfile /></Suspense></ProtectedRoute>} />
-        <Route path="/profile/edit" element={<Navigate to="/edit-profile" replace />} />
+        <Route path="/edit-profile" element={<Navigate to="/profile" replace />} />
+        <Route path="/profile/edit" element={<Navigate to="/profile" replace />} />
         <Route path="/create-sell-item" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><CreateSellItem /></Suspense></ProtectedRoute>} />
         <Route path="/sell-items/:id/edit" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><EditSellItem /></Suspense></ProtectedRoute>} />
         <Route path="/my-sell-items" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><MySellItems /></Suspense></ProtectedRoute>} />
