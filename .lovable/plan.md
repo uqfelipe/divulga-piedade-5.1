@@ -1,95 +1,60 @@
 
 
-## Melhorar Sitelinks do Google
+## Corrigir erro intermitente "Ops! Algo deu errado" na pagina /sell-items
 
-O Google atualmente mostra apenas "Noticias" e "Essencial" como sitelinks. Para que o Google exiba mais secoes (Comercios, Motoristas, Desapegos, Usuarios, etc.), precisamos adicionar dados estruturados `SiteNavigationElement` no JSON-LD e atualizar o sitemap.
+### Problema
+A pagina /sell-items mostra "Ops! Algo deu errado" de vez em quando, mas funciona ao recarregar. Isso acontece porque:
 
-### O que sao Sitelinks?
+1. **Falha ao carregar chunk JS** - Todas as paginas usam `lazy(() => import(...))`. Se a conexao falhar momentaneamente, o import do chunk falha e o ErrorBoundary captura o erro. Ao recarregar, o navegador tenta novamente e funciona.
+2. **Dados potencialmente nulos** - Campos como `seller_name`, `description`, `location` podem ser nulos em casos raros, causando crash ao acessar `.charAt()`, `.toLowerCase()`, etc.
 
-Os sitelinks sao os links extras que aparecem abaixo do resultado principal no Google. O Google decide quais mostrar com base na estrutura do site e nos dados estruturados. Nao temos controle total, mas podemos influenciar fortemente adicionando as informacoes corretas.
+### Solucao
 
-### Mudancas
+**1. Adicionar retry automatico nos lazy imports (`src/routes/index.tsx`)**
 
-**1. Adicionar `SiteNavigationElement` no `index.html`**
-
-Dentro do bloco `@graph` do JSON-LD existente, adicionar um array de elementos de navegacao representando todas as secoes principais:
-
-- Comercios (`/businesses`)
-- Servicos (`/services`)
-- Motoristas (`/drivers`)
-- Noticias (`/news`)
-- Desapegos (`/sell-items`)
-- Essencial (`/essencial`)
-- Usuarios (`/users`)
-- Horarios de Onibus (`/horarios-onibus`)
-- Instalar App (`/install`)
-
-Cada item tera `@type: SiteNavigationElement` com `name`, `url` e `description`.
-
-**2. Atualizar o sitemap.xml**
-
-- Atualizar as datas de `lastmod` para a data atual
-- Adicionar URLs faltantes (`/services`, `/horarios-onibus`)
-- Ajustar as URLs para corresponder as rotas reais do app (ex: `/businesses` ao inves de `/all-businesses`)
-
-### Detalhes Tecnicos
-
-**Arquivo: `index.html`** - Adicionar ao `@graph` existente:
+Criar uma funcao helper `lazyWithRetry` que tenta carregar o chunk ate 3 vezes antes de falhar:
 
 ```text
-{
-  "@type": "SiteNavigationElement",
-  "name": "Comercios",
-  "url": "https://divulgapiedade.com/businesses",
-  "description": "Encontre comercios locais de Piedade de Caratinga"
-},
-{
-  "@type": "SiteNavigationElement",
-  "name": "Servicos",
-  "url": "https://divulgapiedade.com/services",
-  "description": "Servicos disponiveis em Piedade de Caratinga"
-},
-{
-  "@type": "SiteNavigationElement",
-  "name": "Motoristas",
-  "url": "https://divulgapiedade.com/drivers",
-  "description": "Motoristas e entregadores de Piedade de Caratinga"
-},
-{
-  "@type": "SiteNavigationElement",
-  "name": "Noticias",
-  "url": "https://divulgapiedade.com/news",
-  "description": "Noticias de Piedade de Caratinga"
-},
-{
-  "@type": "SiteNavigationElement",
-  "name": "Desapegos",
-  "url": "https://divulgapiedade.com/sell-items",
-  "description": "Compre e venda itens em Piedade de Caratinga"
-},
-{
-  "@type": "SiteNavigationElement",
-  "name": "Essencial",
-  "url": "https://divulgapiedade.com/essencial",
-  "description": "Informacoes essenciais de Piedade de Caratinga"
-},
-{
-  "@type": "SiteNavigationElement",
-  "name": "Usuarios",
-  "url": "https://divulgapiedade.com/users",
-  "description": "Moradores de Piedade de Caratinga"
-},
-{
-  "@type": "SiteNavigationElement",
-  "name": "Horarios de Onibus",
-  "url": "https://divulgapiedade.com/horarios-onibus",
-  "description": "Horarios de onibus de Piedade de Caratinga"
+function lazyWithRetry(importFn: () => Promise<any>, retries = 3) {
+  return lazy(() => {
+    return new Promise((resolve, reject) => {
+      const attempt = (retriesLeft: number) => {
+        importFn()
+          .then(resolve)
+          .catch((error: Error) => {
+            if (retriesLeft <= 0) {
+              reject(error);
+              return;
+            }
+            setTimeout(() => attempt(retriesLeft - 1), 1000);
+          });
+      };
+      attempt(retries);
+    });
+  });
 }
 ```
 
-**Arquivo: `public/sitemap.xml`** - Corrigir URLs e adicionar rotas faltantes com datas atualizadas.
+Substituir todos os `lazy(() => import(...))` por `lazyWithRetry(() => import(...))`.
 
-### Observacao Importante
+**2. Adicionar null checks defensivos no SellItemCard (`src/components/sellItems/SellItemCard.tsx`)**
 
-O Google pode levar de **dias a semanas** para processar essas mudancas e atualizar os sitelinks. Nao e uma mudanca instantanea, mas essas alteracoes dao ao Google todas as informacoes necessarias para mostrar mais secoes.
+- `item.seller_name?.charAt(0)` em vez de `item.seller_name.charAt(0)`
+- Verificacoes similares para outros campos
+
+**3. Adicionar null checks no useSellItems (`src/hooks/useSellItems.tsx`)**
+
+- Proteger `filterItems` contra campos nulos: `item.title?.toLowerCase()`, `item.description?.toLowerCase()`, etc.
+- Proteger a conversao de data: verificar se `item.date` existe antes de `new Date(item.date)`
+
+**4. Remover `useConsolidatedRealtime()` duplicado do SellItems.tsx**
+
+O hook ja e chamado globalmente no `App.tsx` via `RealtimeProvider`. A chamada duplicada em `SellItems.tsx` cria subscricoes WebSocket desnecessarias.
+
+### Arquivos a modificar
+
+- `src/routes/index.tsx` - Adicionar `lazyWithRetry` com retry automatico
+- `src/components/sellItems/SellItemCard.tsx` - Null checks defensivos
+- `src/hooks/useSellItems.tsx` - Null checks nos filtros e processamento de dados
+- `src/pages/SellItems.tsx` - Remover `useConsolidatedRealtime()` duplicado
 
