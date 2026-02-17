@@ -3,6 +3,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { validatePhone } from "@/utils/phoneValidator";
 import { logger } from "@/utils/logger";
+import { getGravatarUrl } from "@/utils/md5";
 
 // Função para codificar a senha no formato XXXX+senha-XXXXX
 const encodePassword = (password: string): string => {
@@ -38,7 +39,10 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   const [isFetchingAvatar, setIsFetchingAvatar] = useState(false);
   const [whatsappAvatarUrl, setWhatsappAvatarUrl] = useState<string | null>(null);
+  const [gravatarUrl, setGravatarUrl] = useState<string | null>(null);
+  const [isFetchingGravatar, setIsFetchingGravatar] = useState(false);
   const fetchAvatarTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const fetchGravatarTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -99,6 +103,46 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
     if (cleanNumbers.length >= 10) {
       fetchAvatarTimeoutRef.current = setTimeout(() => {
         fetchWhatsAppAvatar(formatted);
+      }, 1000);
+    }
+  };
+
+  const fetchGravatarAvatar = useCallback(async (email: string) => {
+    if (!validateEmail(email)) return;
+    
+    setIsFetchingGravatar(true);
+    try {
+      const url = getGravatarUrl(email);
+      const response = await fetch(url, { method: 'HEAD' });
+      
+      if (response.ok) {
+        setGravatarUrl(url);
+        // Only set as preview if user hasn't manually uploaded a photo and no WhatsApp avatar
+        if (!avatarFile && !whatsappAvatarUrl) {
+          setAvatarPreview(url);
+        }
+      } else {
+        setGravatarUrl(null);
+      }
+    } catch (err) {
+      logger.error('Erro ao buscar avatar do Gravatar:', err);
+      setGravatarUrl(null);
+    } finally {
+      setIsFetchingGravatar(false);
+    }
+  }, [avatarFile, whatsappAvatarUrl]);
+
+  const handleEmailChange = (value: string) => {
+    setSignupEmail(value);
+
+    // Debounce: fetch gravatar after user stops typing
+    if (fetchGravatarTimeoutRef.current) {
+      clearTimeout(fetchGravatarTimeoutRef.current);
+    }
+
+    if (value.includes('@') && value.includes('.')) {
+      fetchGravatarTimeoutRef.current = setTimeout(() => {
+        fetchGravatarAvatar(value);
       }, 1000);
     }
   };
@@ -292,10 +336,10 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
       return;
     }
 
-    if (!avatarFile && !whatsappAvatarUrl) {
+    if (!avatarFile && !whatsappAvatarUrl && !gravatarUrl) {
       toast({
         title: "Foto obrigatória",
-        description: "Por favor, selecione uma foto de perfil ou insira seu WhatsApp para buscarmos automaticamente.",
+        description: "Por favor, selecione uma foto de perfil, insira seu WhatsApp ou email para buscarmos automaticamente.",
         variant: "destructive",
       });
       return;
@@ -375,6 +419,9 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
           } else if (whatsappAvatarUrl) {
             // Usar avatar do WhatsApp
             avatarUrl = whatsappAvatarUrl;
+          } else if (gravatarUrl) {
+            // Usar avatar do Gravatar
+            avatarUrl = gravatarUrl;
           }
           
           if (avatarUrl) {
@@ -453,6 +500,7 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
     setSignupName,
     signupEmail,
     setSignupEmail,
+    handleEmailChange,
     signupPassword,
     setSignupPassword,
     confirmPassword,
@@ -464,6 +512,7 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
     handleAvatarChange,
     isSignupLoading,
     isFetchingAvatar,
+    isFetchingGravatar,
     showSuccessMessage,
     handleSignUp
   };
