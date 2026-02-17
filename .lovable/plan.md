@@ -1,78 +1,31 @@
 
 
-# Marcar como Vendido (em vez de Excluir)
+## Problema
 
-## Resumo
+O administrador (caratynga@gmail.com) nao consegue editar o anuncio de outro usuario porque existe uma **condicao de corrida** (race condition) na pagina `EditSellItem.tsx`.
 
-Substituir o botao de excluir do dono da publicacao por um botao de "Marcar como Vendido". Itens marcados como vendidos nao aparecem no feed publico, mas continuam visiveis na pagina "Meus Anuncios" com uma indicacao visual de "Vendido".
+### Causa raiz
 
----
+1. O `useEffect` que carrega os dados do item roda assim que o `user` esta disponivel
+2. Porem, o `useUserRole` ainda esta carregando os roles nesse momento (`isAdminOrMod = false`)
+3. O `isAdminOrMod` **nao esta na lista de dependencias** do `useEffect`, entao quando os roles terminam de carregar, o efeito nao roda novamente
+4. Resultado: o admin e redirecionado de volta com "Acesso negado" antes dos roles serem verificados
 
-## Como vai funcionar
+### Solucao
 
-1. O dono do anuncio ve um botao "Marcar como Vendido" no lugar do botao de excluir
-2. Ao marcar como vendido, o item some do feed publico (pagina /sell-items e da home)
-3. Na pagina "Meus Anuncios", o item continua aparecendo com um selo/badge "Vendido"
-4. Admins/moderadores continuam podendo excluir qualquer anuncio
+Modificar o `EditSellItem.tsx`:
 
----
+1. Importar o `isLoading` do `useUserRole`
+2. Aguardar o carregamento dos roles antes de verificar permissoes (nao rodar o efeito enquanto `isLoading` for `true`)
+3. Adicionar `isAdminOrMod` e `isLoading` (do useUserRole) na lista de dependencias do `useEffect`
 
-## Alteracoes
+### Detalhes tecnicos
 
-### 1. Migracao de banco - Adicionar coluna `is_sold`
-- Nova coluna `is_sold BOOLEAN DEFAULT false` na tabela `sell_items`
-- Itens com `is_sold = true` nao devem aparecer nas queries publicas
+**Arquivo: `src/pages/EditSellItem.tsx`**
 
-### 2. `src/hooks/useSellItems.tsx`
-- Adicionar filtro `.eq('is_sold', false)` na query principal (feed publico)
-- Adicionar funcao `markAsSold(itemId)` que faz UPDATE de `is_sold = true`
-- Remover `deleteItem` do retorno para o dono (manter apenas para admin)
+- Linha 62: Extrair `isLoading: isRoleLoading` do `useUserRole()`
+- Linha 88: Adicionar guard `if (isRoleLoading) return;` no inicio do `loadItem`
+- Linha 142: Adicionar `isAdminOrMod` e `isRoleLoading` nas dependencias do `useEffect`
 
-### 3. `src/hooks/useSellItemsInfiniteScroll.tsx`
-- Adicionar filtro `.eq('is_sold', false)` na query (itens da home)
-
-### 4. `src/components/sellItems/SellItemCard.tsx`
-- Substituir o botao de Excluir (Trash2) por botao "Marcar como Vendido" (CheckCircle) para o dono
-- Manter o botao de Excluir apenas para admin/moderador
-- Adicionar prop `onMarkAsSold`
-- Se o item estiver marcado como vendido, mostrar badge "Vendido" sobre o card
-- Adicionar prop `isSoldView` para exibir o card em modo somente leitura (sem botao WhatsApp, sem favoritar)
-
-### 5. `src/pages/MySellItems.tsx`
-- Buscar TODOS os itens do usuario (incluindo `is_sold = true`)
-- Query propria ao Supabase filtrando por `seller_id = user.id` (sem filtrar is_sold)
-- Itens vendidos aparecem com visual diferenciado (badge "Vendido", opacidade reduzida)
-
-### 6. `src/pages/SellItems.tsx`
-- Sem mudancas significativas (ja filtra por `is_active = true`, agora tambem por `is_sold = false`)
-
-### 7. `src/types/sellItem.ts`
-- Adicionar `is_sold?: boolean` na interface
-
----
-
-## Detalhes Tecnicos
-
-### Migracao SQL
-```text
-ALTER TABLE sell_items ADD COLUMN is_sold BOOLEAN DEFAULT false;
-```
-
-### Query publica (feed)
-```text
-.eq('is_active', true)
-.eq('is_sold', false)
-```
-
-### Query "Meus Anuncios"
-```text
-.eq('seller_id', user.id)
--- Sem filtro de is_sold, para mostrar todos
-```
-
-### Visual do card vendido
-- Badge "Vendido" em vermelho/cinza sobre a imagem
-- Opacidade reduzida no conteudo
-- Sem botao "Chamar WhatsApp"
-- Sem botao "Favoritar"
+Isso garante que a verificacao de permissao so acontece depois que os roles do usuario foram carregados do banco de dados.
 
