@@ -4,7 +4,7 @@ import Header from '../components/Header';
 import ScrollToTop from '../components/ScrollToTop';
 import BottomNavigation from '../components/BottomNavigation';
 import { Toaster } from "@/components/ui/toaster";
-import { DollarSign, Gift, RefreshCw, Info, Shield } from 'lucide-react';
+import { DollarSign, Gift, RefreshCw, Info, Shield, X, Image } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -36,6 +36,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import LoadingScreen from '@/components/common/LoadingScreen';
+import { uploadSellItemImages } from '@/utils/sellItemImageUpload';
 
 const editSchema = z.object({
   title: z.string().optional(),
@@ -70,6 +71,8 @@ const EditSellItem: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [displayPrice, setDisplayPrice] = useState<string>("");
   const [existingImages, setExistingImages] = useState<string[]>([]);
+  const [newImages, setNewImages] = useState<File[]>([]);
+  const [newImagePreviews, setNewImagePreviews] = useState<string[]>([]);
   
   const form = useForm<EditFormValues>({
     resolver: zodResolver(editSchema),
@@ -139,11 +142,47 @@ const EditSellItem: React.FC = () => {
     loadItem();
   }, [id, user, navigate, toast, form, isAdminOrMod, isRoleLoading]);
 
+  const handleImageAdd = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files) return;
+    const filesArray = Array.from(e.target.files);
+    const totalImages = existingImages.length + newImages.length;
+    
+    if (totalImages + filesArray.length > 5) {
+      toast({
+        title: "Limite de imagens",
+        description: "Você pode ter no máximo 5 imagens.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setNewImages(prev => [...prev, ...filesArray]);
+    const previews = filesArray.map(file => URL.createObjectURL(file));
+    setNewImagePreviews(prev => [...prev, ...previews]);
+  };
+
+  const removeExistingImage = (index: number) => {
+    setExistingImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const removeNewImage = (index: number) => {
+    URL.revokeObjectURL(newImagePreviews[index]);
+    setNewImages(prev => prev.filter((_, i) => i !== index));
+    setNewImagePreviews(prev => prev.filter((_, i) => i !== index));
+  };
+
   const onSubmit = async (data: EditFormValues) => {
     try {
       setIsSubmitting(true);
       
       const currentType = data.itemType || watchedItemType;
+
+      // Upload new images if admin added any
+      let finalImages = [...existingImages];
+      if (isAdminOrMod && newImages.length > 0) {
+        const uploadedUrls = await uploadSellItemImages(newImages, user?.id);
+        finalImages = [...finalImages, ...uploadedUrls];
+      }
       
       const updatedData: Record<string, any> = {
         price: currentType === 'donate' ? 0 : data.price || 0,
@@ -153,6 +192,7 @@ const EditSellItem: React.FC = () => {
           description: data.description,
           location: data.location,
           item_type: data.itemType,
+          images: finalImages,
         }),
       };
       
@@ -385,22 +425,63 @@ const EditSellItem: React.FC = () => {
                     )}
                   />
                   
-                  {/* Imagens - read only */}
-                  {existingImages.length > 0 && (
-                    <div className="opacity-60">
-                      <Label>Imagens ({existingImages.length})</Label>
+                  {/* Imagens */}
+                  {isAdminOrMod ? (
+                    <div>
+                      <Label>Imagens ({existingImages.length + newImages.length}/5)</Label>
                       <div className="grid grid-cols-3 gap-2 mt-1">
                         {existingImages.map((url, index) => (
-                          <div key={index} className="rounded-md overflow-hidden h-24">
-                            <img 
-                              src={url} 
-                              alt={`Imagem ${index + 1}`} 
-                              className="w-full h-full object-cover" 
-                            />
+                          <div key={`existing-${index}`} className="relative rounded-md overflow-hidden h-24">
+                            <img src={url} alt={`Imagem ${index + 1}`} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => removeExistingImage(index)}
+                              className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-0.5"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
                           </div>
                         ))}
+                        {newImagePreviews.map((url, index) => (
+                          <div key={`new-${index}`} className="relative rounded-md overflow-hidden h-24">
+                            <img src={url} alt={`Nova imagem ${index + 1}`} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => removeNewImage(index)}
+                              className="absolute top-1 right-1 bg-destructive text-destructive-foreground rounded-full p-0.5"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                        {existingImages.length + newImages.length < 5 && (
+                          <label className="flex flex-col items-center justify-center h-24 rounded-md border-2 border-dashed border-muted-foreground/30 cursor-pointer hover:border-primary/50 transition-colors">
+                            <Image className="h-5 w-5 text-muted-foreground" />
+                            <span className="text-xs text-muted-foreground mt-1">Adicionar</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              multiple
+                              className="hidden"
+                              onChange={handleImageAdd}
+                            />
+                          </label>
+                        )}
                       </div>
                     </div>
+                  ) : (
+                    existingImages.length > 0 && (
+                      <div className="opacity-60">
+                        <Label>Imagens ({existingImages.length})</Label>
+                        <div className="grid grid-cols-3 gap-2 mt-1">
+                          {existingImages.map((url, index) => (
+                            <div key={index} className="rounded-md overflow-hidden h-24">
+                              <img src={url} alt={`Imagem ${index + 1}`} className="w-full h-full object-cover" />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )
                   )}
                   
                   <div className="flex justify-end gap-2 pt-4">
