@@ -19,7 +19,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useUserRole } from '@/hooks/useUserRole';
 import { parseCurrency } from '@/utils/priceFormatter';
 import { logger } from '@/utils/logger';
-import { formatPhoneNumber, phoneSchema } from '@/utils/phoneValidator';
+import { formatPhoneNumber, phoneSchemaRequired } from '@/utils/phoneValidator';
 import { 
   RadioGroup, 
   RadioGroupItem 
@@ -39,7 +39,7 @@ import LoadingScreen from '@/components/common/LoadingScreen';
 
 const editSchema = z.object({
   price: z.coerce.number().min(0, "Preço deve ser maior que 0").optional(),
-  whatsapp: phoneSchema,
+  whatsapp: phoneSchemaRequired,
   itemType: z.enum(["sell", "trade", "donate"]).optional(),
 }).refine(data => {
   if (data.itemType === 'sell' || data.itemType === 'trade') {
