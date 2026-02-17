@@ -1,54 +1,65 @@
 
-# Verificado R$ 69,90 + Publicacao Gratuita
 
-## Resumo
+# Campo de WhatsApp por Anuncio
 
-Duas alteracoes principais:
-1. Alterar o preco do selo verificado de R$ 9,90 para **R$ 69,90**
-2. Usuarios verificados podem publicar anuncios **sem pagar a taxa** (publicacao direta, sem passar pela tela de pagamento PIX)
+Permitir que o vendedor escolha o numero de WhatsApp para cada anuncio individualmente, em vez de usar apenas o do perfil.
+
+---
+
+## Como vai funcionar
+
+1. Na tela de criar anuncio, aparece um campo de WhatsApp pre-preenchido com o numero do perfil
+2. O vendedor pode alterar para outro numero se quiser
+3. Esse numero e salvo junto com o anuncio no banco de dados
+4. Quando alguem clica em "Chamar WhatsApp", usa o numero do anuncio (nao o do perfil)
 
 ---
 
 ## Alteracoes
 
-### 1. Edge Function `create-verified-payment` - Alterar preco
-- Mudar `VERIFIED_BADGE_PRICE` de `9.90` para `69.90`
+### 1. Migracao de banco - Adicionar coluna `whatsapp` na tabela `sell_items`
+- Nova coluna `whatsapp TEXT` nullable na tabela `sell_items`
+- Armazena o numero de contato especifico daquele anuncio
 
-### 2. Pagina `VerifiedPayment.tsx` - Atualizar valor exibido
-- Alterar o texto "R$ 9,90" para "R$ 69,90"
-- Adicionar um beneficio na lista: "Publique anuncios sem pagar taxa"
+### 2. Formulario `src/pages/CreateSellItem.tsx`
+- Adicionar campo "WhatsApp para contato" no formulario (com mascara de telefone)
+- Pre-preencher com o WhatsApp do perfil do usuario
+- Incluir `whatsapp` no schema de validacao (usando o validador existente)
+- Salvar o campo ao criar o anuncio (tanto na insercao direta quanto no fluxo de pagamento)
 
-### 3. Pagina `CreateSellItem.tsx` - Publicacao direta para verificados
-- No `onSubmit`, verificar `profile?.is_verified`
-- Se verificado: criar o anuncio diretamente no banco (via `supabase.from('sell_items').insert(...)`) e redirecionar para `/sell-items` com toast de sucesso
-- Se nao verificado: manter o fluxo atual (redirecionar para pagamento PIX)
-- Atualizar a mensagem de status para verificados: "Publique sem taxa de publicacao"
+### 3. Pagina de edicao `src/pages/EditSellItem.tsx`
+- Adicionar o mesmo campo de WhatsApp para que o vendedor possa alterar depois
 
-### 4. Pagina `ProfileHeader.tsx` - Nenhuma alteracao necessaria
-- O botao "Obter Verificado" ja esta implementado
+### 4. Card `src/components/sellItems/SellItemCard.tsx`
+- Usar `item.whatsapp` diretamente em vez de buscar do perfil
+- Fallback: se `item.whatsapp` estiver vazio, usar o `seller_whatsapp` do perfil (compatibilidade com anuncios antigos)
+
+### 5. Hook `src/hooks/useSellItems.tsx`
+- Incluir o campo `whatsapp` no processamento dos itens
+
+### 6. Hook `src/hooks/useSellItemsInfiniteScroll.tsx`
+- Garantir que o campo `whatsapp` seja carregado junto com os itens
+
+### 7. Tipo `src/types/sellItem.ts`
+- Adicionar `whatsapp: string | null` na interface
 
 ---
 
 ## Detalhes Tecnicos
 
-### CreateSellItem.tsx - Fluxo condicional no onSubmit
-
+### Migracao SQL
 ```text
-onSubmit:
-  1. Upload das imagens (igual para todos)
-  2. Montar sellItemData (igual para todos)
-  3. SE profile.is_verified:
-     -> Inserir diretamente em sell_items (usando supabase client)
-     -> Toast de sucesso
-     -> Navegar para /sell-items
-  4. SE NAO verificado:
-     -> Navegar para /sell-item-payment (fluxo atual)
+ALTER TABLE sell_items ADD COLUMN whatsapp TEXT;
 ```
 
-### Mensagens na UI do CreateSellItem
+### Campo no formulario
+- Usa o `formatPhoneNumber` e `phoneSchema` ja existentes em `src/utils/phoneValidator.ts`
+- Pre-preenchido com `profile.whatsapp`
+- Label: "WhatsApp para contato"
 
-Para verificados com imagens suficientes:
-- "Voce e verificado! Publique sem taxa de publicacao."
+### SellItemCard - Prioridade do WhatsApp
+```text
+1. item.whatsapp (numero especifico do anuncio)
+2. seller_whatsapp do perfil (fallback para anuncios antigos)
+```
 
-Para nao verificados:
-- Manter mensagem atual sobre taxa
