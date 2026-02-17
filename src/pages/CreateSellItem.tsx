@@ -23,6 +23,7 @@ import { useSellItems } from '@/hooks/useSellItems';
 import { parseCurrency } from '@/utils/priceFormatter';
 import { logger } from '@/utils/logger';
 import { formatPhoneNumber, phoneSchema } from '@/utils/phoneValidator';
+import ElegantAlert from '@/components/common/ElegantAlert';
 import { 
   RadioGroup, 
   RadioGroupItem 
@@ -85,6 +86,8 @@ const CreateSellItem: React.FC = () => {
   const [existingImageUrls, setExistingImageUrls] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isProfileComplete, setIsProfileComplete] = useState(false);
+  const [showConfirmAlert, setShowConfirmAlert] = useState(false);
+  const [pendingFormData, setPendingFormData] = useState<z.infer<typeof formSchema> | null>(null);
   
   const [displayPrice, setDisplayPrice] = useState<string>("");
   
@@ -204,11 +207,9 @@ const CreateSellItem: React.FC = () => {
     return totalImages >= 3 && totalImages <= 5 && !isSubmitting;
   };
 
-  // Handle form submission
-  const onSubmit = async (data: z.infer<typeof formSchema>) => {
+  // Show confirmation before submitting
+  const handlePreSubmit = (data: z.infer<typeof formSchema>) => {
     const totalImages = selectedImages.length + existingImageUrls.length;
-    
-    // Validate images first
     if (totalImages < 3) {
       toast({
         title: "Imagens insuficientes",
@@ -217,6 +218,13 @@ const CreateSellItem: React.FC = () => {
       });
       return;
     }
+    setPendingFormData(data);
+    setShowConfirmAlert(true);
+  };
+
+  // Handle confirmed form submission
+  const onSubmit = async (data: z.infer<typeof formSchema>) => {
+    const totalImages = selectedImages.length + existingImageUrls.length;
     
     try {
       setIsSubmitting(true);
@@ -324,7 +332,7 @@ const CreateSellItem: React.FC = () => {
       
       <div className="max-w-lg mx-auto px-4 pt-4">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form onSubmit={form.handleSubmit(handlePreSubmit)}>
             <Card className="mb-6">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3 mb-4">
@@ -644,6 +652,23 @@ const CreateSellItem: React.FC = () => {
       <ScrollToTop />
       <BottomNavigation />
       <Toaster />
+
+      <ElegantAlert
+        isOpen={showConfirmAlert}
+        onClose={() => setShowConfirmAlert(false)}
+        onConfirm={() => {
+          setShowConfirmAlert(false);
+          if (pendingFormData) {
+            onSubmit(pendingFormData);
+          }
+        }}
+        type="confirm"
+        title="Conferir anúncio"
+        message={pendingFormData ? `Título: ${pendingFormData.title}\nPreço: ${pendingFormData.itemType === 'donate' ? 'Doação' : `R$ ${pendingFormData.price || 0}`}\nLocal: ${pendingFormData.location}\nImagens: ${selectedImages.length + existingImageUrls.length}\n\nTudo certo para prosseguir?` : ''}
+        confirmText="Sim, prosseguir"
+        cancelText="Revisar"
+        isLoading={isSubmitting}
+      />
     </div>
   );
 };
