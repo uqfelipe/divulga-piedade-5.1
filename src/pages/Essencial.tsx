@@ -38,8 +38,8 @@ const categoryIconMap: Record<string, React.ReactNode> = {
 type TabType = 'farmacia' | 'contatos';
 
 const tabs: { id: TabType; label: string; icon: React.ReactNode }[] = [
-  { id: 'farmacia', label: 'Farmácia', icon: <Pill className="w-4 h-4" /> },
   { id: 'contatos', label: 'Contatos', icon: <Phone className="w-4 h-4" /> },
+  { id: 'farmacia', label: 'Farmácia', icon: <Pill className="w-4 h-4" /> },
 ];
 
 // --- Pharmacy Card ---
@@ -132,7 +132,7 @@ const PharmacyCard: React.FC<{ pharmacy: PharmacyShift }> = ({ pharmacy }) => {
 
 // --- Main Page ---
 const Essencial: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabType>('farmacia');
+  const [activeTab, setActiveTab] = useState<TabType>('contatos');
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [contactSearchTerm, setContactSearchTerm] = useState('');
