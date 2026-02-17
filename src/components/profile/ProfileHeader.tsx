@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Edit, Camera, Check, X } from "lucide-react";
+import { Edit, Camera, Check, X, BadgeCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { useUsernameValidation } from "@/hooks/useUsernameValidation";
 import { useUserRole } from "@/hooks/useUserRole";
 import { RoleBadge } from "@/components/common/RoleBadge";
+import { VerifiedBadge } from "@/components/common/VerifiedBadge";
 
 interface ProfileHeaderProps {
   name: string;
@@ -290,10 +291,11 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             ) : (
               <>
                 <h2 className="text-3xl font-bold text-foreground">{name}</h2>
+                {isVerified && <VerifiedBadge size={20} />}
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="ml-2 p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-full transition-all"
+                  className="ml-1 p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-full transition-all"
                   onClick={handleEditClick}
                   aria-label={isVerified ? "Usuários verificados não podem editar o nome" : "Editar nome"}
                   title={isVerified ? "Usuários verificados não podem editar o nome" : "Editar nome"}
@@ -403,6 +405,21 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           {(isAdmin || isModerator) && (
             <div className="mt-3 flex justify-center">
               <RoleBadge role={isAdmin ? 'admin' : 'moderator'} size="md" showLabel={true} />
+            </div>
+          )}
+          
+          {/* Get Verified Button */}
+          {!isVerified && (
+            <div className="mt-3 flex justify-center">
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5 text-xs border-primary/30 text-primary hover:bg-primary/10"
+                onClick={() => navigate('/verificado-pagamento')}
+              >
+                <BadgeCheck className="w-4 h-4" />
+                Obter Verificado
+              </Button>
             </div>
           )}
         </div>

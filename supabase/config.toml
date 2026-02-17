@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.fetch-whatsapp-avatar]
 verify_jwt = false
+
+[functions.create-verified-payment]
+verify_jwt = false
