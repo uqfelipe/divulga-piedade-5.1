@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Copy, CheckCircle, Loader2, QrCode, AlertCircle, RefreshCw, BadgeCheck, Shield, Star, Lock } from 'lucide-react';
+import { Copy, CheckCircle, Loader2, QrCode, AlertCircle, RefreshCw, BadgeCheck, Shield, Star, Lock, Tag } from 'lucide-react';
 import { Toaster } from '@/components/ui/toaster';
 
 const VerifiedPayment: React.FC = () => {
@@ -183,11 +183,15 @@ const VerifiedPayment: React.FC = () => {
                 <Lock className="h-4 w-4 text-primary shrink-0" />
                 <span>Nome protegido contra alterações</span>
               </div>
+              <div className="flex items-center gap-2">
+                <Tag className="h-4 w-4 text-primary shrink-0" />
+                <span>Publique anúncios sem pagar taxa</span>
+              </div>
             </div>
             <div className="border-t pt-3 flex items-center justify-between">
               <span className="font-semibold">Valor único:</span>
               <Badge variant="secondary" className="text-base font-bold px-3 py-1">
-                R$ 9,90
+                R$ 69,90
               </Badge>
             </div>
           </CardContent>

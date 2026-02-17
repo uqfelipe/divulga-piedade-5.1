@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
 import Header from '../components/Header';
 import ScrollToTop from '../components/ScrollToTop';
 import BottomNavigation from '../components/BottomNavigation';
@@ -224,7 +225,37 @@ const CreateSellItem: React.FC = () => {
         seller_avatar: sellerAvatar,
       };
 
-      // Redirecionar para a tela de pagamento
+      // Verificar se o usuário é verificado - publicação direta sem taxa
+      if (profile?.is_verified) {
+        const { error: insertError } = await supabase
+          .from('sell_items')
+          .insert({
+            title: sellItemData.title,
+            description: sellItemData.description,
+            price: sellItemData.price,
+            images: sellItemData.images,
+            location: sellItemData.location,
+            item_type: sellItemData.item_type,
+            seller_name: sellItemData.seller_name,
+            seller_avatar: sellItemData.seller_avatar,
+            user_id: user!.id,
+            seller_id: user!.id,
+            is_active: true,
+          });
+
+        if (insertError) {
+          throw insertError;
+        }
+
+        toast({
+          title: '✅ Anúncio publicado!',
+          description: 'Seu anúncio foi publicado com sucesso.',
+        });
+        navigate('/sell-items');
+        return;
+      }
+
+      // Redirecionar para a tela de pagamento (não verificados)
       navigate('/sell-item-payment', { state: { sellItemData } });
     } catch (error) {
       logger.error('Erro ao preparar anúncio:', error);
@@ -489,7 +520,7 @@ const CreateSellItem: React.FC = () => {
                       return (
                         <div className="mt-4 p-3 rounded-md bg-primary/10 border border-primary/20">
                           <p className="text-sm text-primary">
-                            ✓ Você é um usuário verificado e tem permissões completas para publicar.
+                            ✓ Você é verificado! Publique sem taxa de publicação.
                           </p>
                         </div>
                       );
