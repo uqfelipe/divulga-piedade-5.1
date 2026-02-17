@@ -138,6 +138,64 @@ export const phoneSchema = z.string().superRefine((val, ctx) => {
 export const whatsappSchema = phoneSchema;
 
 /**
+ * Schema Zod para validação de telefone obrigatório (não permite vazio)
+ */
+export const phoneSchemaRequired = z.string().superRefine((val, ctx) => {
+  if (!val || val.trim() === '') {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'WhatsApp é obrigatório',
+    });
+    return;
+  }
+
+  const numbers = unformatPhoneNumber(val);
+
+  if (numbers.length < 10) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Telefone deve ter pelo menos 10 dígitos (DDD + número)',
+    });
+    return;
+  }
+
+  if (numbers.length > 11) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Telefone não pode ter mais de 11 dígitos',
+    });
+    return;
+  }
+
+  const ddd = parseInt(numbers.slice(0, 2), 10);
+  if (!isValidDDD(ddd)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `DDD ${ddd} inválido. Verifique o código da sua região`,
+    });
+    return;
+  }
+
+  if (numbers.length === 10) {
+    const firstDigit = parseInt(numbers[2], 10);
+    if (firstDigit < 2 || firstDigit > 5) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Número de telefone fixo inválido',
+      });
+    }
+  } else if (numbers.length === 11) {
+    const firstDigit = parseInt(numbers[2], 10);
+    if (firstDigit !== 9) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Número de celular deve começar com 9',
+      });
+    }
+  }
+});
+
+/**
  * Valida se o telefone está correto (retorna mensagem de erro ou null)
  */
 export const validatePhone = (value: string): string | null => {

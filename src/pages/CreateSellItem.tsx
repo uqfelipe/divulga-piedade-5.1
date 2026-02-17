@@ -22,7 +22,7 @@ import { uploadSellItemImages } from '@/utils/sellItemImageUpload';
 import { useSellItems } from '@/hooks/useSellItems';
 import { parseCurrency } from '@/utils/priceFormatter';
 import { logger } from '@/utils/logger';
-import { formatPhoneNumber, phoneSchema } from '@/utils/phoneValidator';
+import { formatPhoneNumber, phoneSchemaRequired } from '@/utils/phoneValidator';
 import ElegantAlert from '@/components/common/ElegantAlert';
 import { 
   RadioGroup, 
@@ -53,7 +53,7 @@ const formSchema = z.object({
   description: z.string().min(20, "Descrição deve ter no mínimo 20 caracteres"),
   price: z.coerce.number().min(0, "Preço deve ser maior que 0").optional(),
   location: z.string().min(3, "Localização é obrigatória"),
-  whatsapp: phoneSchema,
+  whatsapp: phoneSchemaRequired,
   itemType: z.enum(["sell", "trade", "donate"], {
     required_error: "Selecione o tipo de anúncio",
   }),
