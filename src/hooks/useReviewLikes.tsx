@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { logger } from '@/utils/logger';
 
 export function useReviewLikes(businessId: number, reviewId: string) {
   const { user } = useAuth();
@@ -50,7 +51,7 @@ export function useReviewLikes(businessId: number, reviewId: string) {
           setUserReaction(data ? (data.reaction_type as 'like' | 'dislike') : null);
         }
       } catch (error) {
-        console.error('Error fetching review reactions:', error);
+        logger.error('Error fetching review reactions:', error);
       }
     };
 
@@ -147,7 +148,7 @@ export function useReviewLikes(businessId: number, reviewId: string) {
         }
       }
     } catch (error: any) {
-      console.error('Error toggling reaction:', error);
+      logger.error('Error toggling reaction:', error);
       toast.error('Erro ao reagir à avaliação');
     } finally {
       setIsLoading(false);

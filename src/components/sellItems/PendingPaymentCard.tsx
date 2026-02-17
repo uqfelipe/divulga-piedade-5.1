@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@/utils/priceFormatter';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { logger } from '@/utils/logger';
 import {
   Collapsible,
   CollapsibleContent,
@@ -77,7 +78,7 @@ const PendingPaymentCard: React.FC<PendingPaymentCardProps> = ({ payment, onDele
       toast({ title: 'Pagamento cancelado', description: 'O pagamento pendente foi removido.' });
       onDeleted();
     } catch (err) {
-      console.error('Error deleting payment:', err);
+      logger.error('Error deleting payment:', err);
       toast({ title: 'Erro', description: 'Não foi possível cancelar.', variant: 'destructive' });
     } finally {
       setIsDeleting(false);

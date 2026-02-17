@@ -15,6 +15,7 @@ import { useNews } from '@/hooks/useNews';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 const newsSchema = z.object({
   title: z.string().min(3, 'O título deve ter no mínimo 3 caracteres'),
@@ -142,7 +143,7 @@ const EditNews = () => {
       });
       navigate('/news');
     } catch (error) {
-      console.error('Erro ao atualizar notícia:', error);
+      logger.error('Erro ao atualizar notícia:', error);
     }
   };
 

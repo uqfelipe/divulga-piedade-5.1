@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { logger } from '@/utils/logger';
 
 export const useTextToSpeech = () => {
   const [isSupported, setIsSupported] = useState(false);
@@ -41,7 +42,7 @@ export const useTextToSpeech = () => {
     };
 
     utterance.onerror = (event) => {
-      console.error('Erro na síntese de voz:', event);
+      logger.error('Erro na síntese de voz:', event);
       setIsSpeaking(false);
       setIsPaused(false);
     };

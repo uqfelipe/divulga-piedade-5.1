@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { compressImage, compressionPresets, supportsWebP } from "./imageCompression";
+import { logger } from "@/utils/logger";
 
 type CompressionPreset = keyof typeof compressionPresets;
 
@@ -52,7 +53,7 @@ export const uploadImageToSupabase = async (
     
     return data.publicUrl;
   } catch (error) {
-    console.error('Erro ao fazer upload da imagem:', error);
+    logger.error('Erro ao fazer upload da imagem:', error);
     toast({
       title: "Erro ao fazer upload da imagem",
       description: "Não foi possível enviar sua imagem, tente novamente.",

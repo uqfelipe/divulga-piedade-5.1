@@ -4,6 +4,7 @@ import SectionHeader from '../SectionHeader';
 import DriverCard from '../DriverCard';
 import { Car, Bike, Truck, Bus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 import { 
   Select, 
   SelectContent, 
@@ -71,7 +72,7 @@ const DriversSection: React.FC<DriversSectionProps> = ({
         const typedData = data as unknown as DbDriver[];
         setDrivers(typedData || []);
       } catch (err) {
-        console.error('Error fetching drivers:', err);
+        logger.error('Error fetching drivers:', err);
         setError('Falha ao carregar os motoristas');
       } finally {
         setLoading(false);

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { MessageCircle, MapPin, ArrowLeft, Camera } from "lucide-react";
+import { logger } from "@/utils/logger";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfileData } from "@/hooks/profile/useProfileData";
 import LoadingScreen from "@/components/common/LoadingScreen";
@@ -166,7 +167,7 @@ export default function CompleteProfile() {
         
       return `${data.publicUrl}?t=${Date.now()}`;
     } catch (error) {
-      console.error("Error uploading avatar:", error);
+      logger.error("Error uploading avatar:", error);
       toast({
         title: "Erro ao fazer upload da imagem",
         description: "Não foi possível fazer o upload da imagem. Tente novamente.",
@@ -303,7 +304,7 @@ export default function CompleteProfile() {
       // Redirecionar de volta para o jogo (sem reload)
       navigate("/game/stick-hero");
     } catch (error) {
-      console.error("Erro ao completar perfil:", error);
+      logger.error("Erro ao completar perfil:", error);
       toast({
         title: "Erro ao salvar",
         description: "Não foi possível salvar as informações. Tente novamente.",

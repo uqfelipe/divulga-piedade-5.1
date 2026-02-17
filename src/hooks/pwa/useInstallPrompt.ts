@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { logger } from '@/utils/logger';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -84,7 +85,7 @@ export const useInstallPrompt = () => {
       
       return outcome === 'accepted';
     } catch (error) {
-      console.error('Error prompting install:', error);
+      logger.error('Error prompting install:', error);
       return false;
     }
   }, [deferredPrompt]);

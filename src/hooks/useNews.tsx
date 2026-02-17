@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { uploadImageToSupabase } from '@/utils/imageUpload';
+import { logger } from '@/utils/logger';
 
 export interface News {
   id: string;
@@ -202,7 +203,7 @@ export const useNews = () => {
           const match = url.match(/news-images\/(.+)$/);
           return match ? match[1] : null;
         } catch (error) {
-          console.error('Erro ao extrair caminho do storage:', error);
+          logger.error('Erro ao extrair caminho do storage:', error);
           return null;
         }
       };
@@ -219,7 +220,7 @@ export const useNews = () => {
             .remove(imagePaths);
           
           if (deleteImagesError) {
-            console.error('Erro ao deletar imagens:', deleteImagesError);
+            logger.error('Erro ao deletar imagens:', deleteImagesError);
           }
         }
       }
@@ -233,7 +234,7 @@ export const useNews = () => {
             .remove([videoPath]);
           
           if (deleteVideoError) {
-            console.error('Erro ao deletar vídeo:', deleteVideoError);
+            logger.error('Erro ao deletar vídeo:', deleteVideoError);
           }
         }
       }

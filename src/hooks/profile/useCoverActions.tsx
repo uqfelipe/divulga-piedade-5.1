@@ -2,6 +2,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { logger } from "@/utils/logger";
 
 export const useCoverActions = () => {
   const { user } = useAuth();
@@ -100,7 +101,7 @@ export const useCoverActions = () => {
       }, 500);
 
     } catch (error) {
-      console.error("Erro ao atualizar cover:", error);
+      logger.error("Erro ao atualizar cover:", error);
       toast({
         title: "Erro",
         description: "Não foi possível atualizar a foto de capa",

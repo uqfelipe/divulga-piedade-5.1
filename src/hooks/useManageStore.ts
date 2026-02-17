@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { uploadImageToSupabase } from '@/utils/imageUpload';
 import { useQueryClient } from '@tanstack/react-query';
+import { logger } from '@/utils/logger';
 
 export interface StoreProduct {
   id: string;
@@ -92,7 +93,7 @@ export const useManageStore = () => {
         } as StoreBusiness);
       }
     } catch (err: any) {
-      console.error('Error fetching business:', err);
+      logger.error('Error fetching business:', err);
     } finally {
       setLoading(false);
     }

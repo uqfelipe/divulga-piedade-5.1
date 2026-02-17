@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Copy, CheckCircle, Loader2, QrCode, AlertCircle, RefreshCw, BadgeCheck, Shield, Star, Lock, Tag } from 'lucide-react';
 import { Toaster } from '@/components/ui/toaster';
+import { logger } from '@/utils/logger';
 
 const VerifiedPayment: React.FC = () => {
   const navigate = useNavigate();
@@ -64,7 +65,7 @@ const VerifiedPayment: React.FC = () => {
 
         setPaymentData(data);
       } catch (err: any) {
-        console.error('Error creating verified payment:', err);
+        logger.error('Error creating verified payment:', err);
         setError('Não foi possível criar o pagamento. Tente novamente.');
       } finally {
         setIsLoading(false);
@@ -94,7 +95,7 @@ const VerifiedPayment: React.FC = () => {
         setTimeout(() => navigate('/profile'), 2000);
       }
     } catch (err) {
-      console.error('Error checking payment:', err);
+      logger.error('Error checking payment:', err);
     } finally {
       setIsChecking(false);
     }

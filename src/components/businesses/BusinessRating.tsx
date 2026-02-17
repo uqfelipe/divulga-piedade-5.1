@@ -7,6 +7,7 @@ import { useBusinessRating } from '@/hooks/useBusinessRating';
 import { submitRating, getBusinessAverageRating } from '@/utils/ratingActions';
 import RatingSummary from './RatingSummary';
 import RatingForm from './RatingForm';
+import { logger } from '@/utils/logger';
 
 export interface BusinessRatingRef {
   enterEditMode: () => void;
@@ -141,7 +142,7 @@ const BusinessRating = forwardRef<BusinessRatingRef, BusinessRatingProps>(({
       
       setIsEditMode(false);
     } catch (error: any) {
-      console.error('Error submitting rating:', error);
+      logger.error('Error submitting rating:', error);
       toast({
         title: "Erro ao enviar avaliação",
         description: error.message || "Ocorreu um erro ao enviar sua avaliação.",

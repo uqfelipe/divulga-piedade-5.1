@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, EyeOff, Loader2, Mail, Lock, ArrowRight } from "lucide-react";
 import { useNavigate, Link } from "react-router-dom";
+import { logger } from "@/utils/logger";
 
 const EmailLoginForm = () => {
   const { toast } = useToast();
@@ -59,7 +60,7 @@ const EmailLoginForm = () => {
         navigate("/");
       }
     } catch (error) {
-      console.error("Email login error:", error);
+      logger.error("Email login error:", error);
       toast({
         title: "Erro no login",
         description: "Ocorreu um erro ao tentar fazer login. Tente novamente.",

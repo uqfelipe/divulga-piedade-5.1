@@ -8,6 +8,7 @@ import type { News } from '@/hooks/useNews';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfileData } from '@/hooks/profile/useProfileData';
 import { useNews } from '@/hooks/useNews';
+import { logger } from '@/utils/logger';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,7 +58,7 @@ const NewsCard: React.FC<NewsCardProps> = ({ news, index = 0, showAuthor = true,
       await deleteNews.mutateAsync(news.id);
       setShowDeleteDialog(false);
     } catch (error) {
-      console.error('Erro ao deletar notícia:', error);
+      logger.error('Erro ao deletar notícia:', error);
     } finally {
       setIsDeleting(false);
     }

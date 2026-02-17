@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { useNews } from '@/hooks/useNews';
 import { ImagePlus, Loader2, X, Video, FileText, Image as ImageIcon } from 'lucide-react';
+import { logger } from '@/utils/logger';
 const newsSchema = z.object({
   title: z.string().min(3, 'O título deve ter no mínimo 3 caracteres'),
   summary: z.string().min(10, 'O resumo deve ter no mínimo 10 caracteres'),
@@ -92,7 +93,7 @@ const CreateNews = () => {
       });
       navigate('/news');
     } catch (error) {
-      console.error('Erro ao criar notícia:', error);
+      logger.error('Erro ao criar notícia:', error);
     }
   };
   return <div className="min-h-screen bg-background pb-24 md:pb-20">

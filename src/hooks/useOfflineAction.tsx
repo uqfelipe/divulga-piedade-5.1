@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { offlineActionsDB, isOnline, OfflineAction } from '@/utils/offlineActions';
 import { useToast } from '@/hooks/use-toast';
+import { logger } from '@/utils/logger';
 
 type ActionType = OfflineAction['type'];
 type ActionOperation = OfflineAction['action'];
@@ -29,7 +30,7 @@ export function useOfflineAction() {
         const success = await onlineAction();
         return { success, offline: false };
       } catch (error) {
-        console.error('Online action failed:', error);
+        logger.error('Online action failed:', error);
         // If online action fails, don't save offline - let the error propagate
         return { success: false, offline: false };
       }
@@ -60,7 +61,7 @@ export function useOfflineAction() {
 
       return { success: true, offline: true };
     } catch (error) {
-      console.error('Failed to save offline action:', error);
+      logger.error('Failed to save offline action:', error);
       
       // Revert optimistic update on failure
       if (options.onRevert) {

@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Copy, CheckCircle, Loader2, QrCode, AlertCircle, RefreshCw } from 'lucide-react';
 import { Toaster } from '@/components/ui/toaster';
+import { logger } from '@/utils/logger';
 
 const BusinessRenewalPayment: React.FC = () => {
   const navigate = useNavigate();
@@ -52,7 +53,7 @@ const BusinessRenewalPayment: React.FC = () => {
 
         setPaymentData(data);
       } catch (err: any) {
-        console.error('Error creating renewal payment:', err);
+        logger.error('Error creating renewal payment:', err);
         setError('Não foi possível criar o pagamento. Tente novamente.');
       } finally {
         setIsLoading(false);
@@ -82,7 +83,7 @@ const BusinessRenewalPayment: React.FC = () => {
         setTimeout(() => navigate('/gerenciar-loja'), 2000);
       }
     } catch (err) {
-      console.error('Error checking payment:', err);
+      logger.error('Error checking payment:', err);
     } finally {
       setIsChecking(false);
     }

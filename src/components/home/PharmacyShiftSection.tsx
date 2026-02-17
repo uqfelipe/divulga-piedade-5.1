@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { logger } from '@/utils/logger';
 import { Phone, MessageCircle, MapPin, Calendar, Pill, Navigation, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -61,7 +62,7 @@ const PharmacyShiftSection = () => {
           setIsLoadingGPS(false);
         },
         (error) => {
-          console.error('Geolocation error:', error);
+          logger.error('Geolocation error:', error);
           toast.error('Não foi possível obter sua localização. Abrindo mapa sem direções.');
           // Fallback: open map without directions
           window.open(`https://www.google.com/maps/search/?api=1&query=${destination}`, '_blank');

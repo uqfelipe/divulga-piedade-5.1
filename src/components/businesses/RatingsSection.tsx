@@ -21,6 +21,7 @@ import { submitBusinessResponse, checkUserCanRespond } from '@/utils/businessRes
 import { deleteRating } from '@/utils/ratingActions';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
+import { logger } from '@/utils/logger';
 
 interface RatingsSectionProps {
   businessId: number;
@@ -132,7 +133,7 @@ const RatingsSection: React.FC<RatingsSectionProps> = ({
       setRespondingToReviewId(null);
       onResponseAdded?.();
     } catch (error: any) {
-      console.error('Error submitting response:', error);
+      logger.error('Error submitting response:', error);
       toast({
         title: 'Erro ao enviar resposta',
         description: error.message || 'Não foi possível enviar a resposta. Tente novamente.',
@@ -170,7 +171,7 @@ const RatingsSection: React.FC<RatingsSectionProps> = ({
       setDeletingReviewId(null);
       onDeleteReview?.();
     } catch (error: any) {
-      console.error('Error deleting rating:', error);
+      logger.error('Error deleting rating:', error);
       toast({
         title: 'Erro ao excluir avaliação',
         description: error.message || 'Não foi possível excluir a avaliação. Tente novamente.',
