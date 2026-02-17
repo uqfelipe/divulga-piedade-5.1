@@ -1,13 +1,27 @@
 
-## Correção: Modal do WhatsApp no Mobile
+
+## Correção: Modal WhatsApp com mesmo estilo do "Excluir anúncio"
 
 ### Problema
-O modal do WhatsApp está cortado no lado direito em telas mobile. Isso acontece porque classes extras (`w-[90vw] left-[50%] top-[50%]`) foram adicionadas ao `DialogContent` no Login.tsx, conflitando com os estilos base do componente que já possui centralização (`left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%]`) e largura responsiva (`w-[calc(100%-2rem)] max-w-sm`).
+O modal do WhatsApp usa o componente `Dialog` do Radix que não centraliza bem no mobile. O alerta de "Excluir anúncio" usa o componente `ElegantAlert` que tem posicionamento perfeito.
 
 ### Solução
-Remover as classes extras do `DialogContent` no `src/pages/Login.tsx`, deixando apenas `max-w-sm` que já é o padrão do componente base.
+Substituir o `Dialog` do Radix por um modal customizado usando `framer-motion` + `AnimatePresence`, com o mesmo padrão de posicionamento do `ElegantAlert`:
+- `fixed left-4 right-4 top-1/2 -translate-y-1/2 mx-auto max-w-sm`
 
-### Arquivo modificado
-**`src/pages/Login.tsx`** - Linha ~202:
-- De: `className="w-[90vw] max-w-sm left-[50%] top-[50%]"`
-- Para: remover o `className` completamente (os estilos padrão do componente Dialog já garantem centralização e responsividade)
+### Arquivo modificado: `src/pages/Login.tsx`
+
+1. Remover imports do `Dialog`, `DialogContent`, `DialogHeader`, `DialogTitle`
+2. Adicionar imports de `AnimatePresence` do framer-motion e `X` do lucide-react
+3. Substituir o bloco `<Dialog>...</Dialog>` por um modal customizado composto de:
+   - Backdrop com `fixed inset-0 z-50 bg-black/60 backdrop-blur-sm` (igual ao ElegantAlert)
+   - Container com `fixed left-4 right-4 top-1/2 z-50 mx-auto max-w-sm -translate-y-1/2` (igual ao ElegantAlert)
+   - Card interno com `rounded-2xl border bg-background shadow-2xl` (igual ao ElegantAlert)
+   - Botao X para fechar no canto superior direito
+   - Header com icone do WhatsApp e titulo "Login via WhatsApp"
+   - Conteudo: componente `WhatsAppLoginForm`
+4. Manter o mesmo estado `whatsappOpen` e `setWhatsappOpen`
+
+### Resultado esperado
+O modal ficara centralizado e com margens laterais iguais no mobile, identico ao posicionamento do alerta "Excluir anúncio".
+
