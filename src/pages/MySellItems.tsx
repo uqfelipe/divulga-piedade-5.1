@@ -122,6 +122,12 @@ const MySellItems: React.FC = () => {
     }
   };
 
+  const getSoldLabel = (itemType: string) => {
+    if (itemType === 'trade') return 'trocado';
+    if (itemType === 'donate') return 'doado';
+    return 'vendido';
+  };
+
   const handleMarkAsSold = async (itemId: string) => {
     try {
       const { error } = await supabase
@@ -131,14 +137,17 @@ const MySellItems: React.FC = () => {
 
       if (error) throw error;
 
+      const item = myItems.find(i => i.id === itemId);
+      const label = getSoldLabel(item?.item_type || 'sell');
+
       setMyItems(prev => prev.map(item => item.id === itemId ? { ...item, is_sold: true } : item));
       setFilteredItems(prev => prev.map(item => item.id === itemId ? { ...item, is_sold: true } : item));
 
-      toast({ title: 'Sucesso', description: 'Anúncio marcado como vendido!' });
+      toast({ title: 'Sucesso', description: `Anúncio marcado como ${label}!` });
       return true;
     } catch (err) {
       console.error('Error marking as sold:', err);
-      toast({ title: 'Erro', description: 'Não foi possível marcar como vendido', variant: 'destructive' });
+      toast({ title: 'Erro', description: 'Não foi possível atualizar o anúncio', variant: 'destructive' });
       return false;
     }
   };

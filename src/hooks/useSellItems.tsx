@@ -363,13 +363,16 @@ export const useSellItems = () => {
 
       if (error) throw error;
 
+      const item = items.find(i => i.id === itemId);
+      const label = item?.item_type === 'trade' ? 'trocado' : item?.item_type === 'donate' ? 'doado' : 'vendido';
+
       setItems(prev => prev.filter(item => item.id !== itemId));
 
-      toast({ title: 'Sucesso', description: 'Anúncio marcado como vendido!' });
+      toast({ title: 'Sucesso', description: `Anúncio marcado como ${label}!` });
       return true;
     } catch (err) {
       logger.error('Error marking as sold:', err);
-      toast({ title: 'Erro', description: 'Não foi possível marcar como vendido', variant: 'destructive' });
+      toast({ title: 'Erro', description: 'Não foi possível atualizar o anúncio', variant: 'destructive' });
       return false;
     }
   };
