@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Profile } from '@/hooks/profile/useProfileData';
 import { useToast } from '@/hooks/use-toast';
 import { SellItem } from '@/hooks/useSellItems';
+import { logger } from '@/utils/logger';
 
 interface UserProfileData {
   profile: Profile | null;
@@ -35,7 +36,7 @@ export const useUserProfile = (userId: string | number): UserProfileData => {
         const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userIdStr);
         
         if (!isUUID && !isNaN(Number(userIdStr))) {
-          console.log('Warning: Using numeric ID as string for UUID comparison');
+          logger.warn('Warning: Using numeric ID as string for UUID comparison');
         }
         
         const { data: profileData, error: profileError } = await supabase
@@ -102,7 +103,7 @@ export const useUserProfile = (userId: string | number): UserProfileData => {
             filter: `id=eq.${userIdStr}`
           },
           (payload) => {
-            console.log('Profile updated in real-time:', payload);
+            logger.log('Profile updated in real-time:', payload);
             setProfile(payload.new as Profile);
           }
         )

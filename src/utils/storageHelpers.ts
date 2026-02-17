@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from './logger';
 
 /**
  * Extrai o caminho do arquivo no storage a partir da URL pública do Supabase
@@ -54,9 +55,9 @@ export const deleteStorageImages = async (imageUrls: string | string[]): Promise
       .remove(paths);
     
     if (error) {
-      console.error(`Error deleting images from ${bucket}:`, error);
+      logger.error(`Error deleting images from ${bucket}:`, error);
     } else {
-      console.log(`Successfully deleted ${paths.length} image(s) from ${bucket}`);
+      logger.log(`Successfully deleted ${paths.length} image(s) from ${bucket}`);
     }
   });
   
