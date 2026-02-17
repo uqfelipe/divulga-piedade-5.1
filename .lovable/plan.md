@@ -1,88 +1,54 @@
 
+# Verificado R$ 69,90 + Publicacao Gratuita
 
-# Compra do Selo Verificado
+## Resumo
 
-Adicionar a opcao para usuarios comprarem o selo de verificado diretamente no app, usando o fluxo de pagamento PIX ja existente (MisticPay).
-
----
-
-## Como vai funcionar
-
-1. Na pagina de perfil, usuarios nao verificados verao um botao "Obter Verificado"
-2. Ao clicar, abre uma pagina de pagamento com QR Code PIX (mesmo fluxo dos anuncios)
-3. Apos confirmacao do pagamento, o webhook atualiza `is_verified = true` no perfil
-4. O selo verificado aparece automaticamente no perfil e nos cards
+Duas alteracoes principais:
+1. Alterar o preco do selo verificado de R$ 9,90 para **R$ 69,90**
+2. Usuarios verificados podem publicar anuncios **sem pagar a taxa** (publicacao direta, sem passar pela tela de pagamento PIX)
 
 ---
 
-## Alteracoes necessarias
+## Alteracoes
 
-### 1. Nova pagina: `src/pages/VerifiedPayment.tsx`
-- Pagina de pagamento PIX dedicada para compra do verificado
-- Reutiliza o mesmo layout do `SellItemPayment.tsx` (QR Code, copia-e-cola, auto-check)
-- Valor fixo (ex: R$ 9,90)
-- Chama a edge function `create-sell-payment` com type `"verified_badge"`
+### 1. Edge Function `create-verified-payment` - Alterar preco
+- Mudar `VERIFIED_BADGE_PRICE` de `9.90` para `69.90`
 
-### 2. Nova edge function: `supabase/functions/create-verified-payment/index.ts`
-- Cria pagamento PIX via MisticPay com valor fixo
-- Salva na tabela `sell_item_payments` com `sell_item_data: { type: "verified_badge" }`
-- Verifica se o usuario ja e verificado (evitar pagamento duplicado)
+### 2. Pagina `VerifiedPayment.tsx` - Atualizar valor exibido
+- Alterar o texto "R$ 9,90" para "R$ 69,90"
+- Adicionar um beneficio na lista: "Publique anuncios sem pagar taxa"
 
-### 3. Atualizar webhook: `supabase/functions/misticpay-webhook/index.ts`
-- Adicionar tratamento para `type === "verified_badge"`
-- Ao confirmar pagamento: atualizar `profiles.is_verified = true`
-- Enviar notificacao de sucesso ao usuario
+### 3. Pagina `CreateSellItem.tsx` - Publicacao direta para verificados
+- No `onSubmit`, verificar `profile?.is_verified`
+- Se verificado: criar o anuncio diretamente no banco (via `supabase.from('sell_items').insert(...)`) e redirecionar para `/sell-items` com toast de sucesso
+- Se nao verificado: manter o fluxo atual (redirecionar para pagamento PIX)
+- Atualizar a mensagem de status para verificados: "Publique sem taxa de publicacao"
 
-### 4. Atualizar `src/components/profile/ProfileHeader.tsx`
-- Adicionar botao "Obter Verificado" para usuarios nao verificados
-- Ao lado do nome, exibir o badge se verificado ou o botao de compra se nao
-
-### 5. Adicionar rota em `src/routes/index.tsx`
-- Nova rota protegida: `/verificado-pagamento` -> `VerifiedPayment`
+### 4. Pagina `ProfileHeader.tsx` - Nenhuma alteracao necessaria
+- O botao "Obter Verificado" ja esta implementado
 
 ---
 
 ## Detalhes Tecnicos
 
-### Edge Function `create-verified-payment`
+### CreateSellItem.tsx - Fluxo condicional no onSubmit
+
 ```text
-- Autenticacao obrigatoria
-- Verifica se usuario ja e verificado -> retorna erro
-- Verifica se ja tem pagamento pendente para verificado -> retorna existente
-- Cria transacao MisticPay com valor R$ 9,90
-- Salva em sell_item_payments com sell_item_data: { type: "verified_badge" }
+onSubmit:
+  1. Upload das imagens (igual para todos)
+  2. Montar sellItemData (igual para todos)
+  3. SE profile.is_verified:
+     -> Inserir diretamente em sell_items (usando supabase client)
+     -> Toast de sucesso
+     -> Navegar para /sell-items
+  4. SE NAO verificado:
+     -> Navegar para /sell-item-payment (fluxo atual)
 ```
 
-### Webhook (trecho novo no misticpay-webhook)
-```text
-- Se paymentType === "verified_badge":
-  - UPDATE profiles SET is_verified = true WHERE id = payment.user_id
-  - Criar notificacao: "Seu perfil foi verificado!"
-```
+### Mensagens na UI do CreateSellItem
 
-### Pagina VerifiedPayment
-```text
-- Mesmo padrao visual do SellItemPayment
-- Mostra beneficios do verificado (selo no perfil, destaque, nao pode mudar nome)
-- QR Code PIX + copia-e-cola
-- Auto-check a cada 10s
-- Redireciona para /profile apos confirmacao
-```
+Para verificados com imagens suficientes:
+- "Voce e verificado! Publique sem taxa de publicacao."
 
-### Botao no ProfileHeader
-```text
-- Se !isVerified: mostrar botao com icone de selo + "Obter Verificado"
-- Ao clicar: navigate('/verificado-pagamento')
-- Estilo: badge dourado/primario, discreto mas visivel
-```
-
----
-
-## Prioridades
-
-1. Criar edge function `create-verified-payment`
-2. Atualizar webhook para tratar `verified_badge`
-3. Criar pagina `VerifiedPayment.tsx`
-4. Adicionar rota
-5. Adicionar botao no `ProfileHeader`
-
+Para nao verificados:
+- Manter mensagem atual sobre taxa
