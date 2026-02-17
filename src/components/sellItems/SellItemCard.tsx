@@ -350,7 +350,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         <div className="p-4">
           <div className="flex justify-between items-start mb-2">
             <h3 className="text-lg font-semibold">{item.title}</h3>
-            <Badge className={`${itemTypeColors[item.item_type]} text-white`}>
+            <Badge className={`${itemTypeColors[item.item_type]} text-white whitespace-nowrap`}>
               {itemTypeLabels[item.item_type]}
             </Badge>
           </div>
