@@ -1,65 +1,63 @@
 
 
-# Campo de WhatsApp por Anuncio
+# Restringir Edicao de Anuncio - Apenas Preco e WhatsApp
 
-Permitir que o vendedor escolha o numero de WhatsApp para cada anuncio individualmente, em vez de usar apenas o do perfil.
+## Resumo
 
----
-
-## Como vai funcionar
-
-1. Na tela de criar anuncio, aparece um campo de WhatsApp pre-preenchido com o numero do perfil
-2. O vendedor pode alterar para outro numero se quiser
-3. Esse numero e salvo junto com o anuncio no banco de dados
-4. Quando alguem clica em "Chamar WhatsApp", usa o numero do anuncio (nao o do perfil)
+Simplificar a pagina de edicao de anuncios para que, apos a publicacao, o usuario so consiga alterar o **preco** e o **WhatsApp para contato**. Todos os outros campos (titulo, descricao, localizacao, tipo de anuncio, imagens) ficam bloqueados/somente leitura.
 
 ---
 
 ## Alteracoes
 
-### 1. Migracao de banco - Adicionar coluna `whatsapp` na tabela `sell_items`
-- Nova coluna `whatsapp TEXT` nullable na tabela `sell_items`
-- Armazena o numero de contato especifico daquele anuncio
+### Arquivo: `src/pages/EditSellItem.tsx`
 
-### 2. Formulario `src/pages/CreateSellItem.tsx`
-- Adicionar campo "WhatsApp para contato" no formulario (com mascara de telefone)
-- Pre-preencher com o WhatsApp do perfil do usuario
-- Incluir `whatsapp` no schema de validacao (usando o validador existente)
-- Salvar o campo ao criar o anuncio (tanto na insercao direta quanto no fluxo de pagamento)
+1. **Desabilitar campos que nao podem ser editados**:
+   - Tipo de anuncio (RadioGroup): desabilitado com `disabled`
+   - Titulo: campo com `disabled` e estilo visual de somente leitura
+   - Localizacao: campo com `disabled`
+   - Descricao: campo com `disabled`
+   - Imagens: remover os botoes de adicionar/remover imagens, mostrar apenas as imagens existentes sem interacao
 
-### 3. Pagina de edicao `src/pages/EditSellItem.tsx`
-- Adicionar o mesmo campo de WhatsApp para que o vendedor possa alterar depois
+2. **Manter editaveis apenas**:
+   - Campo de Preco (R$) - continua funcionando normalmente
+   - Campo de WhatsApp para contato - continua funcionando normalmente
 
-### 4. Card `src/components/sellItems/SellItemCard.tsx`
-- Usar `item.whatsapp` diretamente em vez de buscar do perfil
-- Fallback: se `item.whatsapp` estiver vazio, usar o `seller_whatsapp` do perfil (compatibilidade com anuncios antigos)
+3. **Simplificar o `onSubmit`**:
+   - Enviar apenas `price` e `whatsapp` no update, sem tocar nos outros campos
+   - Remover logica de upload de novas imagens e remocao de imagens existentes
 
-### 5. Hook `src/hooks/useSellItems.tsx`
-- Incluir o campo `whatsapp` no processamento dos itens
+4. **Adicionar aviso visual**:
+   - Um texto informativo no topo do formulario: "Apenas o preco e o WhatsApp podem ser alterados apos a publicacao."
 
-### 6. Hook `src/hooks/useSellItemsInfiniteScroll.tsx`
-- Garantir que o campo `whatsapp` seja carregado junto com os itens
-
-### 7. Tipo `src/types/sellItem.ts`
-- Adicionar `whatsapp: string | null` na interface
+5. **Simplificar o schema de validacao**:
+   - Criar um schema reduzido apenas para preco e whatsapp, ja que os outros campos nao serao enviados
 
 ---
 
 ## Detalhes Tecnicos
 
-### Migracao SQL
+### Schema simplificado
+
 ```text
-ALTER TABLE sell_items ADD COLUMN whatsapp TEXT;
+editSchema = {
+  price: number (opcional, obrigatorio se tipo != donate),
+  whatsapp: phoneSchema
+}
 ```
 
-### Campo no formulario
-- Usa o `formatPhoneNumber` e `phoneSchema` ja existentes em `src/utils/phoneValidator.ts`
-- Pre-preenchido com `profile.whatsapp`
-- Label: "WhatsApp para contato"
+### onSubmit simplificado
 
-### SellItemCard - Prioridade do WhatsApp
 ```text
-1. item.whatsapp (numero especifico do anuncio)
-2. seller_whatsapp do perfil (fallback para anuncios antigos)
+onSubmit:
+  1. Montar updatedData com apenas { price, whatsapp }
+  2. Chamar updateItem(id, updatedData)
+  3. Navegar para /sell-items
 ```
+
+### Campos desabilitados - estilo visual
+
+- Adicionar `disabled` nos inputs
+- Aplicar classe `opacity-60` nos campos bloqueados para deixar claro que nao sao editaveis
+- Imagens exibidas sem botao de remover e sem area de upload
 
