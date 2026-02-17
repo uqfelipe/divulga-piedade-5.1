@@ -1,0 +1,1 @@
+ALTER TABLE sell_items ADD COLUMN whatsapp TEXT;

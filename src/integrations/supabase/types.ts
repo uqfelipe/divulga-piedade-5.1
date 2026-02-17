@@ -977,6 +977,7 @@ export type Database = {
           title: string
           updated_at: string | null
           user_id: string | null
+          whatsapp: string | null
         }
         Insert: {
           category?: string | null
@@ -995,6 +996,7 @@ export type Database = {
           title: string
           updated_at?: string | null
           user_id?: string | null
+          whatsapp?: string | null
         }
         Update: {
           category?: string | null
@@ -1013,6 +1015,7 @@ export type Database = {
           title?: string
           updated_at?: string | null
           user_id?: string | null
+          whatsapp?: string | null
         }
         Relationships: []
       }

@@ -22,6 +22,7 @@ import { uploadSellItemImages } from '@/utils/sellItemImageUpload';
 import { useSellItems } from '@/hooks/useSellItems';
 import { parseCurrency } from '@/utils/priceFormatter';
 import { logger } from '@/utils/logger';
+import { formatPhoneNumber, phoneSchema } from '@/utils/phoneValidator';
 import { 
   RadioGroup, 
   RadioGroupItem 
@@ -51,6 +52,7 @@ const formSchema = z.object({
   description: z.string().min(20, "Descrição deve ter no mínimo 20 caracteres"),
   price: z.coerce.number().min(0, "Preço deve ser maior que 0").optional(),
   location: z.string().min(3, "Localização é obrigatória"),
+  whatsapp: phoneSchema,
   itemType: z.enum(["sell", "trade", "donate"], {
     required_error: "Selecione o tipo de anúncio",
   }),
@@ -87,6 +89,7 @@ const CreateSellItem: React.FC = () => {
       description: "",
       price: undefined,
       location: displayProfile.neighborhood || "",
+      whatsapp: "",
       itemType: "sell",
     },
   });
@@ -115,6 +118,12 @@ const CreateSellItem: React.FC = () => {
         return;
       }
       
+      // Pre-fill whatsapp field with profile whatsapp
+      const currentWhatsapp = form.getValues('whatsapp');
+      if (!currentWhatsapp && profile.whatsapp) {
+        form.setValue('whatsapp', formatPhoneNumber(profile.whatsapp));
+      }
+      
       // Verificar outros campos obrigatórios
       const requiredFields = [
         profile.name,
@@ -126,7 +135,7 @@ const CreateSellItem: React.FC = () => {
       setIsProfileComplete(!requiredFields.some(field => !field));
       
     }
-  }, [profile, user, navigate]);
+  }, [profile, user, navigate, form]);
   
   // Handle image selection
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -223,6 +232,7 @@ const CreateSellItem: React.FC = () => {
         item_type: data.itemType,
         seller_name: sellerName,
         seller_avatar: sellerAvatar,
+        whatsapp: data.whatsapp?.replace(/\D/g, '') || null,
       };
 
       // Verificar se o usuário é verificado - publicação direta sem taxa
@@ -238,6 +248,7 @@ const CreateSellItem: React.FC = () => {
             item_type: sellItemData.item_type,
             seller_name: sellItemData.seller_name,
             seller_avatar: sellItemData.seller_avatar,
+            whatsapp: sellItemData.whatsapp,
             user_id: user!.id,
             seller_id: user!.id,
             is_active: true,
@@ -398,6 +409,29 @@ const CreateSellItem: React.FC = () => {
                         <FormControl>
                           <Input {...field} placeholder="Bairro, cidade" />
                         </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  {/* WhatsApp field */}
+                  <FormField
+                    control={form.control}
+                    name="whatsapp"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>WhatsApp para contato</FormLabel>
+                        <FormControl>
+                          <Input 
+                            {...field}
+                            placeholder="(XX) XXXXX-XXXX"
+                            onChange={(e) => {
+                              const formatted = formatPhoneNumber(e.target.value);
+                              field.onChange(formatted);
+                            }}
+                          />
+                        </FormControl>
+                        <p className="text-xs text-muted-foreground">Número que os interessados usarão para entrar em contato</p>
                         <FormMessage />
                       </FormItem>
                     )}

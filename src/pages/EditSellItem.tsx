@@ -19,6 +19,7 @@ import { useSellItems } from '@/hooks/useSellItems';
 import { supabase } from '@/integrations/supabase/client';
 import { parseCurrency } from '@/utils/priceFormatter';
 import { logger } from '@/utils/logger';
+import { formatPhoneNumber, phoneSchema } from '@/utils/phoneValidator';
 import { 
   RadioGroup, 
   RadioGroupItem 
@@ -41,6 +42,7 @@ const formSchema = z.object({
   description: z.string().min(20, "Descrição deve ter no mínimo 20 caracteres"),
   price: z.coerce.number().min(0, "Preço deve ser maior que 0").optional(),
   location: z.string().min(3, "Localização é obrigatória"),
+  whatsapp: phoneSchema,
   itemType: z.enum(["sell", "trade", "donate"], {
     required_error: "Selecione o tipo de anúncio",
   }),
@@ -77,6 +79,7 @@ const EditSellItem: React.FC = () => {
       description: "",
       price: undefined,
       location: "",
+      whatsapp: "",
       itemType: "sell",
     },
   });
@@ -120,6 +123,7 @@ const EditSellItem: React.FC = () => {
         form.setValue('price', data.price || 0);
         form.setValue('location', data.location || '');
         form.setValue('itemType', data.item_type as "sell" | "trade" | "donate" || 'sell');
+        form.setValue('whatsapp', data.whatsapp ? formatPhoneNumber(data.whatsapp) : '');
         
         if (data.price && data.price > 0) {
           setDisplayPrice(data.price.toString());
@@ -226,6 +230,7 @@ const EditSellItem: React.FC = () => {
         images: finalImageUrls,
         location: data.location,
         item_type: data.itemType,
+        whatsapp: data.whatsapp?.replace(/\D/g, '') || null,
       };
       
       const success = await updateItem(id!, updatedData);
@@ -386,6 +391,29 @@ const EditSellItem: React.FC = () => {
                             className="min-h-[100px]" 
                           />
                         </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  {/* WhatsApp field */}
+                  <FormField
+                    control={form.control}
+                    name="whatsapp"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>WhatsApp para contato</FormLabel>
+                        <FormControl>
+                          <Input 
+                            {...field}
+                            placeholder="(XX) XXXXX-XXXX"
+                            onChange={(e) => {
+                              const formatted = formatPhoneNumber(e.target.value);
+                              field.onChange(formatted);
+                            }}
+                          />
+                        </FormControl>
+                        <p className="text-xs text-muted-foreground">Número que os interessados usarão para entrar em contato</p>
                         <FormMessage />
                       </FormItem>
                     )}

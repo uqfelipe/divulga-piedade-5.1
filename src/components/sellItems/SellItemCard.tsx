@@ -80,8 +80,8 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
   const canEdit = isOwner || isAdminOrMod;
   const canHide = isAdminOrMod && onHideItem;
   
-  // Use WhatsApp from props (pre-fetched) instead of fetching individually
-  const sellerWhatsapp = (item as any).seller_whatsapp || null;
+  // Priority: item.whatsapp (per-listing) > seller_whatsapp (from profile)
+  const sellerWhatsapp = item.whatsapp || (item as any).seller_whatsapp || null;
   
   const formatPrice = useCallback((price: number) => {
     return price.toLocaleString('pt-BR', {

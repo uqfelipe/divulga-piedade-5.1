@@ -23,6 +23,7 @@ export interface SellItem {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  whatsapp?: string | null;
   seller?: string; // Para compatibilidade com componentes existentes
 }
 
