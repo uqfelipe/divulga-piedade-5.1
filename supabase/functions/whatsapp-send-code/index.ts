@@ -20,10 +20,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Limpar número - manter apenas dígitos
     const cleanPhone = phone.replace(/\D/g, '');
 
-    // Validar formato brasileiro (55 + DDD + número)
     if (cleanPhone.length < 12 || cleanPhone.length > 13) {
       return new Response(JSON.stringify({ error: 'Número inválido. Use o formato: 55 + DDD + número' }), {
         status: 400,
@@ -46,7 +44,7 @@ Deno.serve(async (req) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Rate limit: máximo 3 códigos por número em 15 minutos
+    // Rate limit: máximo 10 códigos por número em 15 minutos
     const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
     const { data: recentCodes, error: countError } = await supabase
       .from('whatsapp_verification_codes')
@@ -75,10 +73,7 @@ Deno.serve(async (req) => {
     // Salvar na tabela
     const { error: insertError } = await supabase
       .from('whatsapp_verification_codes')
-      .insert({
-        phone: cleanPhone,
-        code,
-      });
+      .insert({ phone: cleanPhone, code });
 
     if (insertError) {
       console.error('Erro ao salvar código:', insertError);
@@ -88,30 +83,57 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Enviar via WhatsApp API
-    const whatsResponse = await fetch(`${whatsapiUrl}/send/text`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'token': whatsapiToken,
-      },
-      body: JSON.stringify({
-        number: cleanPhone,
-        text: `🔐 *Divulga Piedade*\n\nSeu código de verificação: *${code}*\n\nEste código expira em 5 minutos.\nNão compartilhe este código com ninguém.`,
-      }),
-    });
+    // Enviar via WhatsApp API com retry automático
+    const maxRetries = 3;
+    let lastError = '';
 
-    if (!whatsResponse.ok) {
-      const errorText = await whatsResponse.text();
-      console.error('Erro ao enviar WhatsApp:', whatsResponse.status, errorText);
-      return new Response(JSON.stringify({ error: 'Erro ao enviar mensagem. Tente novamente.' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        const whatsResponse = await fetch(`${whatsapiUrl}/send/text`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'token': whatsapiToken,
+          },
+          body: JSON.stringify({
+            number: cleanPhone,
+            text: `🔐 *Divulga Piedade*\n\nSeu código de verificação: *${code}*\n\nEste código expira em 5 minutos.\nNão compartilhe este código com ninguém.`,
+          }),
+        });
+
+        if (whatsResponse.ok) {
+          return new Response(JSON.stringify({ success: true, message: 'Código enviado com sucesso' }), {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+
+        const errorText = await whatsResponse.text();
+        lastError = errorText;
+        console.error(`Tentativa ${attempt}/${maxRetries} falhou:`, whatsResponse.status, errorText);
+
+        if (attempt < maxRetries) {
+          await new Promise(resolve => setTimeout(resolve, 2000 * attempt));
+        }
+      } catch (fetchErr) {
+        lastError = String(fetchErr);
+        console.error(`Tentativa ${attempt}/${maxRetries} erro de conexão:`, fetchErr);
+        if (attempt < maxRetries) {
+          await new Promise(resolve => setTimeout(resolve, 2000 * attempt));
+        }
+      }
     }
 
-    return new Response(JSON.stringify({ success: true, message: 'Código enviado com sucesso' }), {
-      status: 200,
+    // Todas as tentativas falharam
+    console.error('Todas as tentativas falharam. Último erro:', lastError);
+
+    const isDisconnected = lastError.includes('disconnected');
+    return new Response(JSON.stringify({
+      error: isDisconnected
+        ? 'WhatsApp desconectado. Tente novamente em alguns minutos.'
+        : 'Erro ao enviar mensagem. Tente novamente.',
+    }), {
+      status: 503,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
