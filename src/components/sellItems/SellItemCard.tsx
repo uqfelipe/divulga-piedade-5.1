@@ -301,18 +301,6 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
                 >
                   <Edit className="h-4 w-4 text-blue-500" />
                 </Button>
-                {canHide && (
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="h-8 w-8"
-                    disabled={isHiding}
-                    title="Ocultar anúncio"
-                    onClick={() => setShowHideAlert(true)}
-                  >
-                    <EyeOff className="h-4 w-4 text-yellow-500" />
-                  </Button>
-                )}
                 {isAdminOrMod && (
                   <Button 
                     variant="ghost" 
