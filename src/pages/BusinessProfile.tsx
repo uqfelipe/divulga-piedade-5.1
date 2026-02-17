@@ -1,7 +1,8 @@
 
 import React from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { AlertTriangle, Store, ArrowLeft } from 'lucide-react';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import LoadingScreen from '@/components/common/LoadingScreen';
@@ -18,6 +19,7 @@ import FloatingCartButton from '@/components/businesses/FloatingCartButton';
 
 const BusinessProfile = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const {
     business,
     loading,
@@ -39,13 +41,37 @@ const BusinessProfile = () => {
   }
   
   if (error) {
+    const isExpired = error.includes('assinatura expirada');
+    const isHidden = error.includes('temporariamente oculto');
+    
     return (
       <div className="min-h-screen bg-background">
         <Header title="Perfil do Comércio" showBackButton />
-        <div className="p-4 flex flex-col items-center justify-center h-[70vh]">
-          <h2 className="text-lg font-medium text-red-500">Erro</h2>
-          <p className="text-muted-foreground">{error}</p>
-          <Button variant="outline" className="mt-4" onClick={() => window.history.back()}>
+        <div className="p-6 flex flex-col items-center justify-center h-[70vh] text-center">
+          <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-5">
+            {isExpired ? (
+              <AlertTriangle className="w-10 h-10 text-amber-500" />
+            ) : isHidden ? (
+              <Store className="w-10 h-10 text-muted-foreground" />
+            ) : (
+              <Store className="w-10 h-10 text-muted-foreground" />
+            )}
+          </div>
+          
+          <h2 className="text-xl font-semibold text-foreground mb-2">
+            {isExpired ? 'Comércio Indisponível' : isHidden ? 'Comércio Oculto' : 'Não Encontrado'}
+          </h2>
+          
+          <p className="text-muted-foreground text-sm max-w-xs mb-6 leading-relaxed">
+            {error}
+          </p>
+          
+          <Button 
+            variant="outline" 
+            className="gap-2"
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeft className="w-4 h-4" />
             Voltar
           </Button>
         </div>
