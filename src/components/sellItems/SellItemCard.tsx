@@ -8,7 +8,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Trash2, MessageCircle, Flag, Edit, ShieldAlert, EyeOff } from 'lucide-react';
+import { Heart, Trash2, MessageCircle, Flag, Edit, ShieldAlert, EyeOff, CheckCircle } from 'lucide-react';
 import { SellItem } from '@/hooks/useSellItems';
 import { 
   Carousel,
@@ -57,9 +57,11 @@ interface SellItemCardProps {
   item: SellItem & { seller_whatsapp?: string | null };
   onDeleteItem?: (itemId: string) => Promise<boolean>;
   onHideItem?: (itemId: string, hide: boolean) => Promise<boolean>;
+  onMarkAsSold?: (itemId: string) => Promise<boolean>;
+  isSoldView?: boolean;
 }
 
-const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, onHideItem }) => {
+const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, onHideItem, onMarkAsSold, isSoldView }) => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
@@ -70,11 +72,13 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
   const navigate = useNavigate();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isHiding, setIsHiding] = useState(false);
+  const [isMarkingSold, setIsMarkingSold] = useState(false);
   const [isFavorited, setIsFavorited] = useState(() => isFavorite(item.id));
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [showWhatsAppWarning, setShowWhatsAppWarning] = useState(false);
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
   const [showHideAlert, setShowHideAlert] = useState(false);
+  const [showSoldAlert, setShowSoldAlert] = useState(false);
   
   const isOwner = user && user.id === item.seller_id;
   const canEdit = isOwner || isAdminOrMod;
@@ -119,6 +123,16 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
       setIsHiding(false);
     }
   }, [onHideItem, item.id]);
+
+  const handleMarkAsSold = useCallback(async () => {
+    if (!onMarkAsSold) return;
+    setIsMarkingSold(true);
+    try {
+      await onMarkAsSold(item.id);
+    } finally {
+      setIsMarkingSold(false);
+    }
+  }, [onMarkAsSold, item.id]);
   
   const handleToggleFavorite = useCallback(() => {
     if (isFavorited) {
@@ -225,8 +239,10 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
     donate: "bg-divulga-cyan"
   };
   
+  const isSold = item.is_sold || isSoldView;
+  
   return (
-    <Card className="overflow-hidden border border-border">
+    <Card className={`overflow-hidden border border-border ${isSold ? 'opacity-70' : ''}`}>
       <CardContent className="p-0">
         <div className="p-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -274,7 +290,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
               </DropdownMenu>
             )}
             
-            {canEdit && (
+            {canEdit && !isSold && (
               <div className="flex gap-1">
                 <Button 
                   variant="ghost" 
@@ -297,16 +313,34 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
                     <EyeOff className="h-4 w-4 text-yellow-500" />
                   </Button>
                 )}
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-8 w-8" 
-                  title="Excluir"
-                  onClick={() => setShowDeleteAlert(true)}
-                >
-                  <Trash2 className="h-4 w-4 text-red-500" />
-                </Button>
+                {isOwner && onMarkAsSold && (
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8"
+                    title="Marcar como vendido"
+                    onClick={() => setShowSoldAlert(true)}
+                  >
+                    <CheckCircle className="h-4 w-4 text-green-500" />
+                  </Button>
+                )}
+                {isAdminOrMod && (
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-8 w-8" 
+                    title="Excluir"
+                    onClick={() => setShowDeleteAlert(true)}
+                  >
+                    <Trash2 className="h-4 w-4 text-red-500" />
+                  </Button>
+                )}
               </div>
+            )}
+            {isSold && (
+              <Badge variant="secondary" className="bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400">
+                Vendido
+              </Badge>
             )}
           </div>
         </div>
@@ -365,29 +399,31 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         </div>
       </CardContent>
       
-      <CardFooter className="px-4 py-3 flex justify-between border-t border-border">
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          className="text-muted-foreground hover:text-red-500 active:scale-95 transition-all"
-          onClick={handleToggleFavorite}
-        >
-          <Heart className={`h-4 w-4 mr-1 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
-          {isFavorited ? 'Favoritado' : 'Favoritar'}
-        </Button>
-        
-        {!isOwner && (
+      {!isSold && (
+        <CardFooter className="px-4 py-3 flex justify-between border-t border-border">
           <Button 
-            variant="default" 
-            size="sm"
-            onClick={handleContactWhatsapp}
-            className="active:scale-95 transition-transform"
+            variant="ghost" 
+            size="sm" 
+            className="text-muted-foreground hover:text-red-500 active:scale-95 transition-all"
+            onClick={handleToggleFavorite}
           >
-            <MessageCircle className="h-4 w-4 mr-1" />
-            Chamar WhatsApp
+            <Heart className={`h-4 w-4 mr-1 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
+            {isFavorited ? 'Favoritado' : 'Favoritar'}
           </Button>
-        )}
-      </CardFooter>
+          
+          {!isOwner && (
+            <Button 
+              variant="default" 
+              size="sm"
+              onClick={handleContactWhatsapp}
+              className="active:scale-95 transition-transform"
+            >
+              <MessageCircle className="h-4 w-4 mr-1" />
+              Chamar WhatsApp
+            </Button>
+          )}
+        </CardFooter>
+      )}
 
       {selectedImage && (
         <ImageLightbox
@@ -422,6 +458,18 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         confirmText="Ocultar"
         cancelText="Cancelar"
         isLoading={isHiding}
+      />
+
+      <ElegantAlert
+        isOpen={showSoldAlert}
+        onClose={() => setShowSoldAlert(false)}
+        onConfirm={handleMarkAsSold}
+        type="warning"
+        title="Marcar como vendido"
+        message="Tem certeza que deseja marcar este anúncio como vendido? Ele não aparecerá mais no feed público."
+        confirmText="Marcar como Vendido"
+        cancelText="Cancelar"
+        isLoading={isMarkingSold}
       />
 
       <Dialog open={showWhatsAppWarning} onOpenChange={setShowWhatsAppWarning}>

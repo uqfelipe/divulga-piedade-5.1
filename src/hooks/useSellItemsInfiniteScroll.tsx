@@ -12,6 +12,7 @@ const fetchSellItemsPage = async ({ pageParam = 0 }): Promise<{ items: SellItem[
     .from('sell_items')
     .select('*')
     .eq('is_active', true)
+    .eq('is_sold', false)
     .order('created_at', { ascending: false })
     .range(from, to);
 

@@ -968,6 +968,7 @@ export type Database = {
           id: string
           images: string[] | null
           is_active: boolean | null
+          is_sold: boolean | null
           item_type: string | null
           location: string | null
           price: number | null
@@ -987,6 +988,7 @@ export type Database = {
           id?: string
           images?: string[] | null
           is_active?: boolean | null
+          is_sold?: boolean | null
           item_type?: string | null
           location?: string | null
           price?: number | null
@@ -1006,6 +1008,7 @@ export type Database = {
           id?: string
           images?: string[] | null
           is_active?: boolean | null
+          is_sold?: boolean | null
           item_type?: string | null
           location?: string | null
           price?: number | null

@@ -25,6 +25,7 @@ export interface SellItem {
   updated_at: string;
   whatsapp?: string | null;
   seller?: string; // Para compatibilidade com componentes existentes
+  is_sold?: boolean;
 }
 
 export const useSellItems = () => {
@@ -43,6 +44,7 @@ export const useSellItems = () => {
           .from('sell_items')
           .select('*')
           .eq('is_active', true)
+          .eq('is_sold', false)
           .order('created_at', { ascending: false });
         
         if (fetchError) {
@@ -346,6 +348,32 @@ export const useSellItems = () => {
     }
   };
 
+  // Função para marcar como vendido
+  const markAsSold = async (itemId: string) => {
+    try {
+      if (!user) {
+        toast({ title: 'Erro', description: 'Você precisa estar logado', variant: 'destructive' });
+        return false;
+      }
+
+      const { error } = await supabase
+        .from('sell_items')
+        .update({ is_sold: true })
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      setItems(prev => prev.filter(item => item.id !== itemId));
+
+      toast({ title: 'Sucesso', description: 'Anúncio marcado como vendido!' });
+      return true;
+    } catch (err) {
+      logger.error('Error marking as sold:', err);
+      toast({ title: 'Erro', description: 'Não foi possível marcar como vendido', variant: 'destructive' });
+      return false;
+    }
+  };
+
   // Function to hide/show a sell item (admin only)
   const hideItem = async (itemId: string, hide: boolean) => {
     try {
@@ -428,6 +456,7 @@ export const useSellItems = () => {
     deleteItem,
     updateItem,
     hideItem,
+    markAsSold,
   };
 };
 
