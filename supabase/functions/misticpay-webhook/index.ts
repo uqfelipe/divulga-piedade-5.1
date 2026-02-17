@@ -88,7 +88,33 @@ Deno.serve(async (req) => {
     const sellItemData = payment.sell_item_data as Record<string, unknown>;
     const paymentType = sellItemData.type as string | undefined;
 
-    if (paymentType === "business_renewal") {
+    if (paymentType === "verified_badge") {
+      // Handle verified badge purchase
+      console.log("[WEBHOOK:VERIFIED_BADGE]", { user_id: payment.user_id });
+
+      const { error: verifyError } = await serviceClient
+        .from("profiles")
+        .update({ is_verified: true })
+        .eq("id", payment.user_id);
+
+      if (verifyError) {
+        console.error("[WEBHOOK:VERIFIED_ERROR]", { user_id: payment.user_id, error: verifyError.message });
+        await serviceClient
+          .from("sell_item_payments")
+          .update({ status: "completed_error" })
+          .eq("id", payment.id);
+      } else {
+        console.log("[WEBHOOK:VERIFIED_OK]", { user_id: payment.user_id });
+
+        await serviceClient.rpc("create_notification", {
+          p_user_id: payment.user_id,
+          p_title: "Perfil verificado! ✅",
+          p_message: "Parabéns! Seu perfil agora possui o selo de verificado.",
+          p_type: "success",
+          p_action_url: "/profile",
+        });
+      }
+    } else if (paymentType === "business_renewal") {
       // Handle business renewal
       const businessId = sellItemData.business_id as number;
       const businessName = sellItemData.business_name as string;
