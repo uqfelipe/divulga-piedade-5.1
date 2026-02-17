@@ -131,7 +131,10 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
     if (!onMarkAsSold) return;
     setIsMarkingSold(true);
     try {
-      await onMarkAsSold(item.id);
+      const success = await onMarkAsSold(item.id);
+      if (success) {
+        setShowSoldAlert(false);
+      }
     } finally {
       setIsMarkingSold(false);
     }
@@ -141,7 +144,10 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
     if (!onMarkAsAvailable) return;
     setIsMarkingAvailable(true);
     try {
-      await onMarkAsAvailable(item.id);
+      const success = await onMarkAsAvailable(item.id);
+      if (success) {
+        setShowAvailableAlert(false);
+      }
     } finally {
       setIsMarkingAvailable(false);
     }
