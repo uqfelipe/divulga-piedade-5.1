@@ -8,7 +8,7 @@
   <!-- Homepage -->
   <url>
     <loc>https://divulgapiedade.com/</loc>
-    <lastmod>2025-12-10</lastmod>
+    <lastmod>2026-02-17</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -16,7 +16,7 @@
   <!-- Businesses -->
   <url>
     <loc>https://divulgapiedade.com/all-businesses</loc>
-    <lastmod>2025-12-10</lastmod>
+    <lastmod>2026-02-17</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
@@ -24,7 +24,7 @@
   <!-- Services -->
   <url>
     <loc>https://divulgapiedade.com/all-services</loc>
-    <lastmod>2025-12-10</lastmod>
+    <lastmod>2026-02-17</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -32,7 +32,7 @@
   <!-- Drivers -->
   <url>
     <loc>https://divulgapiedade.com/all-drivers</loc>
-    <lastmod>2025-12-10</lastmod>
+    <lastmod>2026-02-17</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -40,15 +40,7 @@
   <!-- News -->
   <url>
     <loc>https://divulgapiedade.com/news</loc>
-    <lastmod>2025-12-10</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-
-  <!-- Posts -->
-  <url>
-    <loc>https://divulgapiedade.com/posts</loc>
-    <lastmod>2025-12-10</lastmod>
+    <lastmod>2026-02-17</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
@@ -56,46 +48,38 @@
   <!-- Sell Items -->
   <url>
     <loc>https://divulgapiedade.com/sell-items</loc>
-    <lastmod>2025-12-10</lastmod>
+    <lastmod>2026-02-17</lastmod>
     <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Essencial -->
+  <url>
+    <loc>https://divulgapiedade.com/essencial</loc>
+    <lastmod>2026-02-17</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
   <!-- Users -->
   <url>
     <loc>https://divulgapiedade.com/all-users</loc>
-    <lastmod>2025-12-10</lastmod>
+    <lastmod>2026-02-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
-  </url>
-
-  <!-- Essencial -->
-  <url>
-    <loc>https://divulgapiedade.com/essencial</loc>
-    <lastmod>2025-12-10</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-
-  <!-- Contacts -->
-  <url>
-    <loc>https://divulgapiedade.com/contatos</loc>
-    <lastmod>2025-12-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
   </url>
 
   <!-- Game -->
   <url>
     <loc>https://divulgapiedade.com/game/stick-hero</loc>
-    <lastmod>2025-12-10</lastmod>
+    <lastmod>2026-02-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
 
   <url>
     <loc>https://divulgapiedade.com/game/ranking</loc>
-    <lastmod>2025-12-10</lastmod>
+    <lastmod>2026-02-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -103,7 +87,7 @@
   <!-- Install -->
   <url>
     <loc>https://divulgapiedade.com/instalar</loc>
-    <lastmod>2025-12-10</lastmod>
+    <lastmod>2026-02-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
@@ -111,7 +95,7 @@
   <!-- Login -->
   <url>
     <loc>https://divulgapiedade.com/login</loc>
-    <lastmod>2025-12-10</lastmod>
+    <lastmod>2026-02-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
   </url>
