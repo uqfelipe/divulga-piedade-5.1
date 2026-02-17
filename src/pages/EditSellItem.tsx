@@ -4,7 +4,7 @@ import Header from '../components/Header';
 import ScrollToTop from '../components/ScrollToTop';
 import BottomNavigation from '../components/BottomNavigation';
 import { Toaster } from "@/components/ui/toaster";
-import { DollarSign, Gift, RefreshCw, Info } from 'lucide-react';
+import { DollarSign, Gift, RefreshCw, Info, Shield } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -38,6 +38,9 @@ import * as z from "zod";
 import LoadingScreen from '@/components/common/LoadingScreen';
 
 const editSchema = z.object({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  location: z.string().optional(),
   price: z.coerce.number().min(0, "Preço deve ser maior que 0").optional(),
   whatsapp: phoneSchemaRequired,
   itemType: z.enum(["sell", "trade", "donate"]).optional(),
@@ -66,24 +69,22 @@ const EditSellItem: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [displayPrice, setDisplayPrice] = useState<string>("");
-  
-  // Read-only display data
-  const [itemTitle, setItemTitle] = useState("");
-  const [itemDescription, setItemDescription] = useState("");
-  const [itemLocation, setItemLocation] = useState("");
-  const [itemType, setItemType] = useState<string>("sell");
   const [existingImages, setExistingImages] = useState<string[]>([]);
   
   const form = useForm<EditFormValues>({
     resolver: zodResolver(editSchema),
     defaultValues: {
+      title: "",
+      description: "",
+      location: "",
       price: undefined,
       whatsapp: "",
       itemType: "sell",
     },
   });
 
-  // Load item data
+  const watchedItemType = form.watch('itemType');
+
   useEffect(() => {
     const loadItem = async () => {
       if (!id || isRoleLoading) return;
@@ -107,17 +108,14 @@ const EditSellItem: React.FC = () => {
           return;
         }
         
-        // Read-only fields
-        setItemTitle(data.title || '');
-        setItemDescription(data.description || '');
-        setItemLocation(data.location || '');
-        setItemType(data.item_type || 'sell');
         if (data.images && data.images.length > 0) {
           setExistingImages(data.images);
         }
         
-        // Editable fields
         const type = (data.item_type as "sell" | "trade" | "donate") || 'sell';
+        form.setValue('title', data.title || '');
+        form.setValue('description', data.description || '');
+        form.setValue('location', data.location || '');
         form.setValue('itemType', type);
         form.setValue('price', data.price || 0);
         form.setValue('whatsapp', data.whatsapp ? formatPhoneNumber(data.whatsapp) : '');
@@ -145,9 +143,17 @@ const EditSellItem: React.FC = () => {
     try {
       setIsSubmitting(true);
       
-      const updatedData = {
-        price: itemType === 'donate' ? 0 : data.price || 0,
+      const currentType = data.itemType || watchedItemType;
+      
+      const updatedData: Record<string, any> = {
+        price: currentType === 'donate' ? 0 : data.price || 0,
         whatsapp: data.whatsapp?.replace(/\D/g, '') || null,
+        ...(isAdminOrMod && {
+          title: data.title,
+          description: data.description,
+          location: data.location,
+          item_type: data.itemType,
+        }),
       };
       
       const success = await updateItem(id!, updatedData);
@@ -171,8 +177,9 @@ const EditSellItem: React.FC = () => {
     return <LoadingScreen />;
   }
 
-  const typeLabel = itemType === 'sell' ? 'Vender' : itemType === 'trade' ? 'Trocar' : 'Doar';
-  const TypeIcon = itemType === 'sell' ? DollarSign : itemType === 'trade' ? RefreshCw : Gift;
+  const currentItemType = watchedItemType || 'sell';
+  const typeLabel = currentItemType === 'sell' ? 'Vender' : currentItemType === 'trade' ? 'Trocar' : 'Doar';
+  const TypeIcon = currentItemType === 'sell' ? DollarSign : currentItemType === 'trade' ? RefreshCw : Gift;
 
   return (
     <div className="min-h-screen pb-20">
@@ -180,9 +187,22 @@ const EditSellItem: React.FC = () => {
       
       <div className="max-w-lg mx-auto px-4 pt-4">
         {/* Info banner */}
-        <div className="flex items-center gap-2 p-3 mb-4 rounded-lg bg-muted text-muted-foreground text-sm">
-          <Info className="h-4 w-4 shrink-0" />
-          <span>Apenas o preço e o WhatsApp podem ser alterados após a publicação.</span>
+        <div className={`flex items-center gap-2 p-3 mb-4 rounded-lg text-sm ${
+          isAdminOrMod 
+            ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20' 
+            : 'bg-muted text-muted-foreground'
+        }`}>
+          {isAdminOrMod ? (
+            <>
+              <Shield className="h-4 w-4 shrink-0" />
+              <span>Como administrador, você pode alterar todas as informações do anúncio.</span>
+            </>
+          ) : (
+            <>
+              <Info className="h-4 w-4 shrink-0" />
+              <span>Apenas o preço e o WhatsApp podem ser alterados após a publicação.</span>
+            </>
+          )}
         </div>
 
         <Form {...form}>
@@ -200,23 +220,78 @@ const EditSellItem: React.FC = () => {
                 </div>
                 
                 <div className="space-y-4">
-                  {/* Tipo de anúncio - read only */}
-                  <div className="opacity-60">
-                    <Label>Tipo de anúncio</Label>
-                    <div className="flex items-center gap-1 mt-1 text-sm">
-                      <TypeIcon className="h-4 w-4" />
-                      <span>{typeLabel}</span>
+                  {/* Tipo de anúncio */}
+                  {isAdminOrMod ? (
+                    <FormField
+                      control={form.control}
+                      name="itemType"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Tipo de anúncio</FormLabel>
+                          <FormControl>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              className="flex gap-4"
+                            >
+                              <div className="flex items-center gap-1">
+                                <RadioGroupItem value="sell" id="sell" />
+                                <Label htmlFor="sell" className="flex items-center gap-1 cursor-pointer">
+                                  <DollarSign className="h-4 w-4" /> Vender
+                                </Label>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <RadioGroupItem value="trade" id="trade" />
+                                <Label htmlFor="trade" className="flex items-center gap-1 cursor-pointer">
+                                  <RefreshCw className="h-4 w-4" /> Trocar
+                                </Label>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <RadioGroupItem value="donate" id="donate" />
+                                <Label htmlFor="donate" className="flex items-center gap-1 cursor-pointer">
+                                  <Gift className="h-4 w-4" /> Doar
+                                </Label>
+                              </div>
+                            </RadioGroup>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ) : (
+                    <div className="opacity-60">
+                      <Label>Tipo de anúncio</Label>
+                      <div className="flex items-center gap-1 mt-1 text-sm">
+                        <TypeIcon className="h-4 w-4" />
+                        <span>{typeLabel}</span>
+                      </div>
                     </div>
-                  </div>
+                  )}
                   
-                  {/* Título - read only */}
-                  <div className="opacity-60">
-                    <Label>Título do anúncio</Label>
-                    <Input value={itemTitle} disabled className="mt-1" />
-                  </div>
+                  {/* Título */}
+                  {isAdminOrMod ? (
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Título do anúncio</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ) : (
+                    <div className="opacity-60">
+                      <Label>Título do anúncio</Label>
+                      <Input value={form.getValues('title')} disabled className="mt-1" />
+                    </div>
+                  )}
                   
                   {/* Preço - editável */}
-                  {itemType !== "donate" && (
+                  {currentItemType !== "donate" && (
                     <FormField
                       control={form.control}
                       name="price"
@@ -243,17 +318,49 @@ const EditSellItem: React.FC = () => {
                     />
                   )}
                   
-                  {/* Localização - read only */}
-                  <div className="opacity-60">
-                    <Label>Localização</Label>
-                    <Input value={itemLocation} disabled className="mt-1" />
-                  </div>
+                  {/* Localização */}
+                  {isAdminOrMod ? (
+                    <FormField
+                      control={form.control}
+                      name="location"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Localização</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ) : (
+                    <div className="opacity-60">
+                      <Label>Localização</Label>
+                      <Input value={form.getValues('location')} disabled className="mt-1" />
+                    </div>
+                  )}
                   
-                  {/* Descrição - read only */}
-                  <div className="opacity-60">
-                    <Label>Descrição completa</Label>
-                    <Textarea value={itemDescription} disabled className="min-h-[100px] mt-1" />
-                  </div>
+                  {/* Descrição */}
+                  {isAdminOrMod ? (
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Descrição completa</FormLabel>
+                          <FormControl>
+                            <Textarea {...field} className="min-h-[100px]" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ) : (
+                    <div className="opacity-60">
+                      <Label>Descrição completa</Label>
+                      <Textarea value={form.getValues('description')} disabled className="min-h-[100px] mt-1" />
+                    </div>
+                  )}
                   
                   {/* WhatsApp - editável */}
                   <FormField
