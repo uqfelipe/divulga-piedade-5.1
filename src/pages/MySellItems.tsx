@@ -5,29 +5,77 @@ import ScrollToTop from '../components/ScrollToTop';
 import BottomNavigation from '../components/BottomNavigation';
 import { Toaster } from "@/components/ui/toaster";
 import SellItemSearchBar from '../components/sellItems/SellItemSearchBar';
-import SellItemFeed from '../components/sellItems/SellItemFeed';
 import PendingPaymentCard from '../components/sellItems/PendingPaymentCard';
 import { Button } from "@/components/ui/button";
 import { Plus, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useSellItems, SellItem } from '@/hooks/useSellItems';
+import { SellItem } from '@/hooks/useSellItems';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import SellItemCard from '../components/sellItems/SellItemCard';
 
 const MySellItems: React.FC = () => {
   const [loaded, setLoaded] = useState(false);
+  const [myItems, setMyItems] = useState<SellItem[]>([]);
   const [filteredItems, setFilteredItems] = useState<SellItem[]>([]);
   const [pendingPayments, setPendingPayments] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const { user } = useAuth();
-  
-  const { 
-    items, 
-    loading, 
-    error,
-    filterItems,
-    deleteItem
-  } = useSellItems();
+  const { toast } = useToast();
+
+  // Fetch user's own items (including sold)
+  const fetchMyItems = async () => {
+    if (!user) return;
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('sell_items')
+        .select('*')
+        .or(`seller_id.eq.${user.id},user_id.eq.${user.id}`)
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      // Fetch profiles
+      const sellerIds = [...new Set((data || []).map(item => item.user_id).filter(Boolean))];
+      let profilesMap = new Map();
+      if (sellerIds.length > 0) {
+        const { data: profilesData } = await supabase
+          .from('profiles_public')
+          .select('id, username, name, avatar_url, is_verified')
+          .in('id', sellerIds);
+        if (profilesData) {
+          profilesData.forEach(profile => profilesMap.set(profile.id, profile));
+        }
+      }
+
+      const processedData = (data || []).map(item => {
+        const profile = item.user_id ? profilesMap.get(item.user_id) : null;
+        return {
+          ...item,
+          image: item.images && item.images.length > 0 ? item.images[0] : null,
+          seller: item.seller_name,
+          seller_avatar: profile?.avatar_url || item.seller_avatar,
+          seller_username: profile?.username || null,
+          seller_is_verified: profile?.is_verified || false,
+          whatsapp: item.whatsapp || null,
+          date: new Date(item.date).toLocaleDateString('pt-BR'),
+          item_type: (item.item_type as 'sell' | 'trade' | 'donate') || 'sell'
+        };
+      }) as SellItem[];
+
+      setMyItems(processedData);
+      setFilteredItems(processedData);
+    } catch (err) {
+      console.error('Error fetching my items:', err);
+    } finally {
+      setLoading(false);
+      setLoaded(true);
+    }
+  };
 
   // Fetch pending payments
   const fetchPendingPayments = async () => {
@@ -42,7 +90,6 @@ const MySellItems: React.FC = () => {
 
       if (error) throw error;
       
-      // Deduplicate by item title, keeping only the most recent
       const seen = new Map<string, any>();
       for (const p of (data || [])) {
         const itemTitle = (p.sell_item_data as any)?.title || p.id;
@@ -58,37 +105,46 @@ const MySellItems: React.FC = () => {
 
   useEffect(() => {
     if (user) {
+      fetchMyItems();
       fetchPendingPayments();
     }
   }, [user]);
-  
-  useEffect(() => {
-    if (!loading && user) {
-      const userItems = items.filter(item => item.seller_id === user.id);
-      setFilteredItems(userItems);
-      setLoaded(true);
-    }
-  }, [items, loading, user]);
 
   const handleSearch = (term: string) => {
-    if (!user) return;
-    
     if (!term.trim()) {
-      const userItems = items.filter(item => item.seller_id === user.id);
-      setFilteredItems(userItems);
+      setFilteredItems(myItems);
     } else {
-      const searchResults = filterItems(term).filter(item => item.seller_id === user.id);
-      setFilteredItems(searchResults);
+      const t = term.toLowerCase();
+      setFilteredItems(myItems.filter(item =>
+        item.title.toLowerCase().includes(t) ||
+        item.description?.toLowerCase().includes(t)
+      ));
     }
   };
 
-  const goToCreateSellItem = () => {
-    navigate('/create-sell-item');
+  const handleMarkAsSold = async (itemId: string) => {
+    try {
+      const { error } = await supabase
+        .from('sell_items')
+        .update({ is_sold: true })
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      setMyItems(prev => prev.map(item => item.id === itemId ? { ...item, is_sold: true } : item));
+      setFilteredItems(prev => prev.map(item => item.id === itemId ? { ...item, is_sold: true } : item));
+
+      toast({ title: 'Sucesso', description: 'Anúncio marcado como vendido!' });
+      return true;
+    } catch (err) {
+      console.error('Error marking as sold:', err);
+      toast({ title: 'Erro', description: 'Não foi possível marcar como vendido', variant: 'destructive' });
+      return false;
+    }
   };
 
-  const goBack = () => {
-    navigate('/sell-items');
-  };
+  const goToCreateSellItem = () => navigate('/create-sell-item');
+  const goBack = () => navigate('/sell-items');
 
   return (
     <div className={`min-h-screen pb-20 transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}>
@@ -96,12 +152,7 @@ const MySellItems: React.FC = () => {
       
       <div className="max-w-lg mx-auto px-4 pt-2">
         <div className="flex items-center mb-4">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={goBack} 
-            className="mr-2"
-          >
+          <Button variant="ghost" size="icon" onClick={goBack} className="mr-2">
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <h1 className="text-xl font-bold">Meus Anúncios</h1>
@@ -110,10 +161,7 @@ const MySellItems: React.FC = () => {
         <SellItemSearchBar onSearch={handleSearch} />
         
         <div className="mt-4 mb-6">
-          <Button 
-            className="w-full" 
-            onClick={goToCreateSellItem}
-          >
+          <Button className="w-full" onClick={goToCreateSellItem}>
             <Plus className="h-4 w-4 mr-2" />
             Criar Novo Anúncio
           </Button>
@@ -126,20 +174,33 @@ const MySellItems: React.FC = () => {
               Pagamentos Pendentes ({pendingPayments.length})
             </h2>
             {pendingPayments.map((payment) => (
-              <PendingPaymentCard
-                key={payment.id}
-                payment={payment}
-                onDeleted={fetchPendingPayments}
-              />
+              <PendingPaymentCard key={payment.id} payment={payment} onDeleted={fetchPendingPayments} />
             ))}
           </div>
         )}
 
-        <SellItemFeed 
-          items={filteredItems} 
-          loading={loading} 
-          onDeleteItem={deleteItem}
-        />
+        {/* Items list */}
+        {loading ? (
+          <div className="space-y-4">
+            {[1, 2].map(i => (
+              <div key={i} className="rounded-lg border p-4 animate-pulse">
+                <div className="h-4 bg-muted rounded w-3/4 mb-2" />
+                <div className="h-4 bg-muted rounded w-1/2" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredItems.map(item => (
+              <SellItemCard
+                key={item.id}
+                item={item}
+                onMarkAsSold={handleMarkAsSold}
+                isSoldView={item.is_sold}
+              />
+            ))}
+          </div>
+        )}
         
         {!loading && filteredItems.length === 0 && pendingPayments.length === 0 && (
           <div className="text-center py-12 px-4 bg-muted/50 rounded-lg border mt-6">

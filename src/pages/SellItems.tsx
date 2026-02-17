@@ -41,7 +41,8 @@ const SellItems: React.FC = () => {
     filterByPriceLow, 
     filterByPriceHigh,
     deleteItem,
-    hideItem
+    hideItem,
+    markAsSold
   } = useSellItems();
   
   // Set the items once they've loaded
@@ -120,6 +121,7 @@ const SellItems: React.FC = () => {
           loading={loading} 
           onDeleteItem={deleteItem}
           onHideItem={hideItem}
+          onMarkAsSold={markAsSold}
           highlightedItemId={new URLSearchParams(location.search).get('highlightItem')}
         />
       </div>

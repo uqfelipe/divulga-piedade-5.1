@@ -16,4 +16,5 @@ export interface SellItem {
   created_at: string;
   updated_at: string;
   whatsapp: string | null;
+  is_sold?: boolean;
 }

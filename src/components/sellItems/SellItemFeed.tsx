@@ -9,6 +9,7 @@ interface SellItemFeedProps {
   loading?: boolean;
   onDeleteItem?: (itemId: string) => Promise<boolean>;
   onHideItem?: (itemId: string, hide: boolean) => Promise<boolean>;
+  onMarkAsSold?: (itemId: string) => Promise<boolean>;
   highlightedItemId?: string | null;
 }
 
@@ -17,6 +18,7 @@ const SellItemFeed: React.FC<SellItemFeedProps> = ({
   loading = false, 
   onDeleteItem,
   onHideItem,
+  onMarkAsSold,
   highlightedItemId
 }) => {
   // Se estiver carregando, mostrar esqueletos
@@ -51,7 +53,7 @@ const SellItemFeed: React.FC<SellItemFeedProps> = ({
           id={`sell-item-${item.id}`}
           className={`transition-all duration-300 rounded-lg ${highlightedItemId === item.id ? 'ring-2 ring-primary ring-offset-2' : ''}`}
         >
-          <SellItemCard item={item} onDeleteItem={onDeleteItem} onHideItem={onHideItem} />
+          <SellItemCard item={item} onDeleteItem={onDeleteItem} onHideItem={onHideItem} onMarkAsSold={onMarkAsSold} />
         </div>
       ))}
       
