@@ -49,6 +49,7 @@ const fetchSellItemsPage = async ({ pageParam = 0 }): Promise<{ items: SellItem[
       seller_avatar: profile?.avatar_url || item.seller_avatar,
       seller_username: profile?.username || null,
       seller_is_verified: profile?.is_verified || false,
+      whatsapp: item.whatsapp || null,
       date: new Date(item.date).toLocaleDateString('pt-BR'),
       item_type: (item.item_type as 'sell' | 'trade' | 'donate') || 'sell'
     };
