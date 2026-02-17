@@ -273,7 +273,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
               onClick={handleNavigateToProfile}
             >
               <AvatarImage src={item.seller_avatar || undefined} alt={item.seller_name} />
-              <AvatarFallback>{item.seller_name.charAt(0)}</AvatarFallback>
+              <AvatarFallback>{item.seller_name?.charAt(0) || '?'}</AvatarFallback>
             </Avatar>
             <div>
               <div className="flex items-center gap-1 flex-wrap">
