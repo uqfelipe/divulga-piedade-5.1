@@ -1,5 +1,4 @@
 import { supabase } from '@/integrations/supabase/client';
-import { imageCache } from './indexedDBCache';
 import { logger } from './logger';
 
 interface LogoutOptions {
@@ -51,9 +50,7 @@ export async function cleanLogout(options: LogoutOptions = {}): Promise<void> {
       }
     });
     
-    // 5. Limpar IndexedDB
-    logger.info('[Logout] Clearing IndexedDB...');
-    await imageCache.clear();
+    // 5. IndexedDB - cache desabilitado, nada a limpar
     
     // 6. Limpar Cache Storage (Service Worker) - opcional
     if (clearAllCaches && 'caches' in window) {
@@ -94,13 +91,8 @@ export async function getStorageUsage(): Promise<{
   // SessionStorage
   usage.sessionStorage = JSON.stringify(sessionStorage).length;
   
-  // IndexedDB
-  try {
-    await imageCache.init();
-    usage.indexedDB = await imageCache.getTotalSize();
-  } catch (error) {
-    logger.error('Error measuring IndexedDB:', error);
-  }
+  // IndexedDB - cache desabilitado
+  usage.indexedDB = 0;
   
   // Cache Storage
   if ('caches' in window) {
@@ -135,8 +127,5 @@ export async function getStorageUsage(): Promise<{
 // Função de limpeza periódica (chamar em intervalos)
 export async function periodicCleanup(): Promise<void> {
   logger.info('[Cleanup] Running periodic cleanup...');
-  
-  // Limpar IndexedDB expirado
-  const deletedCount = await imageCache.cleanExpired();
-  logger.info(`[Cleanup] Deleted ${deletedCount} expired IndexedDB entries`);
+  // Nada a limpar - cache desabilitado
 }
