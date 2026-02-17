@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
 import { getOptimizedImageUrl } from '@/utils/imageOptimization';
+import { logger } from '@/utils/logger';
 
 interface FavoriteItem {
   id: string;
@@ -66,7 +67,7 @@ const FavoriteCard: React.FC<FavoriteCardProps> = ({ item, onRemove }) => {
         navigate(`/c/${item.id}`);
         break;
       default:
-        console.log('Unknown item type:', item.type);
+        logger.warn('Unknown item type:', item.type);
     }
   };
 
