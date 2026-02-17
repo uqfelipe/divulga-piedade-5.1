@@ -143,6 +143,27 @@ const MySellItems: React.FC = () => {
     }
   };
 
+  const handleMarkAsAvailable = async (itemId: string) => {
+    try {
+      const { error } = await supabase
+        .from('sell_items')
+        .update({ is_sold: false })
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      setMyItems(prev => prev.map(item => item.id === itemId ? { ...item, is_sold: false } : item));
+      setFilteredItems(prev => prev.map(item => item.id === itemId ? { ...item, is_sold: false } : item));
+
+      toast({ title: 'Sucesso', description: 'Anúncio disponível novamente!' });
+      return true;
+    } catch (err) {
+      console.error('Error marking as available:', err);
+      toast({ title: 'Erro', description: 'Não foi possível reativar o anúncio', variant: 'destructive' });
+      return false;
+    }
+  };
+
   const goToCreateSellItem = () => navigate('/create-sell-item');
   const goBack = () => navigate('/sell-items');
 
@@ -196,6 +217,7 @@ const MySellItems: React.FC = () => {
                 key={item.id}
                 item={item}
                 onMarkAsSold={handleMarkAsSold}
+                onMarkAsAvailable={handleMarkAsAvailable}
                 isSoldView={item.is_sold}
               />
             ))}

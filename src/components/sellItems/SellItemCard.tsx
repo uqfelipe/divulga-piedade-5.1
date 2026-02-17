@@ -8,7 +8,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Trash2, MessageCircle, Flag, Edit, ShieldAlert, EyeOff, CheckCircle } from 'lucide-react';
+import { Heart, Trash2, MessageCircle, Flag, Edit, ShieldAlert, EyeOff, CheckCircle, RotateCcw } from 'lucide-react';
 import { SellItem } from '@/hooks/useSellItems';
 import { 
   Carousel,
@@ -58,10 +58,11 @@ interface SellItemCardProps {
   onDeleteItem?: (itemId: string) => Promise<boolean>;
   onHideItem?: (itemId: string, hide: boolean) => Promise<boolean>;
   onMarkAsSold?: (itemId: string) => Promise<boolean>;
+  onMarkAsAvailable?: (itemId: string) => Promise<boolean>;
   isSoldView?: boolean;
 }
 
-const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, onHideItem, onMarkAsSold, isSoldView }) => {
+const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, onHideItem, onMarkAsSold, onMarkAsAvailable, isSoldView }) => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
@@ -73,12 +74,14 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
   const [isDeleting, setIsDeleting] = useState(false);
   const [isHiding, setIsHiding] = useState(false);
   const [isMarkingSold, setIsMarkingSold] = useState(false);
+  const [isMarkingAvailable, setIsMarkingAvailable] = useState(false);
   const [isFavorited, setIsFavorited] = useState(() => isFavorite(item.id));
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [showWhatsAppWarning, setShowWhatsAppWarning] = useState(false);
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
   const [showHideAlert, setShowHideAlert] = useState(false);
   const [showSoldAlert, setShowSoldAlert] = useState(false);
+  const [showAvailableAlert, setShowAvailableAlert] = useState(false);
   
   const isOwner = user && user.id === item.seller_id;
   const canEdit = isOwner || isAdminOrMod;
@@ -133,6 +136,16 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
       setIsMarkingSold(false);
     }
   }, [onMarkAsSold, item.id]);
+
+  const handleMarkAsAvailable = useCallback(async () => {
+    if (!onMarkAsAvailable) return;
+    setIsMarkingAvailable(true);
+    try {
+      await onMarkAsAvailable(item.id);
+    } finally {
+      setIsMarkingAvailable(false);
+    }
+  }, [onMarkAsAvailable, item.id]);
   
   const handleToggleFavorite = useCallback(() => {
     if (isFavorited) {
@@ -422,6 +435,20 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         </CardFooter>
       )}
 
+      {isSold && isOwner && onMarkAsAvailable && (
+        <CardFooter className="px-4 py-3 flex justify-center items-center border-t border-border">
+          <Button 
+            variant="outline" 
+            size="sm"
+            className="border-blue-500/50 text-blue-600 hover:bg-blue-500/10 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-400 active:scale-95 transition-all gap-1.5"
+            onClick={() => setShowAvailableAlert(true)}
+          >
+            <RotateCcw className="h-4 w-4" />
+            Colocar à venda novamente
+          </Button>
+        </CardFooter>
+      )}
+
       {selectedImage && (
         <ImageLightbox
           images={item.images || [selectedImage]}
@@ -467,6 +494,18 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         confirmText="Marcar como Vendido"
         cancelText="Cancelar"
         isLoading={isMarkingSold}
+      />
+
+      <ElegantAlert
+        isOpen={showAvailableAlert}
+        onClose={() => setShowAvailableAlert(false)}
+        onConfirm={handleMarkAsAvailable}
+        type="info"
+        title="Colocar à venda novamente"
+        message="Deseja reativar este anúncio? Ele voltará a aparecer no feed público."
+        confirmText="Sim, reativar"
+        cancelText="Cancelar"
+        isLoading={isMarkingAvailable}
       />
 
       <Dialog open={showWhatsAppWarning} onOpenChange={setShowWhatsAppWarning}>
