@@ -111,7 +111,7 @@ const ElegantAlert = ({
               damping: 20, 
               stiffness: 300,
             }}
-            className="fixed left-4 right-4 top-1/2 z-50 mx-auto max-w-sm -translate-y-1/2 sm:left-1/2 sm:right-auto sm:-translate-x-1/2"
+            className="fixed left-4 right-4 top-6 z-50 mx-auto max-w-sm sm:left-1/2 sm:right-auto sm:-translate-x-1/2"
           >
             <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-background shadow-2xl">
               {/* Close button */}
