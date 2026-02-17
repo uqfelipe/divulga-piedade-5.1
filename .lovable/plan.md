@@ -1,31 +1,95 @@
 
 
-## Problema
+## Melhorar Sitelinks do Google
 
-O administrador (caratynga@gmail.com) nao consegue editar o anuncio de outro usuario porque existe uma **condicao de corrida** (race condition) na pagina `EditSellItem.tsx`.
+O Google atualmente mostra apenas "Noticias" e "Essencial" como sitelinks. Para que o Google exiba mais secoes (Comercios, Motoristas, Desapegos, Usuarios, etc.), precisamos adicionar dados estruturados `SiteNavigationElement` no JSON-LD e atualizar o sitemap.
 
-### Causa raiz
+### O que sao Sitelinks?
 
-1. O `useEffect` que carrega os dados do item roda assim que o `user` esta disponivel
-2. Porem, o `useUserRole` ainda esta carregando os roles nesse momento (`isAdminOrMod = false`)
-3. O `isAdminOrMod` **nao esta na lista de dependencias** do `useEffect`, entao quando os roles terminam de carregar, o efeito nao roda novamente
-4. Resultado: o admin e redirecionado de volta com "Acesso negado" antes dos roles serem verificados
+Os sitelinks sao os links extras que aparecem abaixo do resultado principal no Google. O Google decide quais mostrar com base na estrutura do site e nos dados estruturados. Nao temos controle total, mas podemos influenciar fortemente adicionando as informacoes corretas.
 
-### Solucao
+### Mudancas
 
-Modificar o `EditSellItem.tsx`:
+**1. Adicionar `SiteNavigationElement` no `index.html`**
 
-1. Importar o `isLoading` do `useUserRole`
-2. Aguardar o carregamento dos roles antes de verificar permissoes (nao rodar o efeito enquanto `isLoading` for `true`)
-3. Adicionar `isAdminOrMod` e `isLoading` (do useUserRole) na lista de dependencias do `useEffect`
+Dentro do bloco `@graph` do JSON-LD existente, adicionar um array de elementos de navegacao representando todas as secoes principais:
 
-### Detalhes tecnicos
+- Comercios (`/businesses`)
+- Servicos (`/services`)
+- Motoristas (`/drivers`)
+- Noticias (`/news`)
+- Desapegos (`/sell-items`)
+- Essencial (`/essencial`)
+- Usuarios (`/users`)
+- Horarios de Onibus (`/horarios-onibus`)
+- Instalar App (`/install`)
 
-**Arquivo: `src/pages/EditSellItem.tsx`**
+Cada item tera `@type: SiteNavigationElement` com `name`, `url` e `description`.
 
-- Linha 62: Extrair `isLoading: isRoleLoading` do `useUserRole()`
-- Linha 88: Adicionar guard `if (isRoleLoading) return;` no inicio do `loadItem`
-- Linha 142: Adicionar `isAdminOrMod` e `isRoleLoading` nas dependencias do `useEffect`
+**2. Atualizar o sitemap.xml**
 
-Isso garante que a verificacao de permissao so acontece depois que os roles do usuario foram carregados do banco de dados.
+- Atualizar as datas de `lastmod` para a data atual
+- Adicionar URLs faltantes (`/services`, `/horarios-onibus`)
+- Ajustar as URLs para corresponder as rotas reais do app (ex: `/businesses` ao inves de `/all-businesses`)
+
+### Detalhes Tecnicos
+
+**Arquivo: `index.html`** - Adicionar ao `@graph` existente:
+
+```text
+{
+  "@type": "SiteNavigationElement",
+  "name": "Comercios",
+  "url": "https://divulgapiedade.com/businesses",
+  "description": "Encontre comercios locais de Piedade de Caratinga"
+},
+{
+  "@type": "SiteNavigationElement",
+  "name": "Servicos",
+  "url": "https://divulgapiedade.com/services",
+  "description": "Servicos disponiveis em Piedade de Caratinga"
+},
+{
+  "@type": "SiteNavigationElement",
+  "name": "Motoristas",
+  "url": "https://divulgapiedade.com/drivers",
+  "description": "Motoristas e entregadores de Piedade de Caratinga"
+},
+{
+  "@type": "SiteNavigationElement",
+  "name": "Noticias",
+  "url": "https://divulgapiedade.com/news",
+  "description": "Noticias de Piedade de Caratinga"
+},
+{
+  "@type": "SiteNavigationElement",
+  "name": "Desapegos",
+  "url": "https://divulgapiedade.com/sell-items",
+  "description": "Compre e venda itens em Piedade de Caratinga"
+},
+{
+  "@type": "SiteNavigationElement",
+  "name": "Essencial",
+  "url": "https://divulgapiedade.com/essencial",
+  "description": "Informacoes essenciais de Piedade de Caratinga"
+},
+{
+  "@type": "SiteNavigationElement",
+  "name": "Usuarios",
+  "url": "https://divulgapiedade.com/users",
+  "description": "Moradores de Piedade de Caratinga"
+},
+{
+  "@type": "SiteNavigationElement",
+  "name": "Horarios de Onibus",
+  "url": "https://divulgapiedade.com/horarios-onibus",
+  "description": "Horarios de onibus de Piedade de Caratinga"
+}
+```
+
+**Arquivo: `public/sitemap.xml`** - Corrigir URLs e adicionar rotas faltantes com datas atualizadas.
+
+### Observacao Importante
+
+O Google pode levar de **dias a semanas** para processar essas mudancas e atualizar os sitelinks. Nao e uma mudanca instantanea, mas essas alteracoes dao ao Google todas as informacoes necessarias para mostrar mais secoes.
 
