@@ -58,7 +58,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 
   const handleEditClick = () => {
     if (isVerified) {
-      navigate('/edit-profile');
+      onEditProfile();
       return;
     }
     
@@ -66,7 +66,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       setNewName(name);
       setIsEditingName(true);
     } else {
-      navigate('/edit-profile');
+      onEditProfile();
     }
   };
 
@@ -122,7 +122,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 
   const handleEditUsernameClick = () => {
     if (isVerified) {
-      navigate('/edit-profile');
+      onEditProfile();
       return;
     }
     

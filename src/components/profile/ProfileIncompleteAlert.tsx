@@ -37,7 +37,7 @@ const ProfileIncompleteAlert: React.FC<ProfileIncompleteAlertProps> = ({ profile
   };
 
   const handleCompleteProfile = () => {
-    navigate("/edit-profile");
+    navigate("/profile");
   };
 
   if (isProfileComplete()) {
