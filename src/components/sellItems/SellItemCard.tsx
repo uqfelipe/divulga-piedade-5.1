@@ -254,6 +254,9 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
   
   const isSold = item.is_sold || isSoldView;
   
+  const soldLabel = item.item_type === 'trade' ? 'Trocado' : item.item_type === 'donate' ? 'Doado' : 'Vendido';
+  const soldLabelUpper = soldLabel.toUpperCase();
+  
   return (
     <Card className="overflow-hidden border border-border">
       <CardContent className="p-0">
@@ -329,7 +332,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
             )}
             {isSold && (
               <Badge variant="secondary" className="bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400">
-                Vendido
+                {soldLabel}
               </Badge>
             )}
           </div>
@@ -360,8 +363,8 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
                     />
                     {isSold && (
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <span className="text-5xl font-extrabold text-red-500/60 tracking-widest select-none -rotate-[30deg] uppercase" style={{ textShadow: '0 2px 8px rgba(0,0,0,0.18)' }}>
-                          VENDIDO
+                         <span className="text-5xl font-extrabold text-red-500/60 tracking-widest select-none -rotate-[30deg] uppercase" style={{ textShadow: '0 2px 8px rgba(0,0,0,0.18)' }}>
+                          {soldLabelUpper}
                         </span>
                       </div>
                     )}
@@ -428,7 +431,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
                 onClick={() => setShowSoldAlert(true)}
               >
                 <CheckCircle className="h-4 w-4" />
-                Marcar Vendido
+                Marcar {soldLabel}
               </Button>
             )}
           </div>
