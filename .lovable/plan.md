@@ -1,32 +1,20 @@
 
-## Tornar WhatsApp obrigatorio para anunciar
 
-### Problema
-O campo "WhatsApp para contato" no formulario de criacao de anuncio aceita valor vazio. O `phoneSchema` atual permite strings vazias.
+## Isentar administradores e verificados do pagamento para anunciar
 
-### Solucao
+### O que sera feito
 
-Criar um schema de telefone obrigatorio e usar nos formularios de anuncio.
+Atualmente, apenas usuarios com selo "Verificado" podem publicar anuncios sem pagar a taxa. Administradores e moderadores precisam pagar normalmente. A mudanca fara com que administradores (e moderadores) tambem publiquem diretamente, sem passar pela tela de pagamento.
 
-### Arquivos a modificar
+### Alteracoes
 
-**1. `src/utils/phoneValidator.ts`** - Exportar um novo schema `phoneSchemaRequired` que nao permite valor vazio:
+**Arquivo: `src/pages/CreateSellItem.tsx`**
 
-```text
-export const phoneSchemaRequired = z.string().superRefine((val, ctx) => {
-  if (!val || val.trim() === '') {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: 'WhatsApp e obrigatorio',
-    });
-    return;
-  }
-  // ... mesmas validacoes do phoneSchema (DDD, comprimento, formato)
-});
-```
+1. Importar o hook `useUserRole` para verificar se o usuario logado e admin/moderador.
+2. Na logica de publicacao (linha ~274), expandir a condicao `if (profile?.is_verified)` para incluir admins/moderadores:
+   - Antes: `if (profile?.is_verified)`
+   - Depois: `if (profile?.is_verified || isAdmin || isModerator)`
+3. Na funcao `canPublish()` e nos textos informativos sobre a taxa, tambem considerar admin/moderador como isento.
 
-**2. `src/pages/CreateSellItem.tsx`** - Trocar `phoneSchema` por `phoneSchemaRequired` no `formSchema` (linha 56).
+Nenhuma alteracao no banco de dados e necessaria. A verificacao de role ja existe via `useUserRole` que consulta a tabela `user_roles`.
 
-**3. `src/pages/EditSellItem.tsx`** - Trocar `phoneSchema` por `phoneSchemaRequired` no `editSchema` (linha 42).
-
-Isso fara com que o formulario exiba a mensagem "WhatsApp e obrigatorio" e bloqueie o envio se o campo estiver vazio.
