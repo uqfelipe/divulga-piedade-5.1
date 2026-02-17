@@ -119,7 +119,32 @@ export function useBusinessProfile(id: string | undefined) {
           setBusiness(businessWithRating);
           logger.log('Business data:', businessWithRating);
         } else {
-          setError('Negócio não encontrado');
+          // Check if business exists in base table (might be expired or hidden)
+          const isNumericCheck = id && !isNaN(parseInt(id));
+          let baseQuery = supabase
+            .from('business_profiles')
+            .select('business_id, name, data_expirar, oculto')
+          
+          if (isNumericCheck) {
+            baseQuery = baseQuery.eq('business_id', parseInt(id || '0'));
+          } else {
+            baseQuery = baseQuery.eq('slug', id);
+          }
+          
+          const { data: baseData } = await baseQuery.maybeSingle();
+          
+          if (baseData) {
+            const isExpired = baseData.data_expirar && new Date(baseData.data_expirar) < new Date();
+            if (isExpired) {
+              setError(`O comércio "${baseData.name}" está com a assinatura expirada e temporariamente indisponível.`);
+            } else if (baseData.oculto) {
+              setError(`O comércio "${baseData.name}" está temporariamente oculto.`);
+            } else {
+              setError('Negócio não encontrado');
+            }
+          } else {
+            setError('Negócio não encontrado');
+          }
         }
       } catch (error: any) {
         logger.error('Error fetching business profile:', error);
