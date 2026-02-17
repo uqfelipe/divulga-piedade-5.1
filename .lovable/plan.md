@@ -1,63 +1,78 @@
 
 
-# Restringir Edicao de Anuncio - Apenas Preco e WhatsApp
+# Marcar como Vendido (em vez de Excluir)
 
 ## Resumo
 
-Simplificar a pagina de edicao de anuncios para que, apos a publicacao, o usuario so consiga alterar o **preco** e o **WhatsApp para contato**. Todos os outros campos (titulo, descricao, localizacao, tipo de anuncio, imagens) ficam bloqueados/somente leitura.
+Substituir o botao de excluir do dono da publicacao por um botao de "Marcar como Vendido". Itens marcados como vendidos nao aparecem no feed publico, mas continuam visiveis na pagina "Meus Anuncios" com uma indicacao visual de "Vendido".
+
+---
+
+## Como vai funcionar
+
+1. O dono do anuncio ve um botao "Marcar como Vendido" no lugar do botao de excluir
+2. Ao marcar como vendido, o item some do feed publico (pagina /sell-items e da home)
+3. Na pagina "Meus Anuncios", o item continua aparecendo com um selo/badge "Vendido"
+4. Admins/moderadores continuam podendo excluir qualquer anuncio
 
 ---
 
 ## Alteracoes
 
-### Arquivo: `src/pages/EditSellItem.tsx`
+### 1. Migracao de banco - Adicionar coluna `is_sold`
+- Nova coluna `is_sold BOOLEAN DEFAULT false` na tabela `sell_items`
+- Itens com `is_sold = true` nao devem aparecer nas queries publicas
 
-1. **Desabilitar campos que nao podem ser editados**:
-   - Tipo de anuncio (RadioGroup): desabilitado com `disabled`
-   - Titulo: campo com `disabled` e estilo visual de somente leitura
-   - Localizacao: campo com `disabled`
-   - Descricao: campo com `disabled`
-   - Imagens: remover os botoes de adicionar/remover imagens, mostrar apenas as imagens existentes sem interacao
+### 2. `src/hooks/useSellItems.tsx`
+- Adicionar filtro `.eq('is_sold', false)` na query principal (feed publico)
+- Adicionar funcao `markAsSold(itemId)` que faz UPDATE de `is_sold = true`
+- Remover `deleteItem` do retorno para o dono (manter apenas para admin)
 
-2. **Manter editaveis apenas**:
-   - Campo de Preco (R$) - continua funcionando normalmente
-   - Campo de WhatsApp para contato - continua funcionando normalmente
+### 3. `src/hooks/useSellItemsInfiniteScroll.tsx`
+- Adicionar filtro `.eq('is_sold', false)` na query (itens da home)
 
-3. **Simplificar o `onSubmit`**:
-   - Enviar apenas `price` e `whatsapp` no update, sem tocar nos outros campos
-   - Remover logica de upload de novas imagens e remocao de imagens existentes
+### 4. `src/components/sellItems/SellItemCard.tsx`
+- Substituir o botao de Excluir (Trash2) por botao "Marcar como Vendido" (CheckCircle) para o dono
+- Manter o botao de Excluir apenas para admin/moderador
+- Adicionar prop `onMarkAsSold`
+- Se o item estiver marcado como vendido, mostrar badge "Vendido" sobre o card
+- Adicionar prop `isSoldView` para exibir o card em modo somente leitura (sem botao WhatsApp, sem favoritar)
 
-4. **Adicionar aviso visual**:
-   - Um texto informativo no topo do formulario: "Apenas o preco e o WhatsApp podem ser alterados apos a publicacao."
+### 5. `src/pages/MySellItems.tsx`
+- Buscar TODOS os itens do usuario (incluindo `is_sold = true`)
+- Query propria ao Supabase filtrando por `seller_id = user.id` (sem filtrar is_sold)
+- Itens vendidos aparecem com visual diferenciado (badge "Vendido", opacidade reduzida)
 
-5. **Simplificar o schema de validacao**:
-   - Criar um schema reduzido apenas para preco e whatsapp, ja que os outros campos nao serao enviados
+### 6. `src/pages/SellItems.tsx`
+- Sem mudancas significativas (ja filtra por `is_active = true`, agora tambem por `is_sold = false`)
+
+### 7. `src/types/sellItem.ts`
+- Adicionar `is_sold?: boolean` na interface
 
 ---
 
 ## Detalhes Tecnicos
 
-### Schema simplificado
-
+### Migracao SQL
 ```text
-editSchema = {
-  price: number (opcional, obrigatorio se tipo != donate),
-  whatsapp: phoneSchema
-}
+ALTER TABLE sell_items ADD COLUMN is_sold BOOLEAN DEFAULT false;
 ```
 
-### onSubmit simplificado
-
+### Query publica (feed)
 ```text
-onSubmit:
-  1. Montar updatedData com apenas { price, whatsapp }
-  2. Chamar updateItem(id, updatedData)
-  3. Navegar para /sell-items
+.eq('is_active', true)
+.eq('is_sold', false)
 ```
 
-### Campos desabilitados - estilo visual
+### Query "Meus Anuncios"
+```text
+.eq('seller_id', user.id)
+-- Sem filtro de is_sold, para mostrar todos
+```
 
-- Adicionar `disabled` nos inputs
-- Aplicar classe `opacity-60` nos campos bloqueados para deixar claro que nao sao editaveis
-- Imagens exibidas sem botao de remover e sem area de upload
+### Visual do card vendido
+- Badge "Vendido" em vermelho/cinza sobre a imagem
+- Opacidade reduzida no conteudo
+- Sem botao "Chamar WhatsApp"
+- Sem botao "Favoritar"
 
