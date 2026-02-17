@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.whatsapp-auth]
 verify_jwt = false
+
+[functions.fetch-whatsapp-avatar]
+verify_jwt = false
