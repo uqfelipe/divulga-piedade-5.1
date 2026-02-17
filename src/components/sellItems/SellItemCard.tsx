@@ -345,6 +345,13 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
                       }}
                       style={{ opacity: 0 }}
                     />
+                    {isSold && (
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <span className="text-5xl font-extrabold text-red-500/60 tracking-widest select-none -rotate-[30deg] uppercase" style={{ textShadow: '0 2px 8px rgba(0,0,0,0.18)' }}>
+                          VENDIDO
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </CarouselItem>
               ))}
