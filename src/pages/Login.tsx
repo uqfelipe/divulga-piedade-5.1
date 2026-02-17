@@ -199,7 +199,7 @@ const Login = () => {
 
                 {/* WhatsApp Modal */}
                 <Dialog open={whatsappOpen} onOpenChange={setWhatsappOpen}>
-                  <DialogContent className="w-[90vw] max-w-sm left-[50%] top-[50%]">
+                  <DialogContent>
                     <DialogHeader>
                       <DialogTitle className="text-center flex items-center justify-center gap-2">
                         <svg className="h-5 w-5" viewBox="0 0 24 24" fill="#25D366">
