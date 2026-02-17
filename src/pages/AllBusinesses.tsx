@@ -10,7 +10,6 @@ import BusinessesSkeleton from '@/components/businesses/BusinessesSkeleton';
 import { supabase } from '@/integrations/supabase/client';
 import { HomeBusinessItem } from '@/hooks/useHomeData';
 import { isBusinessOpen } from '@/lib/utils';
-import { useRealtimeBusinesses } from '@/hooks/realtime';
 import { useSEO } from '@/hooks/useSEO';
 import { logger } from '@/utils/logger';
 
@@ -32,9 +31,6 @@ const AllBusinesses: React.FC = () => {
   const { toast } = useToast();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
   
-  // Adicionar realtime para businesses
-  useRealtimeBusinesses();
-
   // SEO dinâmico
   useSEO({
     title: 'Todos os Comércios',

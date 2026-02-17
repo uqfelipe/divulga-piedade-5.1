@@ -9,14 +9,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import EmptyState from './components/EmptyState';
 import FavoriteCard from './components/FavoriteCard';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useRealtimeFavorites } from '@/hooks/realtime';
 
 const Favorites: React.FC = () => {
   const { favorites, removeFavorite, isLoading } = useFavorites();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("all");
-  
-  useRealtimeFavorites();
   
   const sellItems = favorites.filter(item => item.type === 'sell-item');
   const businesses = favorites.filter(item => item.type === 'business');
