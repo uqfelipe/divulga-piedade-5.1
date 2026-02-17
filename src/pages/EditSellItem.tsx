@@ -60,7 +60,7 @@ const EditSellItem: React.FC = () => {
   const navigate = useNavigate();
   const { displayProfile } = useProfileData();
   const { updateItem } = useSellItems();
-  const { isAdmin, isModerator } = useUserRole();
+  const { isAdmin, isModerator, isLoading: isRoleLoading } = useUserRole();
   const isAdminOrMod = isAdmin || isModerator;
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -86,7 +86,7 @@ const EditSellItem: React.FC = () => {
   // Load item data
   useEffect(() => {
     const loadItem = async () => {
-      if (!id) return;
+      if (!id || isRoleLoading) return;
       
       try {
         const { data, error } = await supabase
@@ -139,7 +139,7 @@ const EditSellItem: React.FC = () => {
     };
     
     loadItem();
-  }, [id, user, navigate, toast, form]);
+  }, [id, user, navigate, toast, form, isAdminOrMod, isRoleLoading]);
 
   const onSubmit = async (data: EditFormValues) => {
     try {
