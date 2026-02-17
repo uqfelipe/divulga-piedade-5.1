@@ -242,7 +242,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
   const isSold = item.is_sold || isSoldView;
   
   return (
-    <Card className={`overflow-hidden border border-border ${isSold ? 'opacity-70' : ''}`}>
+    <Card className="overflow-hidden border border-border">
       <CardContent className="p-0">
         <div className="p-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
