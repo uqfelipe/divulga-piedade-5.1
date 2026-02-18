@@ -40,7 +40,7 @@ export const useUserProfile = (userId: string | number): UserProfileData => {
         }
         
         const { data: profileData, error: profileError } = await supabase
-          .from('profiles_public')
+          .from('profiles')
           .select('*')
           .eq('id', userIdStr)
           .eq('is_hidden', false)
