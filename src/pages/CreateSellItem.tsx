@@ -206,16 +206,16 @@ const CreateSellItem: React.FC = () => {
     
     if (!hasWhatsapp) return false;
     
-    return totalImages >= 3 && totalImages <= 5 && !isSubmitting;
+    return totalImages >= 1 && totalImages <= 5 && !isSubmitting;
   };
 
   // Show confirmation before submitting
   const handlePreSubmit = (data: z.infer<typeof formSchema>) => {
     const totalImages = selectedImages.length + existingImageUrls.length;
-    if (totalImages < 3) {
+    if (totalImages < 1) {
       toast({
-        title: "Imagens insuficientes",
-        description: "Você precisa adicionar pelo menos 3 imagens.",
+        title: "Imagem obrigatória",
+        description: "Você precisa adicionar pelo menos 1 imagem.",
         variant: "destructive",
       });
       return;
@@ -495,7 +495,7 @@ const CreateSellItem: React.FC = () => {
                   {/* Image upload area */}
                   <div className="space-y-2">
                     <Label htmlFor="item-images">
-                      Imagens ({selectedImages.length + existingImageUrls.length}/5) - Mínimo 3
+                      Imagens ({selectedImages.length + existingImageUrls.length}/5) - Mínimo 1
                     </Label>
                     
                     {/* Existing images from pending payment */}
@@ -536,14 +536,12 @@ const CreateSellItem: React.FC = () => {
                           {totalImages === 0 ? (
                             <>
                               <Image className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                              <p className="text-sm font-medium">Clique para adicionar fotos (3-5)</p>
+                              <p className="text-sm font-medium">Clique para adicionar fotos (1-5)</p>
                               <p className="text-xs text-muted-foreground">ou arraste e solte</p>
                             </>
                           ) : (
                             <p className="text-xs text-muted-foreground">
-                              {totalImages < 3 
-                                ? `Adicione mais ${3 - totalImages} imagens no mínimo` 
-                                : totalImages < 5 
+                              {totalImages < 5 
                                   ? 'Clique para adicionar mais imagens (opcional)' 
                                   : 'Limite máximo de imagens atingido'}
                             </p>
@@ -618,7 +616,7 @@ const CreateSellItem: React.FC = () => {
                           <p className="text-sm text-destructive">• Adicione um WhatsApp para publicar</p>
                         </div>
                       );
-                    } else if ((selectedImages.length + existingImageUrls.length) >= 3) {
+                    } else if ((selectedImages.length + existingImageUrls.length) >= 1) {
                       return (
                         <div className="mt-4 p-3 rounded-md bg-primary/10 border border-primary/20">
                           <p className="text-sm text-primary">
@@ -630,7 +628,7 @@ const CreateSellItem: React.FC = () => {
                       // Verificado mas sem imagens suficientes - mostrar APENAS sobre imagens
                       return (
                         <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20 space-y-1">
-                          <p className="text-sm text-destructive">• Adicione pelo menos 3 imagens para publicar</p>
+                          <p className="text-sm text-destructive">• Adicione pelo menos 1 imagem para publicar</p>
                         </div>
                       );
                     }
@@ -638,10 +636,10 @@ const CreateSellItem: React.FC = () => {
                   
                   // Usuários não verificados - mostrar restrições
                   const totalImgs = selectedImages.length + existingImageUrls.length;
-                  return (!hasWhatsapp || totalImgs < 3) && (
+                  return (!hasWhatsapp || totalImgs < 1) && (
                     <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20 space-y-1">
                       {!hasWhatsapp && <p className="text-sm text-destructive">• Adicione um WhatsApp para publicar</p>}
-                      {totalImgs < 3 && <p className="text-sm text-destructive">• Adicione pelo menos 3 imagens</p>}
+                      {totalImgs < 1 && <p className="text-sm text-destructive">• Adicione pelo menos 1 imagem</p>}
                     </div>
                   );
                 })()}
