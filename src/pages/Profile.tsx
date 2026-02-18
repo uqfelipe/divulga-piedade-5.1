@@ -391,17 +391,17 @@ const Profile = () => {
                 <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
                   <MessageCircle className="w-4 h-4 text-muted-foreground shrink-0" />
                   {isEditingWhatsapp ? (
-                    <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                      <Input
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <input
                         value={formatPhone(newWhatsapp)}
                         onChange={(e) => setNewWhatsapp(unformatPhone(e.target.value))}
-                        className="h-7 text-sm flex-1"
+                        className="text-sm text-foreground bg-transparent border-none outline-none flex-1 min-w-0"
                         autoFocus
                         disabled={isUpdatingWhatsapp}
                         maxLength={19}
                         placeholder="+55 33 99999-9999"
                       />
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 shrink-0" onClick={async () => {
+                      <Button size="icon" variant="ghost" className="h-6 w-6 text-green-600 shrink-0" onClick={async () => {
                         const digits = unformatPhone(newWhatsapp);
                         if (!user || !digits) { setIsEditingWhatsapp(false); return; }
                         setIsUpdatingWhatsapp(true);
@@ -412,8 +412,8 @@ const Profile = () => {
                           refetch();
                         } catch { sonnerToast.error("Erro ao atualizar."); }
                         finally { setIsUpdatingWhatsapp(false); setIsEditingWhatsapp(false); }
-                      }} disabled={isUpdatingWhatsapp}><Check className="w-4 h-4" /></Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive shrink-0" onClick={() => setIsEditingWhatsapp(false)} disabled={isUpdatingWhatsapp}><X className="w-4 h-4" /></Button>
+                      }} disabled={isUpdatingWhatsapp}><Check className="w-3.5 h-3.5" /></Button>
+                      <Button size="icon" variant="ghost" className="h-6 w-6 text-destructive shrink-0" onClick={() => setIsEditingWhatsapp(false)} disabled={isUpdatingWhatsapp}><X className="w-3.5 h-3.5" /></Button>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 flex-1 min-w-0">
