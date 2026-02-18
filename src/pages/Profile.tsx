@@ -4,26 +4,27 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfileActions } from "@/hooks/profile/useProfileActions";
 import { useProfileData } from "@/hooks/profile/useProfileData";
-import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileLoadingError from "@/components/profile/ProfileLoadingError";
 import AvatarUploadDialog from "@/components/profile/AvatarUploadDialog";
 import { DeleteAccountDialog } from "@/components/profile/DeleteAccountDialog";
-import ProfileCover from "@/components/profile/ProfileCover";
-import ProfileStats from "@/components/profile/ProfileStats";
-import UserProfileTabs from "@/components/profile/UserProfileTabs";
 import CoverUploadDialog from "@/components/profile/CoverUploadDialog";
 import Header from "@/components/Header";
-import LogoutButton from "@/components/profile/LogoutButton";
-import WhatsAppButton from "@/components/common/WhatsAppButton";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logger } from "@/utils/logger";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Camera, Mail, ShieldCheck, MessageCircle, LogOut, ChevronRight, BadgeCheck, Edit, Check, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { VerifiedBadge } from "@/components/common/VerifiedBadge";
+import { useUserRole } from "@/hooks/useUserRole";
+import { RoleBadge } from "@/components/common/RoleBadge";
+import { useUsernameValidation } from "@/hooks/useUsernameValidation";
+import { toast as sonnerToast } from "sonner";
+import ElegantAlert from "@/components/common/ElegantAlert";
+import { cleanLogout } from "@/utils/cleanLogout";
+import { useRef } from "react";
 
-/**
- * Página de perfil do usuário.
- * Exibe as informações do perfil e permite editar os dados pessoais,
- * alterar a senha, fazer upload de avatar e gerenciar configurações.
- */
 const Profile = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -31,15 +32,28 @@ const Profile = () => {
   const { profile, isLoading, error, refetch, displayProfile } = useProfileData();
   const { toast } = useToast();
   const [initialLoadAttempted, setInitialLoadAttempted] = useState(false);
+  const { isAdmin, isModerator } = useUserRole();
   
-  // Redireciona para a página de login se não houver usuário autenticado
+
+  // Name editing
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [isUpdatingName, setIsUpdatingName] = useState(false);
+
+  // Username editing
+  const [isEditingUsername, setIsEditingUsername] = useState(false);
+  const [newUsername, setNewUsername] = useState("");
+  const [isUpdatingUsername, setIsUpdatingUsername] = useState(false);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const { isChecking, isAvailable, validationError, checkAvailability, resetValidation } = useUsernameValidation(user?.id);
+
+  // Logout
+  const [showLogoutAlert, setShowLogoutAlert] = useState(false);
+
   useEffect(() => {
-    if (!user) {
-      navigate('/login');
-    }
+    if (!user) navigate('/login');
   }, [user, navigate]);
 
-  // Define os dados do perfil no estado quando carregados
   useEffect(() => {
     if (profile) {
       profileActions.setName(profile.name || user?.user_metadata?.name || '');
@@ -54,17 +68,11 @@ const Profile = () => {
     }
   }, [profile, user]);
 
-  // Check if we need to create a profile
   useEffect(() => {
     async function createProfileIfNeeded() {
       if (!user || isLoading || profile || initialLoadAttempted) return;
-      
       setInitialLoadAttempted(true);
-      
       try {
-        logger.log("Checking if we need to create a profile for user:", user.id);
-        
-        // Create a basic profile if none exists
         const { error: createError } = await supabase
           .from('profiles')
           .insert({
@@ -73,109 +81,318 @@ const Profile = () => {
             avatar_url: user.user_metadata?.avatar_url || "",
             email: user.email
           });
-          
         if (createError) {
           logger.error("Error creating profile:", createError);
-          toast({
-            title: "Erro",
-            description: "Não foi possível criar seu perfil. Tente novamente.",
-            variant: "destructive",
-          });
         } else {
-          logger.log("Profile created successfully");
-          // Refresh data
           refetch();
         }
       } catch (err) {
         logger.error("Error in createProfileIfNeeded:", err);
       }
     }
-    
     createProfileIfNeeded();
-  }, [user, profile, isLoading, refetch, initialLoadAttempted, toast]);
+  }, [user, profile, isLoading, refetch, initialLoadAttempted]);
 
-  const handleEditProfile = () => {
-    // Fixed navigation to the edit profile page
-    navigate('/edit-profile');
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
+  }, []);
+
+  const isVerified = profile?.is_verified || false;
+  const displayAvatar = displayProfile.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayProfile.name || "U")}&background=random`;
+
+  // Name handlers
+  const handleStartEditName = () => {
+    if (isVerified) return;
+    setNewName(displayProfile.name);
+    setIsEditingName(true);
+  };
+  const handleSaveName = async () => {
+    if (!user || !newName.trim() || newName === displayProfile.name) {
+      setIsEditingName(false);
+      return;
+    }
+    setIsUpdatingName(true);
+    try {
+      const { error } = await supabase.from('profiles').update({ name: newName.trim(), name_changed: true }).eq('id', user.id);
+      if (error) throw error;
+      sonnerToast.success("Nome atualizado!");
+      window.location.reload();
+    } catch {
+      sonnerToast.error("Erro ao atualizar o nome.");
+    } finally {
+      setIsUpdatingName(false);
+      setIsEditingName(false);
+    }
+  };
+
+  // Username handlers
+  const handleStartEditUsername = () => {
+    if (isVerified) return;
+    setNewUsername(displayProfile.username || "");
+    setIsEditingUsername(true);
+    if (displayProfile.username) resetValidation();
+  };
+  const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, '');
+    setNewUsername(value);
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    if (value === displayProfile.username) { resetValidation(); return; }
+    if (value.length >= 3) {
+      debounceTimerRef.current = setTimeout(() => checkAvailability(value), 500);
+    } else {
+      resetValidation();
+    }
+  };
+  const handleSaveUsername = async () => {
+    if (!user || !newUsername.trim()) { setIsEditingUsername(false); return; }
+    if (newUsername === displayProfile.username) { setIsEditingUsername(false); return; }
+    const available = await checkAvailability(newUsername);
+    if (!available) { sonnerToast.error("Username indisponível"); return; }
+    setIsUpdatingUsername(true);
+    try {
+      const { error } = await supabase.from('profiles').update({ username: newUsername.trim().toLowerCase() }).eq('id', user.id);
+      if (error) throw error;
+      sonnerToast.success("Username atualizado!");
+      window.location.reload();
+    } catch {
+      sonnerToast.error("Erro ao atualizar username.");
+    } finally {
+      setIsUpdatingUsername(false);
+      setIsEditingUsername(false);
+    }
+  };
+
+  // Logout handler
+  const handleLogout = async () => {
+    await cleanLogout();
+    navigate("/login");
   };
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
       
-      <main className="flex-1 container max-w-5xl mx-auto pb-12">
-        {/* Componente para exibir estados de carregamento e erro */}
-        <ProfileLoadingError 
-          isLoading={isLoading} 
-          error={error} 
-          onRetry={() => refetch()} 
-        />
+      <main className="flex-1">
+        <ProfileLoadingError isLoading={isLoading} error={error} onRetry={() => refetch()} />
         
-        {/* Exibe conteúdo do perfil apenas quando não está carregando e não há erro */}
         {!isLoading && !error && (
           <div className="animate-fade-in">
-            {/* Cover Image */}
-            <ProfileCover 
-              coverUrl={displayProfile.coverUrl}
-              onUploadCover={() => profileActions.setCoverUploadDialogOpen(true)}
-              isOwnProfile={true}
-            />
-            
-            {/* Container com padding para o conteúdo */}
-            <div className="px-4 md:px-6">
-              {/* Profile Header - Avatar positioned over cover */}
-              <div className="-mt-24 mb-8">
-                <ProfileHeader
-                  name={displayProfile.name}
-                  username={displayProfile.username}
-                  email={displayProfile.email}
-                  avatarUrl={displayProfile.avatarUrl}
-                  isVerified={profile?.is_verified || false}
-                  onEditProfile={handleEditProfile}
-                  onUploadAvatar={() => profileActions.setUploadDialogOpen(true)}
+            {/* Gradient Cover */}
+            <div className="relative w-full h-44 md:h-52">
+              {displayProfile.coverUrl ? (
+                <div 
+                  className="absolute inset-0 bg-cover bg-center"
+                  style={{ backgroundImage: `url(${displayProfile.coverUrl})` }}
                 />
-              </div>
+              ) : (
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/80 via-primary/60 to-primary/40" />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/20" />
               
-              {/* Stats Section */}
-              <ProfileStats 
-                postsCount={0}
-                sellItemsCount={profile?.sellItems?.length || 0}
-              />
-              
-              {/* Tabs with Profile Info and User Content */}
-              <UserProfileTabs 
-                userId={user?.id || ""}
-                displayProfile={{
-                  name: displayProfile.name,
-                  email: displayProfile.email,
-                  cpf: displayProfile.cpf,
-                  whatsapp: displayProfile.whatsapp,
-                  city: displayProfile.city,
-                  neighborhood: displayProfile.neighborhood,
-                  street: displayProfile.street,
-                  number: displayProfile.number,
-                  bio: displayProfile.bio,
-                  instagram: displayProfile.instagram,
-                  relationshipStatus: displayProfile.relationshipStatus,
-                  birthday: displayProfile.birthday,
-                  religion: displayProfile.religion,
-                  gender: displayProfile.gender,
-                }}
-                sellItems={profile?.sellItems || []}
-                isProfileComplete={true}
-              />
+              {/* Cover upload button */}
+              <Button
+                size="sm"
+                variant="ghost"
+                className="absolute top-3 right-3 bg-background/50 backdrop-blur-sm text-foreground hover:bg-background/70 text-xs"
+                onClick={() => profileActions.setCoverUploadDialogOpen(true)}
+              >
+                <Camera className="w-3.5 h-3.5 mr-1.5" />
+                Capa
+              </Button>
+            </div>
 
-              {/* Botões de ação */}
-              <div className="mt-8 space-y-3 pb-4">
-                <WhatsAppButton />
-                <LogoutButton />
+            {/* Avatar overlapping cover */}
+            <div className="flex flex-col items-center -mt-20 relative z-10 px-4">
+              <div className="relative">
+                <Avatar className="w-32 h-32 border-4 border-background shadow-xl">
+                  <AvatarImage src={displayAvatar} className="object-cover" />
+                  <AvatarFallback className="text-3xl font-bold bg-primary/20 text-primary">
+                    {displayProfile.name?.charAt(0) || "U"}
+                  </AvatarFallback>
+                </Avatar>
+                {/* Online indicator */}
+                <div className="absolute bottom-2 right-2 w-4 h-4 bg-green-500 rounded-full border-2 border-background" />
+                {/* Camera button */}
+                <button 
+                  className="absolute bottom-0 left-0 bg-primary text-primary-foreground p-2 rounded-full shadow-lg hover:scale-110 transition-transform"
+                  onClick={() => profileActions.setUploadDialogOpen(true)}
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Name */}
+              <div className="mt-3 flex items-center gap-1">
+                {isEditingName ? (
+                  <div className="flex items-center gap-1.5 bg-muted/50 p-1 rounded-full">
+                    <Input value={newName} onChange={(e) => setNewName(e.target.value)} className="w-48 text-center h-8 rounded-full text-sm" autoFocus disabled={isUpdatingName} />
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 rounded-full" onClick={handleSaveName} disabled={isUpdatingName}><Check className="w-4 h-4" /></Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive rounded-full" onClick={() => setIsEditingName(false)} disabled={isUpdatingName}><X className="w-4 h-4" /></Button>
+                  </div>
+                ) : (
+                  <>
+                    <h1 className="text-xl font-bold text-foreground">{displayProfile.name}</h1>
+                    {isVerified && <VerifiedBadge size={18} />}
+                    {!isVerified && (
+                      <button onClick={handleStartEditName} className="p-1 text-muted-foreground hover:text-primary transition-colors">
+                        <Edit className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Username */}
+              <div className="flex items-center gap-1 mt-0.5">
+                {isEditingUsername ? (
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="flex items-center gap-1.5 bg-muted/50 p-1 rounded-full">
+                      <div className="relative">
+                        <Input value={newUsername} onChange={handleUsernameChange} className="w-44 text-center h-8 rounded-full text-sm pl-6" autoFocus disabled={isUpdatingUsername} maxLength={12} placeholder="username" />
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">@</span>
+                      </div>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 rounded-full" onClick={handleSaveUsername} disabled={isUpdatingUsername || isChecking || (newUsername !== displayProfile.username && (!!validationError || isAvailable === false)) || newUsername.length < 3}><Check className="w-4 h-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive rounded-full" onClick={() => { setIsEditingUsername(false); resetValidation(); }}><X className="w-4 h-4" /></Button>
+                    </div>
+                    {isChecking && <span className="text-xs text-muted-foreground">Verificando...</span>}
+                    {!isChecking && newUsername !== displayProfile.username && validationError && <span className="text-xs text-destructive">{validationError}</span>}
+                    {!isChecking && newUsername !== displayProfile.username && !validationError && isAvailable && <span className="text-xs text-green-600">✓ Disponível</span>}
+                  </div>
+                ) : (
+                  <>
+                    {displayProfile.username ? (
+                      <p className="text-sm text-primary">@{displayProfile.username}</p>
+                    ) : (
+                      <button onClick={handleStartEditUsername} className="text-xs text-muted-foreground hover:text-primary">+ Adicionar username</button>
+                    )}
+                    {displayProfile.username && !isVerified && (
+                      <button onClick={handleStartEditUsername} className="p-0.5 text-muted-foreground hover:text-primary transition-colors">
+                        <Edit className="w-3 h-3" />
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Verified Badge */}
+              {isVerified && (
+                <div className="mt-2 flex items-center gap-1.5 bg-green-500/10 text-green-600 px-3 py-1 rounded-full text-xs font-medium">
+                  <BadgeCheck className="w-3.5 h-3.5" />
+                  Conta Verificada
+                </div>
+              )}
+
+              {/* Role Badge */}
+              {(isAdmin || isModerator) && (
+                <div className="mt-2">
+                  <RoleBadge role={isAdmin ? 'admin' : 'moderator'} size="md" showLabel={true} />
+                </div>
+              )}
+
+              {/* Email Card */}
+              <div className="mt-4 w-full max-w-sm">
+                <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                  <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="text-sm text-foreground truncate">{displayProfile.email}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Content Section */}
+            <div className="px-4 mt-6 pb-8 max-w-sm mx-auto">
+              {/* Get Verified Card */}
+              {!isVerified && (
+                <button 
+                  onClick={() => navigate('/verificado-pagamento')}
+                  className="w-full mb-6 bg-gradient-to-r from-primary to-primary/80 rounded-2xl p-4 flex items-center justify-between text-primary-foreground shadow-lg hover:shadow-xl transition-all hover:scale-[1.02]"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="bg-primary-foreground/20 p-2.5 rounded-xl">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
+                    <div className="text-left">
+                      <p className="font-semibold text-sm">Obter Verificado</p>
+                      <p className="text-xs opacity-80">Mostre que é você de verdade</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 opacity-70" />
+                </button>
+              )}
+
+              {/* Menu Items */}
+              <div className="space-y-1">
+                {/* Verificação */}
+                {isVerified && (
+                  <button 
+                    onClick={() => navigate('/verificado-pagamento')}
+                    className="w-full flex items-center gap-3.5 px-3 py-3.5 rounded-xl hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="bg-green-500/10 p-2 rounded-lg">
+                      <ShieldCheck className="w-4.5 h-4.5 text-green-600" />
+                    </div>
+                    <div className="flex-1 text-left">
+                      <p className="text-sm font-medium text-foreground">Verificação</p>
+                      <p className="text-xs text-muted-foreground">Status da sua conta</p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                  </button>
+                )}
+
+                {/* Editar Perfil */}
+                <button 
+                  onClick={() => navigate('/editar-perfil')}
+                  className="w-full flex items-center gap-3.5 px-3 py-3.5 rounded-xl hover:bg-muted/50 transition-colors"
+                >
+                  <div className="bg-blue-500/10 p-2 rounded-lg">
+                    <Edit className="w-4.5 h-4.5 text-blue-600" />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <p className="text-sm font-medium text-foreground">Editar Perfil</p>
+                    <p className="text-xs text-muted-foreground">Altere suas informações</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                </button>
+
+                {/* Suporte */}
+                <a 
+                  href="https://wa.me/5533996539565?text=Olá, preciso de suporte"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full flex items-center gap-3.5 px-3 py-3.5 rounded-xl hover:bg-muted/50 transition-colors"
+                >
+                  <div className="bg-green-500/10 p-2 rounded-lg">
+                    <MessageCircle className="w-4.5 h-4.5 text-green-600" />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <p className="text-sm font-medium text-foreground">Suporte</p>
+                    <p className="text-xs text-muted-foreground">Fale com nossa equipe</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                </a>
+
+                {/* Sair da conta */}
+                <button 
+                  onClick={() => setShowLogoutAlert(true)}
+                  className="w-full flex items-center gap-3.5 px-3 py-3.5 rounded-xl hover:bg-destructive/5 transition-colors"
+                >
+                  <div className="bg-destructive/10 p-2 rounded-lg">
+                    <LogOut className="w-4.5 h-4.5 text-destructive" />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <p className="text-sm font-medium text-destructive">Sair da conta</p>
+                    <p className="text-xs text-muted-foreground">Encerrar sessão atual</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                </button>
               </div>
             </div>
           </div>
         )}
       </main>
       
-      {/* Diálogo de upload de avatar */}
+      {/* Dialogs */}
       <AvatarUploadDialog
         open={profileActions.uploadDialogOpen}
         onOpenChange={profileActions.setUploadDialogOpen}
@@ -187,8 +404,6 @@ const Profile = () => {
         hasFile={!!profileActions.avatarFile}
         onAvatarUploaded={() => refetch()}
       />
-
-      {/* Diálogo de upload de cover */}
       <CoverUploadDialog
         open={profileActions.coverUploadDialogOpen}
         onOpenChange={profileActions.setCoverUploadDialogOpen}
@@ -198,13 +413,21 @@ const Profile = () => {
         onUpload={profileActions.handleCoverUpdate}
         hasFile={!!profileActions.coverFile}
       />
-
-      {/* Diálogo de confirmação de exclusão de conta */}
       <DeleteAccountDialog
         open={profileActions.deleteDialogOpen}
         onOpenChange={profileActions.setDeleteDialogOpen}
         onConfirm={profileActions.confirmDeleteAccount}
         loading={profileActions.isDeleting}
+      />
+      <ElegantAlert
+        isOpen={showLogoutAlert}
+        onClose={() => setShowLogoutAlert(false)}
+        title="Sair da conta"
+        message="Tem certeza que deseja sair da sua conta?"
+        onConfirm={handleLogout}
+        confirmText="Sair agora"
+        cancelText="Cancelar"
+        type="confirm"
       />
     </div>
   );
