@@ -305,12 +305,18 @@ const Profile = () => {
                 </div>
               )}
 
-              {/* Email Card */}
-              <div className="mt-4 w-full max-w-sm">
+              {/* Email & WhatsApp Cards */}
+              <div className="mt-4 w-full max-w-sm space-y-2">
                 <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
                   <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
                   <span className="text-sm text-foreground truncate">{displayProfile.email}</span>
                 </div>
+                {displayProfile.whatsapp && (
+                  <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                    <MessageCircle className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <span className="text-sm text-foreground truncate">{displayProfile.whatsapp}</span>
+                  </div>
+                )}
               </div>
             </div>
 
