@@ -323,15 +323,15 @@ const Profile = () => {
                   <div className="bg-black/10 px-4 py-2.5 flex flex-col gap-1.5">
                     <div className="flex items-center gap-2">
                       <div className="w-1 h-1 rounded-full bg-white/80" />
-                      <p className="text-[11px] text-white/90">Publicar anúncios sem pagar taxa</p>
+                      <p className="text-xs text-white/90">Publicar anúncios sem pagar taxa</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-1 h-1 rounded-full bg-white/80" />
-                      <p className="text-[11px] text-white/90">Editar publicações depois de postadas</p>
+                      <p className="text-xs text-white/90">Editar publicações depois de postadas</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-1 h-1 rounded-full bg-white/80" />
-                      <p className="text-[11px] text-white/90">Alterar todas as informações do anúncio</p>
+                      <p className="text-xs text-white/90">Alterar todas as informações do anúncio</p>
                     </div>
                   </div>
                 </button>
