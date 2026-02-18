@@ -1,15 +1,40 @@
 
-## Corrigir mensagem ao clicar "Anunciar Item" sem estar logado
 
-### Problema atual
-Quando o usuario nao esta logado e clica em "Anunciar Item", o codigo tenta verificar `profile?.whatsapp` e `profile?.avatar_url` — que sao `undefined` para usuarios deslogados — e mostra a mensagem "Complete seu perfil / Adicione WhatsApp e uma foto de perfil antes de anunciar", redirecionando para `/complete-sell-profile`. Isso e confuso porque o usuario nem esta logado.
+## Melhorar a pagina de Perfil (/profile)
 
-### Solucao
-Adicionar uma verificacao de login **antes** da verificacao de perfil na funcao `handleNavigateToCreateSellItem`.
+### O que muda
 
-### Alteracao
+A pagina de perfil sera simplificada, removendo a aba "Jogo" e tornando o layout mais compacto e profissional.
 
-**`src/components/sellItems/CreateSellItemCard.tsx`**
-- Na funcao `handleNavigateToCreateSellItem` (linha 29), adicionar uma verificacao no inicio:
-  - Se `!user`, mostrar toast com titulo "Login necessario" e descricao "Voce precisa estar logado para anunciar no aplicativo." (variant `destructive`) e redirecionar para `/login`. Retornar sem continuar.
-- O restante da logica (verificacao de WhatsApp/avatar) permanece igual para usuarios logados.
+### Alteracoes planejadas
+
+**1. Remover a aba "Jogo" do `UserProfileTabs.tsx`**
+- Remover a tab "Jogo" e o conteudo `GameProfileSection`
+- Manter apenas a aba "A Venda" (sem precisar de tabs se so tiver uma, exibir diretamente)
+- Adicionar uma aba "Sobre" com as informacoes do perfil (bio, cidade, instagram, etc.)
+
+**2. Simplificar `ProfileStats.tsx`**
+- Remover o card de "Moedas" (ja que o jogo nao e mais destaque)
+- Manter apenas "Publicacoes" e "A Venda"
+- Layout mais compacto com cards menores
+
+**3. Reorganizar o `Profile.tsx`**
+- Mover os botoes de "Suporte via WhatsApp" e "Sair da conta" para fora da secao do jogo, colocando-os no final da pagina
+- Layout mais limpo e direto
+
+**4. Atualizar `GameProfileSection.tsx`**
+- Nao sera mais importado nas tabs do perfil (pode continuar existindo para uso em outros lugares)
+
+### Resultado esperado
+
+- Perfil mais limpo com 2 stats (Publicacoes, A Venda)
+- Tabs: "Sobre" (informacoes pessoais) e "A Venda" (itens)
+- Botoes de Suporte e Logout no final da pagina
+- Visual mais profissional e compacto
+
+### Detalhes tecnicos
+
+- **`src/components/profile/UserProfileTabs.tsx`**: Substituir tab "Jogo" por tab "Sobre" com informacoes do perfil (bio, cidade, bairro, instagram, genero, etc.). Remover import do `GameProfileSection`.
+- **`src/components/profile/ProfileStats.tsx`**: Remover stat "Moedas", mudar grid de 3 para 2 colunas.
+- **`src/pages/Profile.tsx`**: Adicionar `WhatsAppButton` e `LogoutButton` apos as tabs, fora do contexto do jogo.
+
