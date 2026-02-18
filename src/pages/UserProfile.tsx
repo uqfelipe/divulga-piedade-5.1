@@ -4,7 +4,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, MessageCircleMore, Mail, Instagram } from "lucide-react";
+import { ArrowLeft, MessageCircleMore, Mail, Instagram, ShieldCheck, Crown, BadgeCheck, Clock, ChevronRight } from "lucide-react";
 import UserProfileHeader from "@/components/profile/UserProfileHeader";
 import UserProfileTabs from "@/components/profile/UserProfileTabs";
 import UserProfileSkeleton from "@/components/profile/UserProfileSkeleton";
@@ -12,6 +12,7 @@ import UserProfileError from "@/components/profile/UserProfileError";
 import ProfileCover from "@/components/profile/ProfileCover";
 import ProfileStats from "@/components/profile/ProfileStats";
 import { formatPhone } from "@/utils/phoneMask";
+import { isVerifiedActive, getVerifiedDaysRemaining, getVerifiedProgress } from "@/utils/verifiedStatus";
 
 const UserProfile = () => {
   const { userId } = useParams<{ userId: string }>();
@@ -62,6 +63,10 @@ const UserProfile = () => {
     ? `${profile.avatar_url}?t=${Date.now()}`
     : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=random`;
 
+  const isVerified = isVerifiedActive(profile.is_verified, profile.verified_expires_at);
+  const verifiedDaysRemaining = getVerifiedDaysRemaining(profile.verified_expires_at);
+  const verifiedProgress = getVerifiedProgress(profile.verified_at, profile.verified_expires_at);
+
   const displayProfile = {
     name: profile.name || '',
     email: profile.email || '',
@@ -100,79 +105,138 @@ const UserProfile = () => {
         <ArrowLeft className="h-5 w-5" />
       </Button>
       
-      <main className="flex-1 container max-w-5xl mx-auto pb-12">
-        {/* Cover Image */}
-        <ProfileCover 
-          coverUrl={profile.cover_url || undefined}
-          isOwnProfile={false}
-        />
-        
-        <div className="px-4 md:px-6">
-          {/* Profile Header - Avatar positioned over cover */}
-          <div className="-mt-20 mb-4">
+      <main className="flex-1">
+        <div className="animate-fade-in">
+          {/* Cover */}
+          <div className="relative w-full h-44 md:h-52">
+            {profile.cover_url ? (
+              <div
+                className="absolute inset-0 bg-cover bg-center"
+                style={{ backgroundImage: `url(${profile.cover_url})` }}
+              />
+            ) : (
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/80 via-primary/60 to-primary/40" />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/20" />
+          </div>
+
+          {/* Avatar overlapping cover */}
+          <div className="flex flex-col items-center -mt-20 relative z-10 px-4">
             <UserProfileHeader 
               profile={profile}
               displayName={displayName}
               avatarUrl={avatarUrl}
               age={age}
             />
+
+            {/* Verified Status Card */}
+            <div className="mt-4 w-full max-w-sm">
+              {isVerified ? (
+                <div className="w-full mb-2 bg-gradient-to-br from-green-600 via-green-500 to-emerald-500 rounded-2xl overflow-hidden shadow-lg">
+                  <div className="p-4 pb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
+                        <BadgeCheck className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-white text-sm">Selo Verificado Ativo</p>
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <Clock className="w-3 h-3 text-white/80" />
+                          <p className="text-[11px] text-white/80">
+                            {verifiedDaysRemaining > 0
+                              ? `Expira em ${verifiedDaysRemaining} dia${verifiedDaysRemaining !== 1 ? 's' : ''}`
+                              : 'Expirando hoje'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="px-4 pb-3">
+                    <div className="w-full h-1.5 bg-white/20 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-white/80 rounded-full transition-all"
+                        style={{ width: `${verifiedProgress}%` }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-white/60 mt-1 text-right">{verifiedProgress}% restante</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="w-full mb-2 bg-gradient-to-br from-primary via-primary/90 to-primary/70 rounded-2xl overflow-hidden shadow-lg text-left">
+                  <div className="p-4 pb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
+                        <ShieldCheck className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-white text-sm">Plano Free</p>
+                        <p className="text-[11px] text-white/80">Sem selo verificado</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Contact Info Cards */}
+            <div className="mt-2 w-full max-w-sm space-y-2">
+              {/* Username */}
+              {profile.username && (
+                <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                  <span className="text-sm text-muted-foreground shrink-0">@</span>
+                  <span className="text-sm text-foreground truncate">{profile.username}</span>
+                </div>
+              )}
+
+              {/* WhatsApp */}
+              {profile.whatsapp && (
+                <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                  <MessageCircleMore className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="text-sm text-foreground truncate">{formatPhone(profile.whatsapp)}</span>
+                </div>
+              )}
+
+              {/* Email */}
+              {profile.email && (
+                <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                  <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="text-sm text-foreground truncate">{profile.email}</span>
+                </div>
+              )}
+
+              {/* Instagram */}
+              {profile.instagram && (
+                <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                  <Instagram className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <a 
+                    href={`https://instagram.com/${profile.instagram.replace('@', '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-foreground truncate hover:text-primary transition-colors"
+                  >
+                    @{profile.instagram.replace('@', '')}
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Contact Info Cards */}
-          <div className="w-full max-w-sm mx-auto space-y-2 mb-6">
-            {/* Username */}
-            {profile.username && (
-              <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
-                <span className="text-sm text-muted-foreground shrink-0">@</span>
-                <span className="text-sm text-foreground truncate">{profile.username}</span>
-              </div>
-            )}
-
-            {/* WhatsApp */}
-            {profile.whatsapp && (
-              <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
-                <MessageCircleMore className="w-4 h-4 text-muted-foreground shrink-0" />
-                <span className="text-sm text-foreground truncate">{formatPhone(profile.whatsapp)}</span>
-              </div>
-            )}
-
-            {/* Email */}
-            {profile.email && (
-              <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
-                <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
-                <span className="text-sm text-foreground truncate">{profile.email}</span>
-              </div>
-            )}
-
-            {/* Instagram */}
-            {profile.instagram && (
-              <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
-                <Instagram className="w-4 h-4 text-muted-foreground shrink-0" />
-                <a 
-                  href={`https://instagram.com/${profile.instagram.replace('@', '')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-foreground truncate hover:text-primary transition-colors"
-                >
-                  @{profile.instagram.replace('@', '')}
-                </a>
-              </div>
-            )}
+          {/* Content below */}
+          <div className="px-4 md:px-6 mt-6 max-w-sm mx-auto pb-12">
+            {/* Stats */}
+            <ProfileStats 
+              postsCount={posts.length}
+              sellItemsCount={sellItems.length}
+            />
+            
+            {/* Tabs */}
+            <UserProfileTabs 
+              userId={userId || ""}
+              displayProfile={displayProfile}
+              sellItems={sellItems}
+              isProfileComplete={isProfileComplete()}
+            />
           </div>
-
-          {/* Stats */}
-          <ProfileStats 
-            postsCount={posts.length}
-            sellItemsCount={sellItems.length}
-          />
-          
-          {/* Tabs */}
-          <UserProfileTabs 
-            userId={userId || ""}
-            displayProfile={displayProfile}
-            sellItems={sellItems}
-            isProfileComplete={isProfileComplete()}
-          />
         </div>
       </main>
     </div>
