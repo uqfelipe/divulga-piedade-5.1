@@ -1,64 +1,68 @@
 
+# Redesign da Pagina do Usuario (/user/:id)
 
-## Logica de Vencimento do Selo Verificado
+## Objetivo
+Reestruturar a pagina de perfil publico para seguir o mesmo layout visual da pagina /profile, mantendo consistencia entre as duas experiencias.
 
-### Resumo
+## Mudancas Principais
 
-Adicionar sistema de vencimento ao selo verificado, salvando data de ativacao e expiracao, mostrando o tempo restante no perfil e diferenciando plano "Free" vs "Verificado".
+### 1. Simplificar o UserProfileHeader
+O header atual exibe muitas informacoes em um grid de cards (idade, genero, religiao, etc.). Sera simplificado para mostrar apenas:
+- Avatar grande com efeito de sobreposicao na capa (como /profile)
+- Nome com selo verificado
+- Badge de plano (Verificado/Free)
+- Badge de role (Admin/Moderador)
 
-### O que muda
+### 2. Adicionar cards de contato no estilo do /profile
+Abaixo do header, adicionar os cards com estilo `bg-muted/50 rounded-xl`:
+- Username (@handle)
+- WhatsApp (formatado com mascara brasileira)
+- Email
+- Instagram (se disponivel)
 
-1. **Banco de dados**: Adicionar colunas `verified_at` e `verified_expires_at` na tabela `profiles`
-2. **Webhook**: Quando o pagamento for confirmado, salvar as datas de verificacao (30 dias de duracao)
-3. **Edge Function create-verified-payment**: Permitir renovacao quando o selo estiver expirado
-4. **Pagina de Perfil**: Mostrar card com status do plano (Free ou Verificado), tempo restante e opcao de renovar
-5. **Logica de verificacao**: Considerar `is_verified = true` apenas se `verified_expires_at` ainda nao expirou
+### 3. Manter as abas existentes
+As abas "Sobre" e "A Venda" continuam funcionando, com as informacoes detalhadas (bio, localizacao, relacionamento, etc.) na aba "Sobre".
 
-### Detalhes
+### 4. Manter ProfileStats
+Os cards de estatisticas (Publicacoes e A Venda) continuam no mesmo lugar.
 
-#### 1. Migracao SQL
+---
 
-Adicionar duas colunas na tabela `profiles`:
+## Detalhes Tecnicos
 
-```sql
-ALTER TABLE profiles ADD COLUMN verified_at timestamptz DEFAULT NULL;
-ALTER TABLE profiles ADD COLUMN verified_expires_at timestamptz DEFAULT NULL;
+### Arquivo: `src/components/profile/UserProfileHeader.tsx`
+- Remover o grid de cards informativos (idade, genero, religiao, cidade, instagram)
+- Remover a bio do header (ja existe na aba "Sobre")
+- Adicionar badge de plano (Verificado/Free) usando `isVerifiedActive()` do utils
+- Manter avatar, nome, selo verificado e role badge
+- Reduzir o tamanho do avatar de `w-40 h-40` para `w-32 h-32` para ficar igual ao /profile
+
+### Arquivo: `src/pages/UserProfile.tsx`
+- Adicionar secao de cards de contato (username, whatsapp, email, instagram) entre o header e os stats
+- Importar `formatPhone` para exibir o WhatsApp formatado
+- Importar icones necessarios (MessageCircleMore, Mail, Instagram)
+- Usar `isVerifiedActive` para verificar status do selo
+
+### Arquivo: `src/components/profile/UserProfileTabs.tsx`
+- Nenhuma mudanca significativa - as abas ja exibem as informacoes detalhadas corretamente
+
+### Estrutura visual final:
+```text
++---------------------------+
+|        CAPA (cover)       |
++---------------------------+
+|        [Avatar]           |
+|      Nome + Selo          |
+|    Badge Plano/Free       |
+|    Badge Role (se tiver)  |
++---------------------------+
+|  @ username               |
+|  WhatsApp formatado       |
+|  Email                    |
+|  Instagram (se tiver)     |
++---------------------------+
+|  [Stats: Posts | A Venda] |
++---------------------------+
+|  [Tabs: Sobre | A Venda]  |
++---------------------------+
 ```
-
-#### 2. Webhook (misticpay-webhook)
-
-No bloco `verified_badge`, alem de setar `is_verified: true`, salvar:
-- `verified_at`: data atual
-- `verified_expires_at`: data atual + 30 dias
-
-#### 3. Edge Function (create-verified-payment)
-
-Alterar a verificacao: em vez de bloquear se `is_verified = true`, verificar se o selo ainda esta ativo (nao expirado). Se expirado, permitir nova compra (renovacao).
-
-#### 4. Perfil (/profile)
-
-- Para usuarios verificados: mostrar card com tempo restante (ex: "Expira em 15 dias"), barra de progresso visual e botao de renovar quando proximo do vencimento
-- Para usuarios nao verificados: manter o card atual "Obter Selo Verificado"
-- Mostrar badge "Plano Free" ou "Plano Verificado" abaixo do nome
-- Logica: se `verified_expires_at` passou, tratar como nao verificado e atualizar `is_verified = false` automaticamente
-
-#### 5. Logica de exibicao do selo
-
-Criar um helper que verifica se o usuario esta realmente verificado checando:
-- `is_verified === true` E `verified_expires_at > now()`
-
-Se expirado, o selo nao aparece e o usuario ve o card de "Obter Verificado" novamente.
-
-### Secao tecnica
-
-**Arquivos a modificar:**
-- `supabase/functions/misticpay-webhook/index.ts` - Adicionar `verified_at` e `verified_expires_at` no update
-- `supabase/functions/create-verified-payment/index.ts` - Permitir renovacao de selo expirado
-- `src/pages/Profile.tsx` - Adicionar card de status do plano com tempo restante
-- `src/hooks/profile/useProfileData.tsx` - Incluir `verified_at` e `verified_expires_at` nos dados
-
-**Migracao SQL:**
-- Adicionar colunas `verified_at` e `verified_expires_at` em `profiles`
-
-**Duracao do selo:** 30 dias a partir da data de pagamento confirmado.
-
