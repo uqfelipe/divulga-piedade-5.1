@@ -1,66 +1,64 @@
 
 
-## Melhorar o card "Obter Verificado" no Perfil
+## Logica de Vencimento do Selo Verificado
+
+### Resumo
+
+Adicionar sistema de vencimento ao selo verificado, salvando data de ativacao e expiracao, mostrando o tempo restante no perfil e diferenciando plano "Free" vs "Verificado".
 
 ### O que muda
 
-O card "Obter Verificado" sera redesenhado com um visual premium e listara os beneficios do selo.
+1. **Banco de dados**: Adicionar colunas `verified_at` e `verified_expires_at` na tabela `profiles`
+2. **Webhook**: Quando o pagamento for confirmado, salvar as datas de verificacao (30 dias de duracao)
+3. **Edge Function create-verified-payment**: Permitir renovacao quando o selo estiver expirado
+4. **Pagina de Perfil**: Mostrar card com status do plano (Free ou Verificado), tempo restante e opcao de renovar
+5. **Logica de verificacao**: Considerar `is_verified = true` apenas se `verified_expires_at` ainda nao expirou
 
-### Alteracoes
+### Detalhes
 
-**Arquivo: `src/pages/Profile.tsx` (linhas 305-322)**
+#### 1. Migracao SQL
 
-Substituir o card atual por um novo com:
+Adicionar duas colunas na tabela `profiles`:
 
-- **Visual premium**: Gradiente dourado/amber (`from-amber-400 via-amber-500 to-orange-500`) no lugar do gradiente primary atual
-- **Secao de beneficios**: Uma area com fundo semi-transparente (`bg-black/10`) listando 3 beneficios:
-  - Publicar anuncios sem pagar taxa
-  - Editar publicacoes depois de postadas
-  - Alterar todas as informacoes do anuncio
-- **Layout**: Header com icone e titulo na parte superior, beneficios na parte inferior separados visualmente
-- **Bullets**: Pequenos circulos brancos como marcadores de lista
-
-### Resultado
-
-O card tera um visual mais atraente e informativo, incentivando usuarios a adquirir o selo ao mostrar claramente as vantagens.
-
-### Detalhes tecnicos
-
-No `src/pages/Profile.tsx`, o bloco do card (linhas 305-322) sera substituido por:
-
-```tsx
-{!isVerified && (
-  <button 
-    onClick={() => navigate('/verificado-pagamento')}
-    className="w-full mb-6 bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:scale-[1.01] text-left"
-  >
-    <div className="p-4 pb-3 flex items-center justify-between">
-      <div className="flex items-center gap-3">
-        <div className="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
-          <ShieldCheck className="w-5 h-5 text-white" />
-        </div>
-        <div>
-          <p className="font-bold text-white text-sm">Obter Selo Verificado</p>
-          <p className="text-[11px] text-white/80">Destaque-se na plataforma</p>
-        </div>
-      </div>
-      <ChevronRight className="w-5 h-5 text-white/70" />
-    </div>
-    <div className="bg-black/10 px-4 py-2.5 flex flex-col gap-1.5">
-      <div className="flex items-center gap-2">
-        <div className="w-1 h-1 rounded-full bg-white/80" />
-        <p className="text-[11px] text-white/90">Publicar anuncios sem pagar taxa</p>
-      </div>
-      <div className="flex items-center gap-2">
-        <div className="w-1 h-1 rounded-full bg-white/80" />
-        <p className="text-[11px] text-white/90">Editar publicacoes depois de postadas</p>
-      </div>
-      <div className="flex items-center gap-2">
-        <div className="w-1 h-1 rounded-full bg-white/80" />
-        <p className="text-[11px] text-white/90">Alterar todas as informacoes do anuncio</p>
-      </div>
-    </div>
-  </button>
-)}
+```sql
+ALTER TABLE profiles ADD COLUMN verified_at timestamptz DEFAULT NULL;
+ALTER TABLE profiles ADD COLUMN verified_expires_at timestamptz DEFAULT NULL;
 ```
+
+#### 2. Webhook (misticpay-webhook)
+
+No bloco `verified_badge`, alem de setar `is_verified: true`, salvar:
+- `verified_at`: data atual
+- `verified_expires_at`: data atual + 30 dias
+
+#### 3. Edge Function (create-verified-payment)
+
+Alterar a verificacao: em vez de bloquear se `is_verified = true`, verificar se o selo ainda esta ativo (nao expirado). Se expirado, permitir nova compra (renovacao).
+
+#### 4. Perfil (/profile)
+
+- Para usuarios verificados: mostrar card com tempo restante (ex: "Expira em 15 dias"), barra de progresso visual e botao de renovar quando proximo do vencimento
+- Para usuarios nao verificados: manter o card atual "Obter Selo Verificado"
+- Mostrar badge "Plano Free" ou "Plano Verificado" abaixo do nome
+- Logica: se `verified_expires_at` passou, tratar como nao verificado e atualizar `is_verified = false` automaticamente
+
+#### 5. Logica de exibicao do selo
+
+Criar um helper que verifica se o usuario esta realmente verificado checando:
+- `is_verified === true` E `verified_expires_at > now()`
+
+Se expirado, o selo nao aparece e o usuario ve o card de "Obter Verificado" novamente.
+
+### Secao tecnica
+
+**Arquivos a modificar:**
+- `supabase/functions/misticpay-webhook/index.ts` - Adicionar `verified_at` e `verified_expires_at` no update
+- `supabase/functions/create-verified-payment/index.ts` - Permitir renovacao de selo expirado
+- `src/pages/Profile.tsx` - Adicionar card de status do plano com tempo restante
+- `src/hooks/profile/useProfileData.tsx` - Incluir `verified_at` e `verified_expires_at` nos dados
+
+**Migracao SQL:**
+- Adicionar colunas `verified_at` e `verified_expires_at` em `profiles`
+
+**Duracao do selo:** 30 dias a partir da data de pagamento confirmado.
 
