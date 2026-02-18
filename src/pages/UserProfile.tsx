@@ -11,6 +11,7 @@ import ProfileIncompleteAlert from "@/components/profile/ProfileIncompleteAlert"
 import UserProfileSkeleton from "@/components/profile/UserProfileSkeleton";
 import UserProfileError from "@/components/profile/UserProfileError";
 import ProfileCover from "@/components/profile/ProfileCover";
+import ProfileStats from "@/components/profile/ProfileStats";
 
 const UserProfile = () => {
   const { userId } = useParams<{ userId: string }>();
@@ -133,8 +134,14 @@ const UserProfile = () => {
               age={age}
             />
           </div>
+
+          {/* Stats */}
+          <ProfileStats 
+            postsCount={posts.length}
+            sellItemsCount={sellItems.length}
+          />
           
-          {/* Tabs com informações do usuário, posts e itens à venda */}
+          {/* Tabs */}
           <UserProfileTabs 
             userId={userId || ""}
             displayProfile={displayProfile}
