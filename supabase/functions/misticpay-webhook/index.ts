@@ -92,9 +92,17 @@ Deno.serve(async (req) => {
       // Handle verified badge purchase
       console.log("[WEBHOOK:VERIFIED_BADGE]", { user_id: payment.user_id });
 
+      const now = new Date();
+      const expiresAt = new Date(now);
+      expiresAt.setDate(expiresAt.getDate() + 30);
+
       const { error: verifyError } = await serviceClient
         .from("profiles")
-        .update({ is_verified: true })
+        .update({
+          is_verified: true,
+          verified_at: now.toISOString(),
+          verified_expires_at: expiresAt.toISOString(),
+        })
         .eq("id", payment.user_id);
 
       if (verifyError) {

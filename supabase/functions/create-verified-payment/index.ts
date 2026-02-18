@@ -44,16 +44,20 @@ Deno.serve(async (req) => {
 
     const serviceClient = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Check if user is already verified
+    // Check if user is already verified and not expired
     const { data: profile } = await serviceClient
       .from("profiles")
-      .select("name, cpf, is_verified")
+      .select("name, cpf, is_verified, verified_expires_at")
       .eq("id", user.id)
       .single();
 
-    if (profile?.is_verified) {
+    const isStillVerified = profile?.is_verified &&
+      profile?.verified_expires_at &&
+      new Date(profile.verified_expires_at) > new Date();
+
+    if (isStillVerified) {
       return new Response(
-        JSON.stringify({ error: "Você já possui o selo verificado!" }),
+        JSON.stringify({ error: "Seu selo verificado ainda está ativo!" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

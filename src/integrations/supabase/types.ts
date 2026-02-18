@@ -792,6 +792,8 @@ export type Database = {
           theme_preference: string | null
           updated_at: string | null
           username: string | null
+          verified_at: string | null
+          verified_expires_at: string | null
           whatsapp: string | null
         }
         Insert: {
@@ -824,6 +826,8 @@ export type Database = {
           theme_preference?: string | null
           updated_at?: string | null
           username?: string | null
+          verified_at?: string | null
+          verified_expires_at?: string | null
           whatsapp?: string | null
         }
         Update: {
@@ -856,6 +860,8 @@ export type Database = {
           theme_preference?: string | null
           updated_at?: string | null
           username?: string | null
+          verified_at?: string | null
+          verified_expires_at?: string | null
           whatsapp?: string | null
         }
         Relationships: []

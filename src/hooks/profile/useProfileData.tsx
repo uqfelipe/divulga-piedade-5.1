@@ -24,7 +24,6 @@ export interface Profile {
   is_verified: boolean | null;
   email: string | null;
   funcao_user: string | null;
-  // Novos campos
   bio: string | null;
   instagram: string | null;
   relationship_status: string | null;
@@ -33,6 +32,8 @@ export interface Profile {
   gender: string | null;
   chave_pix: string | null;
   cover_url: string | null;
+  verified_at: string | null;
+  verified_expires_at: string | null;
   
   sellItems?: SellItem[];
   gameCoins?: number;
