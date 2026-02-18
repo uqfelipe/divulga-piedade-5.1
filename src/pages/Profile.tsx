@@ -306,7 +306,7 @@ const Profile = () => {
               {!isVerified && (
                 <button 
                   onClick={() => navigate('/verificado-pagamento')}
-                  className="w-full mb-6 bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:scale-[1.01] text-left"
+                  className="w-full mb-6 bg-gradient-to-br from-primary via-primary/90 to-primary/70 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:scale-[1.01] text-left"
                 >
                   <div className="p-4 pb-3 flex items-center justify-between">
                     <div className="flex items-center gap-3">
