@@ -625,21 +625,15 @@ const CreateSellItem: React.FC = () => {
                         </div>
                       );
                     } else {
-                      // Verificado mas sem imagens suficientes - mostrar APENAS sobre imagens
-                      return (
-                        <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20 space-y-1">
-                          <p className="text-sm text-destructive">• Adicione pelo menos 1 imagem para publicar</p>
-                        </div>
-                      );
+                      return null;
                     }
                   }
                   
                   // Usuários não verificados - mostrar restrições
                   const totalImgs = selectedImages.length + existingImageUrls.length;
-                  return (!hasWhatsapp || totalImgs < 1) && (
+                  return (!hasWhatsapp) && (
                     <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20 space-y-1">
                       {!hasWhatsapp && <p className="text-sm text-destructive">• Adicione um WhatsApp para publicar</p>}
-                      {totalImgs < 1 && <p className="text-sm text-destructive">• Adicione pelo menos 1 imagem</p>}
                     </div>
                   );
                 })()}
