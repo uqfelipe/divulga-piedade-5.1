@@ -38,17 +38,15 @@ const LogoutButton: React.FC<LogoutButtonProps> = ({ onLogout }) => {
   };
 
   return (
-    <div className="mt-3 mb-2 flex justify-center">
+    <>
       <Button 
-        variant="outline" 
-        size="lg"
+        variant="ghost" 
+        size="sm"
         onClick={() => setShowLogoutAlert(true)}
-        className="group relative overflow-hidden border-2 border-destructive/20 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-all duration-300 hover:scale-105 hover:shadow-lg"
+        className="w-full text-destructive hover:bg-destructive/10 transition-all duration-200"
       >
-        <span className="flex items-center gap-2">
-          <LogOut className="h-5 w-5 transition-transform group-hover:rotate-12" />
-          Sair da conta
-        </span>
+        <LogOut className="h-4 w-4 mr-2" />
+        Sair da conta
       </Button>
       
       <ElegantAlert
@@ -61,7 +59,7 @@ const LogoutButton: React.FC<LogoutButtonProps> = ({ onLogout }) => {
         confirmText="Sair agora"
         cancelText="Cancelar"
       />
-    </div>
+    </>
   );
 };
 
