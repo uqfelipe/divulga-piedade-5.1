@@ -252,38 +252,6 @@ const Profile = () => {
                 )}
               </div>
 
-              {/* Username */}
-              <div className="flex items-center gap-1 mt-0.5">
-                {isEditingUsername ? (
-                  <div className="flex flex-col items-center gap-1">
-                    <div className="flex items-center gap-1.5 bg-muted/50 p-1 rounded-full">
-                      <div className="relative">
-                        <Input value={newUsername} onChange={handleUsernameChange} className="w-44 text-center h-8 rounded-full text-sm pl-6" autoFocus disabled={isUpdatingUsername} maxLength={12} placeholder="username" />
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">@</span>
-                      </div>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 rounded-full" onClick={handleSaveUsername} disabled={isUpdatingUsername || isChecking || (newUsername !== displayProfile.username && (!!validationError || isAvailable === false)) || newUsername.length < 3}><Check className="w-4 h-4" /></Button>
-                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive rounded-full" onClick={() => { setIsEditingUsername(false); resetValidation(); }}><X className="w-4 h-4" /></Button>
-                    </div>
-                    {isChecking && <span className="text-xs text-muted-foreground">Verificando...</span>}
-                    {!isChecking && newUsername !== displayProfile.username && validationError && <span className="text-xs text-destructive">{validationError}</span>}
-                    {!isChecking && newUsername !== displayProfile.username && !validationError && isAvailable && <span className="text-xs text-green-600">✓ Disponível</span>}
-                  </div>
-                ) : (
-                  <>
-                    {displayProfile.username ? (
-                      <p className="text-sm text-primary">@{displayProfile.username}</p>
-                    ) : (
-                      <button onClick={handleStartEditUsername} className="text-xs text-muted-foreground hover:text-primary">+ Adicionar username</button>
-                    )}
-                    {displayProfile.username && !isVerified && (
-                      <button onClick={handleStartEditUsername} className="p-0.5 text-muted-foreground hover:text-primary transition-colors">
-                        <Edit className="w-3 h-3" />
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-
               {/* Plan Badge */}
               <div className={`mt-2 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${
                 isVerified 
@@ -385,8 +353,40 @@ const Profile = () => {
               )}
               </div>
 
-              {/* WhatsApp & Email Cards */}
+              {/* Username, WhatsApp & Email Cards */}
               <div className="mt-2 w-full max-w-sm space-y-2">
+                {/* Username */}
+                <div className="flex items-center justify-center gap-1">
+                  {isEditingUsername ? (
+                    <div className="flex flex-col items-center gap-1">
+                      <div className="flex items-center gap-1.5 bg-muted/50 p-1 rounded-full">
+                        <div className="relative">
+                          <Input value={newUsername} onChange={handleUsernameChange} className="w-44 text-center h-8 rounded-full text-sm pl-6" autoFocus disabled={isUpdatingUsername} maxLength={12} placeholder="username" />
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">@</span>
+                        </div>
+                        <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 rounded-full" onClick={handleSaveUsername} disabled={isUpdatingUsername || isChecking || (newUsername !== displayProfile.username && (!!validationError || isAvailable === false)) || newUsername.length < 3}><Check className="w-4 h-4" /></Button>
+                        <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive rounded-full" onClick={() => { setIsEditingUsername(false); resetValidation(); }}><X className="w-4 h-4" /></Button>
+                      </div>
+                      {isChecking && <span className="text-xs text-muted-foreground">Verificando...</span>}
+                      {!isChecking && newUsername !== displayProfile.username && validationError && <span className="text-xs text-destructive">{validationError}</span>}
+                      {!isChecking && newUsername !== displayProfile.username && !validationError && isAvailable && <span className="text-xs text-green-600">✓ Disponível</span>}
+                    </div>
+                  ) : (
+                    <>
+                      {displayProfile.username ? (
+                        <p className="text-sm text-primary">@{displayProfile.username}</p>
+                      ) : (
+                        <button onClick={handleStartEditUsername} className="text-xs text-muted-foreground hover:text-primary">+ Adicionar username</button>
+                      )}
+                      {displayProfile.username && !isVerified && (
+                        <button onClick={handleStartEditUsername} className="p-0.5 text-muted-foreground hover:text-primary transition-colors">
+                          <Edit className="w-3 h-3" />
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+
                 {/* WhatsApp editable */}
                 <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
                   <MessageCircle className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -433,8 +433,6 @@ const Profile = () => {
 
             {/* Content Section */}
             <div className="px-4 mt-6 pb-8 max-w-sm mx-auto">
-
-
 
               {/* Menu Items */}
               <div className="space-y-1">
