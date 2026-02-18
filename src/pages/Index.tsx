@@ -20,16 +20,6 @@ const UsersSection = lazy(() => import('../components/home/UsersSection'));
 const NewsSection = lazy(() => import('../components/home/NewsSection'));
 const SellItemsSection = lazy(() => import('../components/home/SellItemsSection'));
 
-const SectionSkeleton = () => (
-  <div className="mb-8">
-    <Skeleton className="h-6 w-36 mb-4" />
-    <div className="grid grid-cols-2 gap-4">
-      <Skeleton className="h-40 w-full rounded-xl" />
-      <Skeleton className="h-40 w-full rounded-xl" />
-    </div>
-  </div>
-);
-
 const Index = () => {
   const [vehicleFilter, setVehicleFilter] = useState<VehicleFilter>('all');
   const { user } = useAuth();

@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { logger } from '@/utils/logger';
 import Header from '../components/Header';
 import ScrollToTop from '../components/ScrollToTop';
 import BottomNavigation from '../components/BottomNavigation';
@@ -70,7 +71,7 @@ const MySellItems: React.FC = () => {
       setMyItems(processedData);
       setFilteredItems(processedData);
     } catch (err) {
-      console.error('Error fetching my items:', err);
+      logger.error('Error fetching my items:', err);
     } finally {
       setLoading(false);
       setLoaded(true);
@@ -99,7 +100,7 @@ const MySellItems: React.FC = () => {
       }
       setPendingPayments(Array.from(seen.values()));
     } catch (err) {
-      console.error('Error fetching pending payments:', err);
+      logger.error('Error fetching pending payments:', err);
     }
   };
 
@@ -146,7 +147,7 @@ const MySellItems: React.FC = () => {
       toast({ title: 'Sucesso', description: `Anúncio marcado como ${label}!` });
       return true;
     } catch (err) {
-      console.error('Error marking as sold:', err);
+      logger.error('Error marking as sold:', err);
       toast({ title: 'Erro', description: 'Não foi possível atualizar o anúncio', variant: 'destructive' });
       return false;
     }
@@ -167,7 +168,7 @@ const MySellItems: React.FC = () => {
       toast({ title: 'Sucesso', description: 'Anúncio disponível novamente!' });
       return true;
     } catch (err) {
-      console.error('Error marking as available:', err);
+      logger.error('Error marking as available:', err);
       toast({ title: 'Erro', description: 'Não foi possível reativar o anúncio', variant: 'destructive' });
       return false;
     }
