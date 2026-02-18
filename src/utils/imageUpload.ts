@@ -26,7 +26,7 @@ export const uploadImageToSupabase = async (
         
         processedFile = await compressImage(file, options);
       } catch (compressError) {
-        console.warn('[Upload] Falha na compressão, usando arquivo original:', compressError);
+        logger.warn('[Upload] Falha na compressão, usando arquivo original:', compressError);
       }
     }
 

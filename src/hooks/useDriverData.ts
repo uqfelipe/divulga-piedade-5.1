@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { logger } from '@/utils/logger';
 
 export interface WorkingHoursEntry {
   open: string;
@@ -134,7 +135,7 @@ export const useDriverData = (driverId: string | undefined): UseDriverDataReturn
           setError('Motorista não encontrado');
         }
       } catch (err) {
-        console.error('Error fetching driver:', err);
+        logger.error('Error fetching driver:', err);
         setError('Falha ao carregar dados do motorista');
       } finally {
         setLoading(false);

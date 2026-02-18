@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { logger } from "@/utils/logger";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import ProfileField from "./ProfileField";
@@ -290,7 +291,7 @@ const EditProfileDialog: React.FC<EditProfileDialogProps> = ({
         description: "Suas informações foram atualizadas com sucesso.",
       });
     } catch (error) {
-      console.error("Error updating profile:", error);
+      logger.error("Error updating profile:", error);
       toast({
         title: "Erro ao atualizar perfil",
         description: "Não foi possível atualizar seu perfil. Tente novamente.",
