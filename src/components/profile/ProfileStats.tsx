@@ -34,13 +34,13 @@ const ProfileStats: React.FC<ProfileStatsProps> = ({
           className="overflow-hidden hover:shadow-lg transition-all duration-300 hover:scale-105 animate-fade-in"
           style={{ animationDelay: `${index * 0.1}s` }}
         >
-          <CardContent className="p-4 md:p-6">
+          <CardContent className="p-3">
             <div className="flex flex-col items-center text-center">
-              <div className={`bg-gradient-to-br ${stat.gradient} p-2 md:p-3 rounded-full mb-2 md:mb-3`}>
-                <stat.icon className="w-4 h-4 md:w-5 md:h-5 text-white" />
+              <div className={`bg-gradient-to-br ${stat.gradient} p-1.5 rounded-full mb-1.5`}>
+                <stat.icon className="w-3.5 h-3.5 text-white" />
               </div>
-              <p className="text-xl md:text-2xl font-bold text-foreground">{stat.value}</p>
-              <p className="text-xs md:text-sm text-muted-foreground mt-1">{stat.label}</p>
+              <p className="text-lg font-bold text-foreground">{stat.value}</p>
+              <p className="text-xs text-muted-foreground">{stat.label}</p>
             </div>
           </CardContent>
         </Card>
