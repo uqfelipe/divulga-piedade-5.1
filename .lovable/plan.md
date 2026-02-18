@@ -1,40 +1,66 @@
 
 
-## Melhorar a pagina de Perfil (/profile)
+## Melhorar o card "Obter Verificado" no Perfil
 
 ### O que muda
 
-A pagina de perfil sera simplificada, removendo a aba "Jogo" e tornando o layout mais compacto e profissional.
+O card "Obter Verificado" sera redesenhado com um visual premium e listara os beneficios do selo.
 
-### Alteracoes planejadas
+### Alteracoes
 
-**1. Remover a aba "Jogo" do `UserProfileTabs.tsx`**
-- Remover a tab "Jogo" e o conteudo `GameProfileSection`
-- Manter apenas a aba "A Venda" (sem precisar de tabs se so tiver uma, exibir diretamente)
-- Adicionar uma aba "Sobre" com as informacoes do perfil (bio, cidade, instagram, etc.)
+**Arquivo: `src/pages/Profile.tsx` (linhas 305-322)**
 
-**2. Simplificar `ProfileStats.tsx`**
-- Remover o card de "Moedas" (ja que o jogo nao e mais destaque)
-- Manter apenas "Publicacoes" e "A Venda"
-- Layout mais compacto com cards menores
+Substituir o card atual por um novo com:
 
-**3. Reorganizar o `Profile.tsx`**
-- Mover os botoes de "Suporte via WhatsApp" e "Sair da conta" para fora da secao do jogo, colocando-os no final da pagina
-- Layout mais limpo e direto
+- **Visual premium**: Gradiente dourado/amber (`from-amber-400 via-amber-500 to-orange-500`) no lugar do gradiente primary atual
+- **Secao de beneficios**: Uma area com fundo semi-transparente (`bg-black/10`) listando 3 beneficios:
+  - Publicar anuncios sem pagar taxa
+  - Editar publicacoes depois de postadas
+  - Alterar todas as informacoes do anuncio
+- **Layout**: Header com icone e titulo na parte superior, beneficios na parte inferior separados visualmente
+- **Bullets**: Pequenos circulos brancos como marcadores de lista
 
-**4. Atualizar `GameProfileSection.tsx`**
-- Nao sera mais importado nas tabs do perfil (pode continuar existindo para uso em outros lugares)
+### Resultado
 
-### Resultado esperado
-
-- Perfil mais limpo com 2 stats (Publicacoes, A Venda)
-- Tabs: "Sobre" (informacoes pessoais) e "A Venda" (itens)
-- Botoes de Suporte e Logout no final da pagina
-- Visual mais profissional e compacto
+O card tera um visual mais atraente e informativo, incentivando usuarios a adquirir o selo ao mostrar claramente as vantagens.
 
 ### Detalhes tecnicos
 
-- **`src/components/profile/UserProfileTabs.tsx`**: Substituir tab "Jogo" por tab "Sobre" com informacoes do perfil (bio, cidade, bairro, instagram, genero, etc.). Remover import do `GameProfileSection`.
-- **`src/components/profile/ProfileStats.tsx`**: Remover stat "Moedas", mudar grid de 3 para 2 colunas.
-- **`src/pages/Profile.tsx`**: Adicionar `WhatsAppButton` e `LogoutButton` apos as tabs, fora do contexto do jogo.
+No `src/pages/Profile.tsx`, o bloco do card (linhas 305-322) sera substituido por:
+
+```tsx
+{!isVerified && (
+  <button 
+    onClick={() => navigate('/verificado-pagamento')}
+    className="w-full mb-6 bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:scale-[1.01] text-left"
+  >
+    <div className="p-4 pb-3 flex items-center justify-between">
+      <div className="flex items-center gap-3">
+        <div className="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
+          <ShieldCheck className="w-5 h-5 text-white" />
+        </div>
+        <div>
+          <p className="font-bold text-white text-sm">Obter Selo Verificado</p>
+          <p className="text-[11px] text-white/80">Destaque-se na plataforma</p>
+        </div>
+      </div>
+      <ChevronRight className="w-5 h-5 text-white/70" />
+    </div>
+    <div className="bg-black/10 px-4 py-2.5 flex flex-col gap-1.5">
+      <div className="flex items-center gap-2">
+        <div className="w-1 h-1 rounded-full bg-white/80" />
+        <p className="text-[11px] text-white/90">Publicar anuncios sem pagar taxa</p>
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="w-1 h-1 rounded-full bg-white/80" />
+        <p className="text-[11px] text-white/90">Editar publicacoes depois de postadas</p>
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="w-1 h-1 rounded-full bg-white/80" />
+        <p className="text-[11px] text-white/90">Alterar todas as informacoes do anuncio</p>
+      </div>
+    </div>
+  </button>
+)}
+```
 
