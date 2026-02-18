@@ -27,6 +27,16 @@ const CreateSellItemCard: React.FC = () => {
     : defaultAvatarImg;
   
   const handleNavigateToCreateSellItem = () => {
+    if (!user) {
+      toast({
+        title: "Login necessário",
+        description: "Você precisa estar logado para anunciar no aplicativo.",
+        variant: "destructive",
+      });
+      navigate('/login');
+      return;
+    }
+
     const hasWhatsapp = profile?.whatsapp && profile.whatsapp.trim().length > 0;
     const hasAvatar = profile?.avatar_url && profile.avatar_url.trim().length > 0;
     
