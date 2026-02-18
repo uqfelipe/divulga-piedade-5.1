@@ -188,21 +188,6 @@ const UserProfile = () => {
                 </div>
               )}
 
-              {/* WhatsApp */}
-              {profile.whatsapp && (
-                <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
-                  <MessageCircleMore className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <span className="text-sm text-foreground truncate">{formatPhone(profile.whatsapp)}</span>
-                </div>
-              )}
-
-              {/* Email */}
-              {profile.email && (
-                <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
-                  <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <span className="text-sm text-foreground truncate">{profile.email}</span>
-                </div>
-              )}
 
               {/* Instagram */}
               {profile.instagram && (
