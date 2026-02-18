@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logger } from "@/utils/logger";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Camera, Mail, ShieldCheck, MessageCircle, LogOut, ChevronRight, BadgeCheck, Edit, Check, X } from "lucide-react";
+import { Camera, Mail, ShieldCheck, MessageCircle, LogOut, ChevronRight, BadgeCheck, Edit, Check, X, Clock, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VerifiedBadge } from "@/components/common/VerifiedBadge";
@@ -24,6 +24,7 @@ import { toast as sonnerToast } from "sonner";
 import ElegantAlert from "@/components/common/ElegantAlert";
 import { cleanLogout } from "@/utils/cleanLogout";
 import { useRef } from "react";
+import { isVerifiedActive, getVerifiedDaysRemaining, getVerifiedProgress } from "@/utils/verifiedStatus";
 
 const Profile = () => {
   const { user } = useAuth();
@@ -99,7 +100,9 @@ const Profile = () => {
     };
   }, []);
 
-  const isVerified = profile?.is_verified || false;
+  const isVerified = isVerifiedActive(profile?.is_verified, profile?.verified_expires_at);
+  const verifiedDaysRemaining = getVerifiedDaysRemaining(profile?.verified_expires_at);
+  const verifiedProgress = getVerifiedProgress(profile?.verified_at, profile?.verified_expires_at);
   const displayAvatar = displayProfile.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayProfile.name || "U")}&background=random`;
 
   // Name handlers
@@ -276,13 +279,24 @@ const Profile = () => {
                 )}
               </div>
 
-              {/* Verified Badge */}
-              {isVerified && (
-                <div className="mt-2 flex items-center gap-1.5 bg-green-500/10 text-green-600 px-3 py-1 rounded-full text-xs font-medium">
-                  <BadgeCheck className="w-3.5 h-3.5" />
-                  Conta Verificada
-                </div>
-              )}
+              {/* Plan Badge */}
+              <div className={`mt-2 flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium ${
+                isVerified 
+                  ? 'bg-green-500/10 text-green-600' 
+                  : 'bg-muted text-muted-foreground'
+              }`}>
+                {isVerified ? (
+                  <>
+                    <Crown className="w-3.5 h-3.5" />
+                    Plano Verificado
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Plano Free
+                  </>
+                )}
+              </div>
 
               {/* Role Badge */}
               {(isAdmin || isModerator) && (
@@ -302,8 +316,47 @@ const Profile = () => {
 
             {/* Content Section */}
             <div className="px-4 mt-6 pb-8 max-w-sm mx-auto">
-              {/* Get Verified Card */}
-              {!isVerified && (
+              {/* Get Verified / Verified Status Card */}
+              {isVerified ? (
+                <div className="w-full mb-6 bg-gradient-to-br from-green-600 via-green-500 to-emerald-500 rounded-2xl overflow-hidden shadow-lg">
+                  <div className="p-4 pb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
+                        <BadgeCheck className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-white text-sm">Selo Verificado Ativo</p>
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <Clock className="w-3 h-3 text-white/80" />
+                          <p className="text-[11px] text-white/80">
+                            {verifiedDaysRemaining > 0 
+                              ? `Expira em ${verifiedDaysRemaining} dia${verifiedDaysRemaining !== 1 ? 's' : ''}`
+                              : 'Expirando hoje'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  {/* Progress bar */}
+                  <div className="px-4 pb-3">
+                    <div className="w-full h-1.5 bg-white/20 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-white/80 rounded-full transition-all"
+                        style={{ width: `${verifiedProgress}%` }}
+                      />
+                    </div>
+                    <p className="text-[10px] text-white/60 mt-1 text-right">{verifiedProgress}% restante</p>
+                  </div>
+                  {verifiedDaysRemaining <= 7 && (
+                    <button 
+                      onClick={() => navigate('/verificado-pagamento')}
+                      className="w-full bg-white/15 px-4 py-2.5 text-center text-xs font-medium text-white hover:bg-white/25 transition-colors"
+                    >
+                      Renovar Selo Verificado
+                    </button>
+                  )}
+                </div>
+              ) : (
                 <button 
                   onClick={() => navigate('/verificado-pagamento')}
                   className="w-full mb-6 bg-gradient-to-br from-primary via-primary/90 to-primary/70 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:scale-[1.01] text-left"
@@ -339,7 +392,7 @@ const Profile = () => {
 
               {/* Menu Items */}
               <div className="space-y-1">
-                {/* Verificação */}
+                {/* Verificação - only show if verified */}
                 {isVerified && (
                   <button 
                     onClick={() => navigate('/verificado-pagamento')}
