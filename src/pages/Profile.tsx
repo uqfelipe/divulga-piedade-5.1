@@ -140,7 +140,6 @@ const Profile = () => {
               <ProfileStats 
                 postsCount={0}
                 sellItemsCount={profile?.sellItems?.length || 0}
-                gameCoins={profile?.gameCoins || 0}
               />
               
               {/* Tabs with Profile Info and User Content */}
@@ -162,10 +161,15 @@ const Profile = () => {
                   religion: displayProfile.religion,
                   gender: displayProfile.gender,
                 }}
-                
                 sellItems={profile?.sellItems || []}
                 isProfileComplete={true}
               />
+
+              {/* Botões de ação */}
+              <div className="mt-8 space-y-3 pb-4">
+                <WhatsAppButton />
+                <LogoutButton />
+              </div>
             </div>
           </div>
         )}
