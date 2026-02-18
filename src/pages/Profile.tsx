@@ -34,7 +34,11 @@ const Profile = () => {
   const { toast } = useToast();
   const [initialLoadAttempted, setInitialLoadAttempted] = useState(false);
   const { isAdmin, isModerator } = useUserRole();
-  
+
+  // WhatsApp editing
+  const [isEditingWhatsapp, setIsEditingWhatsapp] = useState(false);
+  const [newWhatsapp, setNewWhatsapp] = useState("");
+  const [isUpdatingWhatsapp, setIsUpdatingWhatsapp] = useState(false);
 
   // Name editing
   const [isEditingName, setIsEditingName] = useState(false);
@@ -311,12 +315,42 @@ const Profile = () => {
                   <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
                   <span className="text-sm text-foreground truncate">{displayProfile.email}</span>
                 </div>
-                {displayProfile.whatsapp && (
-                  <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
-                    <MessageCircle className="w-4 h-4 text-muted-foreground shrink-0" />
-                    <span className="text-sm text-foreground truncate">{displayProfile.whatsapp}</span>
-                  </div>
-                )}
+                {/* WhatsApp editable */}
+                <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                  <MessageCircle className="w-4 h-4 text-muted-foreground shrink-0" />
+                  {isEditingWhatsapp ? (
+                    <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                      <Input
+                        value={newWhatsapp}
+                        onChange={(e) => setNewWhatsapp(e.target.value.replace(/[^0-9]/g, ''))}
+                        className="h-7 text-sm flex-1"
+                        autoFocus
+                        disabled={isUpdatingWhatsapp}
+                        maxLength={15}
+                        placeholder="55339XXXXXXXX"
+                      />
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 shrink-0" onClick={async () => {
+                        if (!user || !newWhatsapp.trim()) { setIsEditingWhatsapp(false); return; }
+                        setIsUpdatingWhatsapp(true);
+                        try {
+                          const { error } = await supabase.from('profiles').update({ whatsapp: newWhatsapp.trim() }).eq('id', user.id);
+                          if (error) throw error;
+                          sonnerToast.success("WhatsApp atualizado!");
+                          refetch();
+                        } catch { sonnerToast.error("Erro ao atualizar."); }
+                        finally { setIsUpdatingWhatsapp(false); setIsEditingWhatsapp(false); }
+                      }} disabled={isUpdatingWhatsapp}><Check className="w-4 h-4" /></Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive shrink-0" onClick={() => setIsEditingWhatsapp(false)} disabled={isUpdatingWhatsapp}><X className="w-4 h-4" /></Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <span className="text-sm text-foreground truncate">{displayProfile.whatsapp || "Adicionar WhatsApp"}</span>
+                      <button onClick={() => { setNewWhatsapp(displayProfile.whatsapp || ""); setIsEditingWhatsapp(true); }} className="p-0.5 text-muted-foreground hover:text-primary transition-colors shrink-0 ml-auto">
+                        <Edit className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
