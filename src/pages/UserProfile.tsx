@@ -4,33 +4,28 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MessageCircleMore, Mail, Instagram } from "lucide-react";
 import UserProfileHeader from "@/components/profile/UserProfileHeader";
 import UserProfileTabs from "@/components/profile/UserProfileTabs";
-import ProfileIncompleteAlert from "@/components/profile/ProfileIncompleteAlert";
 import UserProfileSkeleton from "@/components/profile/UserProfileSkeleton";
 import UserProfileError from "@/components/profile/UserProfileError";
 import ProfileCover from "@/components/profile/ProfileCover";
 import ProfileStats from "@/components/profile/ProfileStats";
+import { formatPhone } from "@/utils/phoneMask";
 
 const UserProfile = () => {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
   const { profile, posts, sellItems, loading, error } = useUserProfile(userId || "");
 
-  // Calcula a idade a partir da data de nascimento
   const calculateAge = (birthdayStr: string | null) => {
     if (!birthdayStr) return null;
-    
     const parts = birthdayStr.split('/');
     if (parts.length !== 3) return null;
-    
     const day = parseInt(parts[0], 10);
     const month = parseInt(parts[1], 10);
     const year = parseInt(parts[2], 10);
-    
     if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
-    
     const birthday = new Date(year, month - 1, day);
     const ageDifMs = Date.now() - birthday.getTime();
     const ageDate = new Date(ageDifMs);
@@ -39,7 +34,6 @@ const UserProfile = () => {
 
   const handleBackClick = () => navigate(-1);
 
-  // Early return for loading state
   if (loading) {
     return (
       <div className="flex flex-col min-h-screen bg-background">
@@ -51,7 +45,6 @@ const UserProfile = () => {
     );
   }
 
-  // Early return for error state
   if (error || !profile) {
     return (
       <div className="flex flex-col min-h-screen bg-background">
@@ -65,12 +58,10 @@ const UserProfile = () => {
 
   const age = calculateAge(profile.birthday);
   const displayName = profile.name || "Usuário";
-  // Add timestamp to avatar URL to prevent caching issues
   const avatarUrl = profile.avatar_url 
     ? `${profile.avatar_url}?t=${Date.now()}`
     : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=random`;
 
-  // Create the displayProfile object to pass to ProfileInfo component
   const displayProfile = {
     name: profile.name || '',
     email: profile.email || '',
@@ -88,18 +79,11 @@ const UserProfile = () => {
     gender: profile.gender || '',
   };
 
-  // Verifica se o perfil está completo
   const isProfileComplete = () => {
     const requiredFields = [
-      profile.name,
-      profile.whatsapp,
-      profile.city,
-      profile.neighborhood,
-      profile.bio,
-      profile.birthday,
-      profile.gender
+      profile.name, profile.whatsapp, profile.city,
+      profile.neighborhood, profile.bio, profile.birthday, profile.gender
     ];
-    
     return requiredFields.every(field => field && field.toString().trim() !== '');
   };
 
@@ -123,16 +107,57 @@ const UserProfile = () => {
           isOwnProfile={false}
         />
         
-        {/* Container com padding */}
         <div className="px-4 md:px-6">
           {/* Profile Header - Avatar positioned over cover */}
-          <div className="-mt-24 mb-8">
+          <div className="-mt-20 mb-4">
             <UserProfileHeader 
               profile={profile}
               displayName={displayName}
               avatarUrl={avatarUrl}
               age={age}
             />
+          </div>
+
+          {/* Contact Info Cards */}
+          <div className="w-full max-w-sm mx-auto space-y-2 mb-6">
+            {/* Username */}
+            {profile.username && (
+              <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                <span className="text-sm text-muted-foreground shrink-0">@</span>
+                <span className="text-sm text-foreground truncate">{profile.username}</span>
+              </div>
+            )}
+
+            {/* WhatsApp */}
+            {profile.whatsapp && (
+              <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                <MessageCircleMore className="w-4 h-4 text-muted-foreground shrink-0" />
+                <span className="text-sm text-foreground truncate">{formatPhone(profile.whatsapp)}</span>
+              </div>
+            )}
+
+            {/* Email */}
+            {profile.email && (
+              <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+                <span className="text-sm text-foreground truncate">{profile.email}</span>
+              </div>
+            )}
+
+            {/* Instagram */}
+            {profile.instagram && (
+              <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                <Instagram className="w-4 h-4 text-muted-foreground shrink-0" />
+                <a 
+                  href={`https://instagram.com/${profile.instagram.replace('@', '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-foreground truncate hover:text-primary transition-colors"
+                >
+                  @{profile.instagram.replace('@', '')}
+                </a>
+              </div>
+            )}
           </div>
 
           {/* Stats */}
@@ -145,7 +170,6 @@ const UserProfile = () => {
           <UserProfileTabs 
             userId={userId || ""}
             displayProfile={displayProfile}
-            
             sellItems={sellItems}
             isProfileComplete={isProfileComplete()}
           />
