@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.create-verified-payment]
 verify_jwt = false
+
+[functions.check-verified-expiration]
+verify_jwt = false
