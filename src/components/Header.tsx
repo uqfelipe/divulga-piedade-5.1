@@ -24,6 +24,7 @@ import { useNotifications } from '@/hooks/useNotifications';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useUserAvatar } from '@/hooks/useUserAvatar';
+import defaultAvatarImg from '@/assets/default-avatar.png';
 
 interface HeaderProps {
   userName?: string;
@@ -54,7 +55,9 @@ const Header: React.FC<HeaderProps> = ({
   
   const displayName = userName || user?.user_metadata?.name || 'Usuário';
   const userEmail = user?.email || '';
-  const displayAvatar = avatarUrl || profileAvatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(displayName) + '&background=random';
+  const displayAvatar = user 
+    ? (avatarUrl || profileAvatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(displayName) + '&background=random')
+    : defaultAvatarImg;
   
   const handleProfileClick = () => {
     navigate('/profile');
