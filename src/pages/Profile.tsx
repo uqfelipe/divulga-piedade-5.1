@@ -306,18 +306,34 @@ const Profile = () => {
               {!isVerified && (
                 <button 
                   onClick={() => navigate('/verificado-pagamento')}
-                  className="w-full mb-6 bg-gradient-to-r from-primary to-primary/80 rounded-2xl p-4 flex items-center justify-between text-primary-foreground shadow-lg hover:shadow-xl transition-all hover:scale-[1.02]"
+                  className="w-full mb-6 bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all hover:scale-[1.01] text-left"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="bg-primary-foreground/20 p-2.5 rounded-xl">
-                      <ShieldCheck className="w-5 h-5" />
+                  <div className="p-4 pb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
+                        <ShieldCheck className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-white text-sm">Obter Selo Verificado</p>
+                        <p className="text-[11px] text-white/80">Destaque-se na plataforma</p>
+                      </div>
                     </div>
-                    <div className="text-left">
-                      <p className="font-semibold text-sm">Obter Verificado</p>
-                      <p className="text-xs opacity-80">Mostre que é você de verdade</p>
+                    <ChevronRight className="w-5 h-5 text-white/70" />
+                  </div>
+                  <div className="bg-black/10 px-4 py-2.5 flex flex-col gap-1.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-1 rounded-full bg-white/80" />
+                      <p className="text-[11px] text-white/90">Publicar anúncios sem pagar taxa</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-1 rounded-full bg-white/80" />
+                      <p className="text-[11px] text-white/90">Editar publicações depois de postadas</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-1 rounded-full bg-white/80" />
+                      <p className="text-[11px] text-white/90">Alterar todas as informações do anúncio</p>
                     </div>
                   </div>
-                  <ChevronRight className="w-5 h-5 opacity-70" />
                 </button>
               )}
 
