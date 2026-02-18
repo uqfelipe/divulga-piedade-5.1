@@ -12,6 +12,7 @@ import Header from "@/components/Header";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logger } from "@/utils/logger";
+import { formatPhone, unformatPhone } from "@/utils/phoneMask";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Camera, Mail, ShieldCheck, MessageCircle, LogOut, ChevronRight, BadgeCheck, Edit, Check, X, Clock, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -392,19 +393,20 @@ const Profile = () => {
                   {isEditingWhatsapp ? (
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
                       <Input
-                        value={newWhatsapp}
-                        onChange={(e) => setNewWhatsapp(e.target.value.replace(/[^0-9]/g, ''))}
+                        value={formatPhone(newWhatsapp)}
+                        onChange={(e) => setNewWhatsapp(unformatPhone(e.target.value))}
                         className="h-7 text-sm flex-1"
                         autoFocus
                         disabled={isUpdatingWhatsapp}
-                        maxLength={15}
-                        placeholder="55339XXXXXXXX"
+                        maxLength={19}
+                        placeholder="+55 33 99999-9999"
                       />
                       <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 shrink-0" onClick={async () => {
-                        if (!user || !newWhatsapp.trim()) { setIsEditingWhatsapp(false); return; }
+                        const digits = unformatPhone(newWhatsapp);
+                        if (!user || !digits) { setIsEditingWhatsapp(false); return; }
                         setIsUpdatingWhatsapp(true);
                         try {
-                          const { error } = await supabase.from('profiles').update({ whatsapp: newWhatsapp.trim() }).eq('id', user.id);
+                          const { error } = await supabase.from('profiles').update({ whatsapp: digits }).eq('id', user.id);
                           if (error) throw error;
                           sonnerToast.success("WhatsApp atualizado!");
                           refetch();
@@ -415,8 +417,8 @@ const Profile = () => {
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <span className="text-sm text-foreground truncate">{displayProfile.whatsapp || "Adicionar WhatsApp"}</span>
-                      <button onClick={() => { setNewWhatsapp(displayProfile.whatsapp || ""); setIsEditingWhatsapp(true); }} className="p-0.5 text-muted-foreground hover:text-primary transition-colors shrink-0 ml-auto">
+                      <span className="text-sm text-foreground truncate">{displayProfile.whatsapp ? formatPhone(displayProfile.whatsapp) : "Adicionar WhatsApp"}</span>
+                      <button onClick={() => { setNewWhatsapp(unformatPhone(displayProfile.whatsapp || "")); setIsEditingWhatsapp(true); }} className="p-0.5 text-muted-foreground hover:text-primary transition-colors shrink-0 ml-auto">
                         <Edit className="w-3 h-3" />
                       </button>
                     </div>
