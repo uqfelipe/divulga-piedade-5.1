@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Check, AlertTriangle, XCircle, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type AlertType = "success" | "error" | "warning" | "info" | "confirm";
 
@@ -15,6 +16,8 @@ interface ElegantAlertProps {
   cancelText?: string;
   isLoading?: boolean;
   showCancel?: boolean;
+  showDontShowAgain?: boolean;
+  onDontShowAgainChange?: (checked: boolean) => void;
 }
 
 const iconConfig = {
@@ -61,6 +64,8 @@ const ElegantAlert = ({
   cancelText = "Cancelar",
   isLoading = false,
   showCancel = true,
+  showDontShowAgain = false,
+  onDontShowAgainChange,
 }: ElegantAlertProps) => {
   const config = iconConfig[type];
   const IconComponent = config.icon;
@@ -163,8 +168,28 @@ const ElegantAlert = ({
                   transition={{ delay: 0.2 }}
                   className="text-sm text-muted-foreground leading-relaxed px-2"
                 >
-                  {message}
+                {message}
                 </motion.p>
+
+                {showDontShowAgain && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.22 }}
+                    className="flex items-center justify-center gap-2 mt-4"
+                  >
+                    <Checkbox
+                      id="dont-show-again"
+                      onCheckedChange={(checked) => onDontShowAgainChange?.(checked === true)}
+                    />
+                    <label
+                      htmlFor="dont-show-again"
+                      className="text-sm text-muted-foreground cursor-pointer select-none"
+                    >
+                      Não mostrar novamente
+                    </label>
+                  </motion.div>
+                )}
               </div>
 
               {/* Actions */}

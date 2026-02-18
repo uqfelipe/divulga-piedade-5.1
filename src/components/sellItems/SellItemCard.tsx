@@ -71,6 +71,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
   const [isFavorited, setIsFavorited] = useState(() => isFavorite(item.id));
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [showWhatsAppWarning, setShowWhatsAppWarning] = useState(false);
+  const [dontShowAgain, setDontShowAgain] = useState(false);
   const [showDeleteAlert, setShowDeleteAlert] = useState(false);
   const [showHideAlert, setShowHideAlert] = useState(false);
   const [showSoldAlert, setShowSoldAlert] = useState(false);
@@ -196,21 +197,11 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
     }
   }, [item.seller_id, item.seller_username, navigate]);
   
-  const handleContactWhatsapp = useCallback(() => {
-    if (!sellerWhatsapp) {
-      toast({
-        title: "Informação indisponível",
-        description: "O vendedor não possui WhatsApp cadastrado.",
-        variant: "destructive",
-      });
-      return;
-    }
-    
-    setShowWhatsAppWarning(true);
-  }, [sellerWhatsapp, toast]);
-  
   const proceedToWhatsApp = useCallback(() => {
     if (!sellerWhatsapp) return;
+    if (dontShowAgain) {
+      localStorage.setItem('hideWhatsAppWarning', 'true');
+    }
     
     let formattedWhatsapp = sellerWhatsapp.replace(/\D/g, '');
     
@@ -233,7 +224,25 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
     
     window.open(`https://wa.me/${formattedWhatsapp}?text=${message}`, '_blank');
     setShowWhatsAppWarning(false);
-  }, [sellerWhatsapp, item, formatPrice]);
+  }, [sellerWhatsapp, item, formatPrice, dontShowAgain]);
+
+  const handleContactWhatsapp = useCallback(() => {
+    if (!sellerWhatsapp) {
+      toast({
+        title: "Informação indisponível",
+        description: "O vendedor não possui WhatsApp cadastrado.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    const hideWarning = localStorage.getItem('hideWhatsAppWarning') === 'true';
+    if (hideWarning) {
+      proceedToWhatsApp();
+      return;
+    }
+    setShowWhatsAppWarning(true);
+  }, [sellerWhatsapp, toast, proceedToWhatsApp]);
   
   const handleReport = useCallback(() => {
     reportItem();
@@ -532,6 +541,8 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         message="A Divulga Piedade é apenas uma plataforma de divulgação. Não nos responsabilizamos por transações entre usuários. Todas as negociações são de responsabilidade exclusiva do comprador e vendedor. Em caso de dúvida, não prossiga com a negociação!"
         confirmText="Prosseguir para WhatsApp"
         cancelText="Cancelar"
+        showDontShowAgain
+        onDontShowAgainChange={setDontShowAgain}
       />
     </Card>
   );
