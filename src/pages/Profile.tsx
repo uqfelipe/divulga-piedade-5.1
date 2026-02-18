@@ -356,36 +356,40 @@ const Profile = () => {
               {/* Username, WhatsApp & Email Cards */}
               <div className="mt-2 w-full max-w-sm space-y-2">
                 {/* Username */}
-                <div className="flex items-center justify-center gap-1">
+                <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                  <span className="text-sm text-muted-foreground shrink-0">@</span>
                   {isEditingUsername ? (
-                    <div className="flex flex-col items-center gap-1">
-                      <div className="flex items-center gap-1.5 bg-muted/50 p-1 rounded-full">
-                        <div className="relative">
-                          <Input value={newUsername} onChange={handleUsernameChange} className="w-44 text-center h-8 rounded-full text-sm pl-6" autoFocus disabled={isUpdatingUsername} maxLength={12} placeholder="username" />
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">@</span>
-                        </div>
-                        <Button size="icon" variant="ghost" className="h-7 w-7 text-green-600 rounded-full" onClick={handleSaveUsername} disabled={isUpdatingUsername || isChecking || (newUsername !== displayProfile.username && (!!validationError || isAvailable === false)) || newUsername.length < 3}><Check className="w-4 h-4" /></Button>
-                        <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive rounded-full" onClick={() => { setIsEditingUsername(false); resetValidation(); }}><X className="w-4 h-4" /></Button>
-                      </div>
-                      {isChecking && <span className="text-xs text-muted-foreground">Verificando...</span>}
-                      {!isChecking && newUsername !== displayProfile.username && validationError && <span className="text-xs text-destructive">{validationError}</span>}
-                      {!isChecking && newUsername !== displayProfile.username && !validationError && isAvailable && <span className="text-xs text-green-600">✓ Disponível</span>}
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <input
+                        value={newUsername}
+                        onChange={handleUsernameChange}
+                        className="text-sm text-foreground bg-transparent border-none outline-none flex-1 min-w-0"
+                        autoFocus
+                        disabled={isUpdatingUsername}
+                        maxLength={12}
+                        placeholder="username"
+                      />
+                      <Button size="icon" variant="ghost" className="h-6 w-6 text-green-600 shrink-0" onClick={handleSaveUsername} disabled={isUpdatingUsername || isChecking || (newUsername !== displayProfile.username && (!!validationError || isAvailable === false)) || newUsername.length < 3}><Check className="w-3.5 h-3.5" /></Button>
+                      <Button size="icon" variant="ghost" className="h-6 w-6 text-destructive shrink-0" onClick={() => { setIsEditingUsername(false); resetValidation(); }}><X className="w-3.5 h-3.5" /></Button>
                     </div>
                   ) : (
-                    <>
-                      {displayProfile.username ? (
-                        <p className="text-sm text-primary">@{displayProfile.username}</p>
-                      ) : (
-                        <button onClick={handleStartEditUsername} className="text-xs text-muted-foreground hover:text-primary">+ Adicionar username</button>
-                      )}
-                      {displayProfile.username && !isVerified && (
-                        <button onClick={handleStartEditUsername} className="p-0.5 text-muted-foreground hover:text-primary transition-colors">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <span className="text-sm text-foreground truncate">{displayProfile.username || "Adicionar username"}</span>
+                      {!isVerified && (
+                        <button onClick={handleStartEditUsername} className="p-0.5 text-muted-foreground hover:text-primary transition-colors shrink-0 ml-auto">
                           <Edit className="w-3 h-3" />
                         </button>
                       )}
-                    </>
+                    </div>
                   )}
                 </div>
+                {isEditingUsername && (
+                  <div className="text-center">
+                    {isChecking && <span className="text-xs text-muted-foreground">Verificando...</span>}
+                    {!isChecking && newUsername !== displayProfile.username && validationError && <span className="text-xs text-destructive">{validationError}</span>}
+                    {!isChecking && newUsername !== displayProfile.username && !validationError && isAvailable && <span className="text-xs text-green-600">✓ Disponível</span>}
+                  </div>
+                )}
 
                 {/* WhatsApp editable */}
                 <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
