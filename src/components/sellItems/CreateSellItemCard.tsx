@@ -11,6 +11,7 @@ import { useUserAvatar } from '@/hooks/useUserAvatar';
 import { useProfileData } from '@/hooks/profile/useProfileData';
 import { useToast } from '@/hooks/use-toast';
 import { usePendingPaymentsCount } from '@/hooks/usePendingPaymentsCount';
+import defaultAvatarImg from '@/assets/default-avatar.png';
 
 const CreateSellItemCard: React.FC = () => {
   const { user } = useAuth();
@@ -21,7 +22,9 @@ const CreateSellItemCard: React.FC = () => {
   const pendingCount = usePendingPaymentsCount();
   
   const displayName = user?.user_metadata?.name || user?.email?.split('@')[0] || "Usuário";
-  const displayAvatar = profileAvatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(displayName) + '&background=random';
+  const displayAvatar = user 
+    ? (profileAvatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(displayName) + '&background=random')
+    : defaultAvatarImg;
   
   const handleNavigateToCreateSellItem = () => {
     const hasWhatsapp = profile?.whatsapp && profile.whatsapp.trim().length > 0;
