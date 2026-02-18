@@ -200,6 +200,10 @@ const VerifiedPayment: React.FC = () => {
                 <Tag className="h-4 w-4 text-primary shrink-0" />
                 <span>Publique anúncios sem pagar taxa</span>
               </div>
+              <div className="flex items-center gap-2">
+                <RefreshCw className="h-4 w-4 text-primary shrink-0" />
+                <span>Edite seus anúncios já publicados</span>
+              </div>
             </div>
             <div className="border-t pt-3 flex items-center justify-between">
               <span className="font-semibold">Valor único:</span>
