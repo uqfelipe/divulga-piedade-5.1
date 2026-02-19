@@ -7,10 +7,11 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { Search, Ban, CheckCircle, Eye, Newspaper, CalendarIcon } from 'lucide-react';
+import { Search, Ban, CheckCircle, Eye, Newspaper, CalendarIcon, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import ImageLightbox from '@/components/common/ImageLightbox';
+import ElegantAlert from '@/components/common/ElegantAlert';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -41,6 +42,8 @@ const AdminUsers: React.FC = () => {
   const [lightboxImages, setLightboxImages] = useState<string[]>([]);
   const [verifiedDatePickerOpen, setVerifiedDatePickerOpen] = useState<string | null>(null);
   const [verifiedSelectedDate, setVerifiedSelectedDate] = useState<Date | undefined>(undefined);
+  const [deleteConfirmUser, setDeleteConfirmUser] = useState<UserProfile | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const navigate = useNavigate();
 
   const fetchUsers = async () => {
@@ -100,6 +103,41 @@ const AdminUsers: React.FC = () => {
   const openLightbox = (images: string[]) => {
     setLightboxImages(images);
     setLightboxOpen(true);
+  };
+
+  const handleDeleteUser = async () => {
+    if (!deleteConfirmUser) return;
+    setIsDeleting(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { toast.error('Sessão expirada'); return; }
+
+      const response = await fetch(
+        `https://cdowwstpzmyyiacuwpti.supabase.co/functions/v1/admin-delete-user`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ targetUserId: deleteConfirmUser.id }),
+        }
+      );
+
+      const result = await response.json();
+      if (!response.ok) {
+        toast.error(result.error || 'Erro ao deletar usuário');
+        return;
+      }
+
+      setUsers(prev => prev.filter(u => u.id !== deleteConfirmUser.id));
+      toast.success(`Usuário "${deleteConfirmUser.name}" deletado com sucesso`);
+      setDeleteConfirmUser(null);
+    } catch {
+      toast.error('Erro ao deletar usuário');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
 
@@ -237,6 +275,15 @@ const AdminUsers: React.FC = () => {
                     <Button variant="ghost" size="icon" title={user.funcao_user === 'jornalista' ? 'Remover jornalista' : 'Tornar jornalista'} onClick={() => handleFuncao(user.id, user.funcao_user === 'jornalista' ? null : 'jornalista')}>
                       <Newspaper className={`h-4 w-4 ${user.funcao_user === 'jornalista' ? 'text-purple-500' : ''}`} />
                     </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      title="Deletar usuário permanentemente"
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      onClick={() => setDeleteConfirmUser(user)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 </TableCell>
               </TableRow>
@@ -251,6 +298,18 @@ const AdminUsers: React.FC = () => {
         alt="Foto do usuário"
         isOpen={lightboxOpen}
         onClose={() => setLightboxOpen(false)}
+      />
+
+      <ElegantAlert
+        isOpen={!!deleteConfirmUser}
+        onClose={() => !isDeleting && setDeleteConfirmUser(null)}
+        onConfirm={handleDeleteUser}
+        type="error"
+        title="Deletar usuário"
+        message={`Tem certeza que deseja deletar "${deleteConfirmUser?.name}" permanentemente? Todos os dados, publicações, avaliações e histórico serão removidos. Esta ação é irreversível.`}
+        confirmText="Deletar permanentemente"
+        cancelText="Cancelar"
+        isLoading={isDeleting}
       />
     </div>
   );
