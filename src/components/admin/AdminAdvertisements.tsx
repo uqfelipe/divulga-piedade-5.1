@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import { Loader2, Plus, Pencil, Trash2, Eye, MousePointer, Image, ExternalLink, Weight, ArrowLeft, Save, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { Loader2, Plus, Pencil, Trash2, Eye, MousePointer, Image, ExternalLink, Weight, ArrowLeft, Save, CheckCircle, XCircle, Clock, CreditCard } from 'lucide-react';
 import ElegantAlert from '@/components/common/ElegantAlert';
 import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
@@ -32,6 +32,21 @@ interface Advertisement {
   created_at: string | null;
   user_id: string | null;
 }
+
+interface PendingPayment {
+  id: string;
+  user_id: string;
+  amount: number;
+  status: string;
+  created_at: string;
+  sell_item_data: {
+    title?: string;
+    image_url?: string;
+    redirect_url?: string;
+    type?: string;
+  };
+}
+
 
 const emptyForm = {
   title: '',
@@ -258,6 +273,7 @@ const AdFormPage: React.FC<AdFormPageProps> = ({ editingAd, form, setForm, onSav
 const AdminAdvertisements: React.FC = () => {
   const [ads, setAds] = useState<Advertisement[]>([]);
   const [pendingAds, setPendingAds] = useState<Advertisement[]>([]);
+  const [pendingPayments, setPendingPayments] = useState<PendingPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<'list' | 'form'>('list');
   const [editingAd, setEditingAd] = useState<Advertisement | null>(null);
@@ -268,6 +284,8 @@ const AdminAdvertisements: React.FC = () => {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [approvingId, setApprovingId] = useState<number | null>(null);
   const [rejectingId, setRejectingId] = useState<number | null>(null);
+  const [approvingPaymentId, setApprovingPaymentId] = useState<string | null>(null);
+  const [rejectingPaymentId, setRejectingPaymentId] = useState<string | null>(null);
 
   const fetchAds = async () => {
     setLoading(true);
@@ -285,6 +303,88 @@ const AdminAdvertisements: React.FC = () => {
     setLoading(false);
   };
 
+  const fetchPendingPayments = async () => {
+    const { data, error } = await supabase
+      .from('sell_item_payments')
+      .select('*')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false });
+    if (error) { toast.error('Erro ao carregar pagamentos pendentes'); return; }
+    const filtered = (data || []).filter(
+      (p: any) => p.sell_item_data?.type === 'promotion_ad'
+    ) as PendingPayment[];
+    setPendingPayments(filtered);
+  };
+
+  const approvePayment = async (payment: PendingPayment) => {
+    setApprovingPaymentId(payment.id);
+    try {
+      // 1. Mark payment as completed
+      const { error: paymentError } = await supabase
+        .from('sell_item_payments')
+        .update({ status: 'completed', paid_at: new Date().toISOString() })
+        .eq('id', payment.id);
+      if (paymentError) throw paymentError;
+
+      // 2. Insert advertisement (active: false — pending banner review)
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + 24);
+      const { error: adError } = await supabase.from('advertisements').insert({
+        title: payment.sell_item_data?.title || 'Anúncio Promovido',
+        image_url: payment.sell_item_data?.image_url || null,
+        redirect_url: payment.sell_item_data?.redirect_url || null,
+        link_url: payment.sell_item_data?.redirect_url || null,
+        active: false,
+        user_id: payment.user_id,
+        weight: 1,
+        expires_at: expiresAt.toISOString(),
+      });
+      if (adError) throw adError;
+
+      // 3. Notify the user
+      await supabase.rpc('create_notification', {
+        p_user_id: payment.user_id,
+        p_title: '✅ Pagamento confirmado!',
+        p_message: 'Seu pagamento de R$ ' + (payment.amount / 100).toFixed(2).replace('.', ',') + ' foi aprovado. Seu banner está em análise e será publicado em breve.',
+        p_type: 'success',
+        p_action_url: '/admin',
+      });
+
+      toast.success('Pagamento aprovado! Anúncio criado e enviado para revisão.');
+      fetchPendingPayments();
+      fetchAds();
+    } catch (err: any) {
+      toast.error('Erro ao aprovar pagamento: ' + (err.message || 'Tente novamente'));
+    } finally {
+      setApprovingPaymentId(null);
+    }
+  };
+
+  const rejectPayment = async (payment: PendingPayment) => {
+    setRejectingPaymentId(payment.id);
+    try {
+      const { error } = await supabase
+        .from('sell_item_payments')
+        .update({ status: 'rejected' })
+        .eq('id', payment.id);
+      if (error) throw error;
+
+      await supabase.rpc('create_notification', {
+        p_user_id: payment.user_id,
+        p_title: '❌ Pagamento recusado',
+        p_message: 'Seu pagamento para o anúncio "' + (payment.sell_item_data?.title || 'Anúncio') + '" foi recusado. Entre em contato conosco para mais informações.',
+        p_type: 'error',
+      });
+
+      toast.success('Pagamento rejeitado e usuário notificado.');
+      fetchPendingPayments();
+    } catch (err: any) {
+      toast.error('Erro ao rejeitar pagamento: ' + (err.message || 'Tente novamente'));
+    } finally {
+      setRejectingPaymentId(null);
+    }
+  };
+
   const approveAd = async (ad: Advertisement) => {
     setApprovingId(ad.id);
     const { error } = await supabase.from('advertisements').update({ active: true }).eq('id', ad.id);
@@ -293,7 +393,7 @@ const AdminAdvertisements: React.FC = () => {
     setApprovingId(null);
   };
 
-  useEffect(() => { fetchAds(); }, []);
+  useEffect(() => { fetchAds(); fetchPendingPayments(); }, []);
 
   const openCreate = () => { setEditingAd(null); setForm(emptyForm); setView('form'); };
 
@@ -381,17 +481,24 @@ const AdminAdvertisements: React.FC = () => {
         </Button>
       </div>
 
-      <Tabs defaultValue={pendingAds.length > 0 ? 'pending' : 'active'}>
+      <Tabs defaultValue={pendingPayments.length > 0 ? 'payments' : pendingAds.length > 0 ? 'pending' : 'active'}>
         <TabsList className="w-full">
-          <TabsTrigger value="active" className="flex-1">
+          <TabsTrigger value="active" className="flex-1 text-xs">
             Publicados
-            {ads.length > 0 && <Badge variant="secondary" className="ml-2 text-xs">{ads.length}</Badge>}
+            {ads.length > 0 && <Badge variant="secondary" className="ml-1.5 text-xs">{ads.length}</Badge>}
           </TabsTrigger>
-          <TabsTrigger value="pending" className="flex-1">
+          <TabsTrigger value="pending" className="flex-1 text-xs">
             <Clock className="h-3.5 w-3.5 mr-1" />
             Aguardando
             {pendingAds.length > 0 && (
-              <Badge className="ml-2 text-xs bg-destructive text-destructive-foreground">{pendingAds.length}</Badge>
+              <Badge className="ml-1.5 text-xs bg-orange-500 text-white">{pendingAds.length}</Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="payments" className="flex-1 text-xs">
+            <CreditCard className="h-3.5 w-3.5 mr-1" />
+            Pagamentos
+            {pendingPayments.length > 0 && (
+              <Badge className="ml-1.5 text-xs bg-destructive text-destructive-foreground">{pendingPayments.length}</Badge>
             )}
           </TabsTrigger>
         </TabsList>
@@ -524,6 +631,97 @@ const AdminAdvertisements: React.FC = () => {
                       </Button>
                       <Button size="sm" variant="destructive" className="flex-1" onClick={() => setDeleteTarget(ad)} disabled={approvingId === ad.id || rejectingId === ad.id}>
                         {rejectingId === ad.id ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <XCircle className="h-4 w-4 mr-1" />}
+                        Rejeitar
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Pending Payments tab */}
+        <TabsContent value="payments" className="mt-3">
+          {pendingPayments.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <CreditCard className="h-10 w-10 text-muted-foreground/40 mx-auto mb-3" />
+                <p className="text-muted-foreground text-sm">Nenhum pagamento pendente de anúncio</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {pendingPayments.map(payment => (
+                <Card key={payment.id} className="border-border">
+                  <CardContent className="p-4">
+                    <div className="flex gap-3">
+                      {payment.sell_item_data?.image_url ? (
+                        <button onClick={() => setPreviewImage(payment.sell_item_data.image_url!)} className="shrink-0 focus:outline-none">
+                          <img
+                            src={payment.sell_item_data.image_url}
+                            alt={payment.sell_item_data?.title || 'Banner'}
+                            className="w-20 h-16 object-cover rounded-lg border border-border hover:opacity-80 transition-opacity"
+                          />
+                        </button>
+                      ) : (
+                        <div className="shrink-0 w-20 h-16 bg-muted rounded-lg flex items-center justify-center">
+                          <Image className="h-6 w-6 text-muted-foreground/40" />
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-sm text-foreground leading-tight">
+                          {payment.sell_item_data?.title || 'Anúncio Promovido'}
+                        </p>
+                        {payment.sell_item_data?.redirect_url && (
+                          <a
+                            href={payment.sell_item_data.redirect_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-primary hover:underline flex items-center gap-1 mt-0.5 truncate"
+                          >
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                            <span className="truncate">{payment.sell_item_data.redirect_url}</span>
+                          </a>
+                        )}
+                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                          <Badge variant="outline" className="text-xs">
+                            <CreditCard className="h-3 w-3 mr-1" />
+                            Pagamento pendente
+                          </Badge>
+                          <span className="text-xs font-semibold text-foreground">
+                            R$ {(payment.amount / 100).toFixed(2).replace('.', ',')}
+                          </span>
+                          {payment.created_at && (
+                            <span className="text-xs text-muted-foreground">
+                              {new Date(payment.created_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex gap-2 mt-3">
+                      <Button
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => approvePayment(payment)}
+                        disabled={approvingPaymentId === payment.id || rejectingPaymentId === payment.id}
+                      >
+                        {approvingPaymentId === payment.id
+                          ? <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                          : <CheckCircle className="h-4 w-4 mr-1" />}
+                        Aprovar Pagamento
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        className="flex-1"
+                        onClick={() => rejectPayment(payment)}
+                        disabled={approvingPaymentId === payment.id || rejectingPaymentId === payment.id}
+                      >
+                        {rejectingPaymentId === payment.id
+                          ? <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                          : <XCircle className="h-4 w-4 mr-1" />}
                         Rejeitar
                       </Button>
                     </div>
