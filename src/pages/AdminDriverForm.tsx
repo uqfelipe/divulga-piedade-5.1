@@ -257,6 +257,8 @@ const AdminDriverForm: React.FC = () => {
             <SelectContent>
               <SelectItem value="car">Carro</SelectItem>
               <SelectItem value="motorcycle">Moto</SelectItem>
+              <SelectItem value="truck">Caminhão</SelectItem>
+              <SelectItem value="van">Van</SelectItem>
             </SelectContent>
           </Select>
         </div>
