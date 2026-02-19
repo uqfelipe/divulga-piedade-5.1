@@ -12,7 +12,7 @@ import { useDriverData } from '@/hooks/useDriverData';
 
 const DriverProfile: React.FC = () => {
   const { driverId } = useParams<{ driverId: string }>();
-  const { driver, loading, error } = useDriverData(driverId);
+  const { driver, loading, error, refresh } = useDriverData(driverId);
   
   if (loading) {
     return <DriverProfileSkeleton />;
@@ -29,7 +29,7 @@ const DriverProfile: React.FC = () => {
       <div className="relative max-w-lg mx-auto">
         <DriverProfileHeader driver={driver} />
         <div className="px-4">
-          <DriverVehicleInfo driver={driver} />
+          <DriverVehicleInfo driver={driver} onRefresh={refresh} />
           <DriverWorkingHours workingHours={driver.working_hours} />
         </div>
       </div>

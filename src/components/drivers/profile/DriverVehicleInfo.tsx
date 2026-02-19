@@ -1,13 +1,17 @@
 
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { MapPin, CheckCircle, XCircle, Package, Car, Bike, Truck, Bus, ChevronDown, Star } from 'lucide-react';
 import { Card, CardHeader, CardContent, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DriverData } from '@/hooks/useDriverData';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
+import DriverRatingSection from './DriverRatingSection';
 
 interface DriverVehicleInfoProps {
   driver: DriverData;
+  onRefresh?: () => void;
 }
 
 const vehicleTypeMap: Record<string, { label: string; icon: React.ElementType }> = {
@@ -20,10 +24,20 @@ const vehicleTypeMap: Record<string, { label: string; icon: React.ElementType }>
   van: { label: 'Van', icon: Bus },
 };
 
-const DriverVehicleInfo: React.FC<DriverVehicleInfoProps> = ({ driver }) => {
+const DriverVehicleInfo: React.FC<DriverVehicleInfoProps> = ({ driver, onRefresh }) => {
   const [bioOpen, setBioOpen] = useState(false);
+  const [showRating, setShowRating] = useState(false);
+  const { user } = useAuth();
   const vehicleType = vehicleTypeMap[driver.vehicle_type?.toLowerCase() || ''] || { label: driver.vehicle_type || 'Veículo', icon: Car };
   const VehicleIcon = vehicleType.icon;
+
+  const handleAvaliarClick = () => {
+    if (!user) {
+      toast.error('Você precisa estar logado para avaliar.');
+      return;
+    }
+    setShowRating(!showRating);
+  };
 
   return (
     <div className="space-y-4 mt-5">
@@ -54,10 +68,20 @@ const DriverVehicleInfo: React.FC<DriverVehicleInfoProps> = ({ driver }) => {
           )}
         </Badge>
 
-        <Badge variant="outline" className="gap-1 cursor-pointer hover:bg-accent" onClick={() => {}}>
+        <Badge variant="outline" className="gap-1 cursor-pointer hover:bg-accent" onClick={handleAvaliarClick}>
           <Star className="w-3 h-3" /> Avaliar
         </Badge>
       </div>
+
+      {/* Seção de avaliação */}
+      {showRating && (
+        <DriverRatingSection
+          driverId={driver.id}
+          ratings={driver.ratings || null}
+          onRatingSubmitted={() => onRefresh?.()}
+        />
+      )}
+
       <Card className="shadow-sm border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-lg font-bold flex items-center gap-2">
