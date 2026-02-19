@@ -5,10 +5,16 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Search, Ban, CheckCircle, Eye, Shield, Newspaper } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { Search, Ban, CheckCircle, Eye, Newspaper, CalendarIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import ImageLightbox from '@/components/common/ImageLightbox';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
+
 
 interface UserProfile {
   id: string;
@@ -18,9 +24,11 @@ interface UserProfile {
   username: string | null;
   is_banned: boolean | null;
   is_verified: boolean | null;
+  verified_expires_at: string | null;
   funcao_user: string | null;
   created_at: string | null;
 }
+
 
 type UserFilter = 'all' | 'banned' | 'verified' | 'jornalista';
 
@@ -31,11 +39,14 @@ const AdminUsers: React.FC = () => {
   const [userFilter, setUserFilter] = useState<UserFilter>('all');
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxImages, setLightboxImages] = useState<string[]>([]);
+  const [verifiedDatePickerOpen, setVerifiedDatePickerOpen] = useState<string | null>(null);
+  const [verifiedSelectedDate, setVerifiedSelectedDate] = useState<Date | undefined>(undefined);
   const navigate = useNavigate();
 
   const fetchUsers = async () => {
     setLoading(true);
-    let query = supabase.from('profiles').select('id, name, email, avatar_url, username, is_banned, is_verified, funcao_user, created_at').order('created_at', { ascending: false }).limit(100);
+    let query = supabase.from('profiles').select('id, name, email, avatar_url, username, is_banned, is_verified, verified_expires_at, funcao_user, created_at').order('created_at', { ascending: false }).limit(100);
+
     if (search) {
       query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%,username.ilike.%${search}%`);
     }
@@ -70,10 +81,27 @@ const AdminUsers: React.FC = () => {
     fetchUsers();
   };
 
+  const updateVerifiedExpiration = async (userId: string) => {
+    if (!verifiedSelectedDate) return;
+    const endOfDay = new Date(verifiedSelectedDate);
+    endOfDay.setHours(23, 59, 59, 999);
+    const { error } = await supabase.from('profiles').update({
+      verified_expires_at: endOfDay.toISOString(),
+      is_verified: true,
+      verified_at: new Date().toISOString(),
+    }).eq('id', userId);
+    if (error) { toast.error('Erro ao atualizar expiração'); return; }
+    toast.success('Expiração do verificado atualizada!');
+    setVerifiedDatePickerOpen(null);
+    setVerifiedSelectedDate(undefined);
+    fetchUsers();
+  };
+
   const openLightbox = (images: string[]) => {
     setLightboxImages(images);
     setLightboxOpen(true);
   };
+
 
   const filterButtons: { value: UserFilter; label: string }[] = [
     { value: 'all', label: 'Todos' },
@@ -138,9 +166,18 @@ const AdminUsers: React.FC = () => {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <div className="flex gap-1 flex-wrap">
+                  <div className="flex gap-1 flex-wrap items-center">
                     {user.is_banned && <Badge variant="destructive" className="text-xs">Banido</Badge>}
-                    {user.is_verified && <Badge className="text-xs bg-blue-500">Verificado</Badge>}
+                    {user.is_verified && (
+                      <div className="flex items-center gap-1">
+                        <Badge className="text-xs bg-primary text-primary-foreground">Verificado</Badge>
+                        {user.verified_expires_at && (
+                          <span className={`text-xs ${new Date(user.verified_expires_at) < new Date() ? 'text-destructive' : 'text-muted-foreground'}`}>
+                            até {new Date(user.verified_expires_at).toLocaleDateString('pt-BR')}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </TableCell>
                 <TableCell>
@@ -155,8 +192,48 @@ const AdminUsers: React.FC = () => {
                       <Ban className={`h-4 w-4 ${user.is_banned ? 'text-destructive' : ''}`} />
                     </Button>
                     <Button variant="ghost" size="icon" title={user.is_verified ? 'Remover verificação' : 'Verificar'} onClick={() => handleVerify(user.id, !user.is_verified)}>
-                      <CheckCircle className={`h-4 w-4 ${user.is_verified ? 'text-blue-500' : ''}`} />
+                      <CheckCircle className={`h-4 w-4 ${user.is_verified ? 'text-primary' : ''}`} />
                     </Button>
+                    <Popover
+                      open={verifiedDatePickerOpen === user.id}
+                      onOpenChange={(open) => {
+                        if (open) {
+                          setVerifiedDatePickerOpen(user.id);
+                          setVerifiedSelectedDate(user.verified_expires_at ? new Date(user.verified_expires_at) : undefined);
+                        } else {
+                          setVerifiedDatePickerOpen(null);
+                          setVerifiedSelectedDate(undefined);
+                        }
+                      }}
+                    >
+                      <PopoverTrigger asChild>
+                        <Button variant="ghost" size="icon" title="Alterar expiração do verificado">
+                          <CalendarIcon className={`h-4 w-4 ${user.verified_expires_at ? 'text-primary' : ''}`} />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <div className="p-3 border-b">
+                          <p className="text-sm font-medium">Expiração do Verificado</p>
+                          <p className="text-xs text-muted-foreground">{user.name}</p>
+                        </div>
+                        <Calendar
+                          mode="single"
+                          selected={verifiedSelectedDate}
+                          onSelect={setVerifiedSelectedDate}
+                          initialFocus
+                          locale={ptBR}
+                          className={cn("p-3 pointer-events-auto")}
+                        />
+                        <div className="flex gap-2 p-3 pt-0 border-t">
+                          <Button size="sm" className="flex-1" disabled={!verifiedSelectedDate} onClick={() => updateVerifiedExpiration(user.id)}>
+                            Salvar
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => { setVerifiedDatePickerOpen(null); setVerifiedSelectedDate(undefined); }}>
+                            Cancelar
+                          </Button>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                     <Button variant="ghost" size="icon" title={user.funcao_user === 'jornalista' ? 'Remover jornalista' : 'Tornar jornalista'} onClick={() => handleFuncao(user.id, user.funcao_user === 'jornalista' ? null : 'jornalista')}>
                       <Newspaper className={`h-4 w-4 ${user.funcao_user === 'jornalista' ? 'text-purple-500' : ''}`} />
                     </Button>
