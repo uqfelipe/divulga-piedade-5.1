@@ -12,6 +12,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Json } from '@/integrations/supabase/types';
 import { useSEO } from '@/hooks/useSEO';
 import { logger } from '@/utils/logger';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
 
 interface DbDriver {
   id: number;
@@ -31,32 +33,57 @@ interface DbDriver {
   available?: boolean;
 }
 
-const PINNED_DRIVERS_KEY = 'pinned_drivers';
-
-const getPinnedDrivers = (): number[] => {
-  try {
-    return JSON.parse(localStorage.getItem(PINNED_DRIVERS_KEY) || '[]');
-  } catch { return []; }
-};
-
 const AllDrivers: React.FC = () => {
   const { filter = 'all' } = useParams<{ filter: VehicleFilter }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [vehicleFilter, setVehicleFilter] = useState<VehicleFilter>(filter as VehicleFilter);
   const [searchTerm, setSearchTerm] = useState('');
   const [drivers, setDrivers] = useState<DbDriver[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pinnedIds, setPinnedIds] = useState<number[]>(getPinnedDrivers);
+  const [pinnedIds, setPinnedIds] = useState<number[]>([]);
 
-  const togglePin = useCallback((driverId: number | string) => {
+  // Fetch pinned drivers from database
+  useEffect(() => {
+    if (!user) {
+      setPinnedIds([]);
+      return;
+    }
+    const fetchPins = async () => {
+      const { data } = await supabase
+        .from('pinned_drivers')
+        .select('driver_id')
+        .eq('user_id', user.id);
+      if (data) {
+        setPinnedIds(data.map(d => d.driver_id));
+      }
+    };
+    fetchPins();
+  }, [user]);
+
+  const togglePin = useCallback(async (driverId: number | string) => {
+    if (!user) {
+      toast.error('Faça login para fixar motoristas');
+      return;
+    }
     const id = Number(driverId);
-    setPinnedIds(prev => {
-      const next = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
-      localStorage.setItem(PINNED_DRIVERS_KEY, JSON.stringify(next));
-      return next;
-    });
-  }, []);
+    const isPinned = pinnedIds.includes(id);
+
+    if (isPinned) {
+      setPinnedIds(prev => prev.filter(p => p !== id));
+      await supabase
+        .from('pinned_drivers')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('driver_id', id);
+    } else {
+      setPinnedIds(prev => [...prev, id]);
+      await supabase
+        .from('pinned_drivers')
+        .insert({ user_id: user.id, driver_id: id });
+    }
+  }, [user, pinnedIds]);
 
   useSEO({
     title: 'Motoristas e Entregadores',

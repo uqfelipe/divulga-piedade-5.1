@@ -617,6 +617,27 @@ export type Database = {
         }
         Relationships: []
       }
+      pinned_drivers: {
+        Row: {
+          created_at: string
+          driver_id: number
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          driver_id: number
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          driver_id?: number
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       poll_votes: {
         Row: {
           created_at: string | null
