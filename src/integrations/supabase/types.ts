@@ -374,6 +374,7 @@ export type Database = {
           number: string | null
           phone: string | null
           rating: number | null
+          ratings: Json | null
           street: string | null
           total_deliveries: number | null
           user_id: string | null
@@ -404,6 +405,7 @@ export type Database = {
           number?: string | null
           phone?: string | null
           rating?: number | null
+          ratings?: Json | null
           street?: string | null
           total_deliveries?: number | null
           user_id?: string | null
@@ -434,6 +436,7 @@ export type Database = {
           number?: string | null
           phone?: string | null
           rating?: number | null
+          ratings?: Json | null
           street?: string | null
           total_deliveries?: number | null
           user_id?: string | null
@@ -1301,6 +1304,7 @@ export type Database = {
           neighborhood: string | null
           phone: string | null
           rating: number | null
+          ratings: Json | null
           total_deliveries: number | null
           user_id: string | null
           vehicle_brand: string | null
@@ -1324,6 +1328,7 @@ export type Database = {
           neighborhood?: string | null
           phone?: string | null
           rating?: number | null
+          ratings?: Json | null
           total_deliveries?: number | null
           user_id?: string | null
           vehicle_brand?: string | null
@@ -1347,6 +1352,7 @@ export type Database = {
           neighborhood?: string | null
           phone?: string | null
           rating?: number | null
+          ratings?: Json | null
           total_deliveries?: number | null
           user_id?: string | null
           vehicle_brand?: string | null
@@ -1437,6 +1443,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      add_driver_rating: {
+        Args: {
+          p_comment?: string
+          p_driver_id: number
+          p_rating: number
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       add_payment_record: {
         Args: {
           p_amount: number
@@ -1477,6 +1492,10 @@ export type Database = {
       }
       delete_business_review_response: {
         Args: { p_business_id: number; p_review_id: string }
+        Returns: undefined
+      }
+      delete_driver_rating: {
+        Args: { p_driver_id: number; p_user_id: string }
         Returns: undefined
       }
       delete_payment_record: {

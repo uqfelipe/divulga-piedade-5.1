@@ -46,6 +46,20 @@ const parseWorkingHours = (supabaseHours: any): WorkingHours | null => {
 };
 
 // Interface pública - exclui dados sensíveis (CPF, CNH, endereço completo, placa)
+export interface DriverRatings {
+  average: number;
+  count: number;
+  reviews: Array<{
+    id: string;
+    user_id: string;
+    user_name: string;
+    user_avatar: string | null;
+    rating: number;
+    comment: string | null;
+    created_at: string;
+  }>;
+}
+
 export interface DriverData {
   id: number;
   name: string;
@@ -68,18 +82,23 @@ export interface DriverData {
   city?: string | null;
   user_id?: string | null;
   created_at?: string | null;
+  ratings?: DriverRatings | null;
 }
 
 interface UseDriverDataReturn {
   driver: DriverData | null;
   loading: boolean;
   error: string | null;
+  refresh: () => void;
 }
 
 export const useDriverData = (driverId: string | undefined): UseDriverDataReturn => {
   const [driver, setDriver] = useState<DriverData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const refresh = () => setRefreshKey(k => k + 1);
   
   useEffect(() => {
     async function fetchDriver() {
@@ -130,6 +149,7 @@ export const useDriverData = (driverId: string | undefined): UseDriverDataReturn
             city: data.city,
             user_id: data.user_id,
             created_at: data.created_at,
+            ratings: (data as any).ratings as DriverRatings | null,
           };
           
           setDriver(driverData);
@@ -145,7 +165,7 @@ export const useDriverData = (driverId: string | undefined): UseDriverDataReturn
     }
     
     fetchDriver();
-  }, [driverId]);
+  }, [driverId, refreshKey]);
   
-  return { driver, loading, error };
+  return { driver, loading, error, refresh };
 };
