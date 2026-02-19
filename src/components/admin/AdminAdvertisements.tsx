@@ -388,8 +388,22 @@ const AdminAdvertisements: React.FC = () => {
   const approveAd = async (ad: Advertisement) => {
     setApprovingId(ad.id);
     const { error } = await supabase.from('advertisements').update({ active: true }).eq('id', ad.id);
-    if (error) toast.error('Erro ao aprovar anúncio');
-    else { toast.success('Anúncio aprovado e publicado!'); fetchAds(); }
+    if (error) {
+      toast.error('Erro ao aprovar anúncio');
+    } else {
+      toast.success('Anúncio aprovado e publicado!');
+      // Notificar o dono do banner
+      if (ad.user_id) {
+        await supabase.rpc('create_notification', {
+          p_user_id: ad.user_id,
+          p_title: '🎉 Seu banner foi aprovado!',
+          p_message: `Seu anúncio "${ad.title}" foi aprovado e já está sendo exibido para todos os usuários.`,
+          p_type: 'success',
+          p_related_type: 'advertisement',
+        });
+      }
+      fetchAds();
+    }
     setApprovingId(null);
   };
 
