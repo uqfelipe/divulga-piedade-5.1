@@ -56,9 +56,20 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Calculate fee: items > R$100 = R$5.90, otherwise R$2.00
-    const itemPrice = sellItemData.price || 0;
-    const fee = itemPrice > 100 ? 5.90 : 2.00;
+    // Calculate fee based on type
+    const paymentType = sellItemData.type as string | undefined;
+    let fee: number;
+    if (paymentType === "promotion_ad") {
+      fee = 100; // Fixed R$ 100,00 for promotion ads
+    } else if (paymentType === "verified_badge") {
+      fee = price ?? 30; // Use provided price for verified badge
+    } else if (paymentType === "business_renewal") {
+      fee = price ?? 29.90;
+    } else {
+      // Original sell item fee logic
+      const itemPrice = sellItemData.price || 0;
+      fee = itemPrice > 100 ? 5.90 : 2.00;
+    }
 
     const serviceClient = createClient(supabaseUrl, supabaseServiceKey);
 
