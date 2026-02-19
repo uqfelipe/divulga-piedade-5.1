@@ -1,31 +1,45 @@
 
 
-# Substituir Modal por Pagina para Adicionar/Editar Motorista
+# Adicionar Upload de Fotos e Email ao Formulario de Motorista
 
-Criar uma pagina dedicada `/admin/drivers/new` e `/admin/drivers/edit/:id` no lugar do Dialog atual para adicionar e editar motoristas.
+## Resumo
+
+Substituir o campo de texto "URL do Avatar" por uploads reais de imagem (foto de perfil, foto do veiculo e banner), e adicionar campo de email. As imagens serao enviadas ao bucket `driver-documents` do Supabase Storage com compressao automatica.
 
 ## Alteracoes
 
-### 1. Criar `src/pages/AdminDriverForm.tsx`
-- Pagina completa com o mesmo formulario que existe no Dialog atual do `AdminDrivers.tsx`
-- Header com titulo "Adicionar Motorista" ou "Editar Motorista" e botao de voltar para `/admin`
-- Todos os campos: nome, WhatsApp, telefone, tipo de veiculo, marca, modelo, cor, placa, ano, avatar URL, bio, rua, bairro, cidade, data de expiracao, disponibilidade
-- Ao salvar, redireciona de volta para `/admin` na aba de motoristas
-- Ao clicar em voltar, retorna para `/admin`
+### 1. Migracao de banco de dados
+- Adicionar coluna `cover_image` (text, nullable) na tabela `drivers` para armazenar o banner/capa do motorista.
+- A coluna `vehicle_photo` e `acesso_email` ja existem na tabela.
 
-### 2. Modificar `src/components/admin/AdminDrivers.tsx`
-- Remover o Dialog e todo o estado relacionado (dialogOpen, form, editing, saving)
-- Botao "Adicionar" agora navega para `/admin/drivers/new`
-- Botao de editar navega para `/admin/drivers/edit/:id`
-- Manter a tabela e funcionalidade de busca/excluir como esta
+### 2. Modificar `src/pages/AdminDriverForm.tsx`
 
-### 3. Modificar `src/routes/index.tsx`
-- Adicionar rotas `/admin/drivers/new` e `/admin/drivers/edit/:id` apontando para `AdminDriverForm`
+**Novos campos no formulario:**
+- **Foto de Perfil**: Botao de upload com preview circular (usando o bucket `driver-documents`, preset `avatar`)
+- **Foto do Veiculo**: Botao de upload com preview retangular (preset `post`)
+- **Banner/Capa**: Botao de upload com preview largo (preset `cover`)
+- **Email**: Campo de texto simples
 
-## Detalhes Tecnicos
+**Substituicoes:**
+- Remover o campo "URL do Avatar" (input de texto)
+- Adicionar 3 secoes de upload com preview de imagem, icone de camera/upload e indicador de carregamento
+- Adicionar campo "Email" no grid junto com WhatsApp e Telefone
 
-- A pagina usara `useNavigate` e `useParams` do react-router-dom
-- Em modo edicao, carrega os dados do motorista via Supabase pelo ID da URL
-- Protecao de acesso com `useUserRole` (mesmo padrao da pagina Admin)
-- Layout limpo e responsivo, sem modal, ocupando a tela toda
+**Logica de upload:**
+- Usar a funcao `uploadImageToSupabase` ja existente em `src/utils/imageUpload.ts`
+- Bucket: `driver-documents`
+- Cada upload mostra um spinner enquanto envia e exibe a preview ao concluir
+- Os campos `avatar_url`, `vehicle_photo` e `cover_image` no formulario sao atualizados com a URL publica retornada
+
+**Interface do formulario (novo campo `acesso_email`):**
+- Adicionar `acesso_email` e `vehicle_photo` e `cover_image` ao type `DriverForm`
+- Incluir esses campos no payload de salvamento
+
+### Detalhes tecnicos
+
+- O bucket `driver-documents` ja existe e eh publico
+- A compressao de imagem usa os presets existentes: `avatar` (512x512), `post` (1200x1200 para veiculo), `cover` (1920x1080 para banner)
+- O upload eh feito via `uploadImageToSupabase(file, 'driver-documents', 'drivers', preset)`
+- Cada secao de upload tera: estado de loading individual, preview da imagem atual, botao para trocar a imagem
+- O formulario salva as URLs no banco normalmente como campos de texto
 
