@@ -1,0 +1,1 @@
+UPDATE business_profiles SET aprovado = true WHERE business_id = 21;
