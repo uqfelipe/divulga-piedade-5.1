@@ -3,7 +3,7 @@ import Header from '../components/Header';
 import ScrollToTop from '../components/ScrollToTop';
 import BottomNavigation from '../components/BottomNavigation';
 import { Toaster } from "@/components/ui/toaster";
-import SellItemSearchBar from '../components/sellItems/SellItemSearchBar';
+import SearchBar from '../components/SearchBar';
 import CreateSellItemCard from '../components/sellItems/CreateSellItemCard';
 import SellItemFilterBar from '../components/sellItems/SellItemFilterBar';
 import SellItemFeed from '../components/sellItems/SellItemFeed';
@@ -98,7 +98,7 @@ const SellItems: React.FC = () => {
       
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-2">
         {/* Barra de pesquisa */}
-        <SellItemSearchBar onSearch={handleSearch} />
+        <SearchBar placeholder="Buscar itens à venda..." onSearch={handleSearch} />
         
         {/* Criar anúncio de venda */}
         <CreateSellItemCard />

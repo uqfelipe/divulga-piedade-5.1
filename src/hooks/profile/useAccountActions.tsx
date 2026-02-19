@@ -25,12 +25,6 @@ export const useAccountActions = () => {
     }
   };
 
-  const handleSupport = () => {
-    toast({
-      title: "Ajuda e Suporte",
-      description: "A seção de ajuda e suporte será implementada em breve.",
-    });
-  };
 
   const handleDeleteAccount = () => {
     setDeleteDialogOpen(true);
@@ -81,7 +75,6 @@ export const useAccountActions = () => {
 
   return {
     handleLogout,
-    handleSupport,
     handleDeleteAccount,
     confirmDeleteAccount,
     deleteDialogOpen,

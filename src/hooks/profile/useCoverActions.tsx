@@ -90,15 +90,10 @@ export const useCoverActions = () => {
         description: "Foto de capa atualizada com sucesso",
       });
 
-      // Limpar estado
+      // Limpar estado e fechar dialog
       setCoverFile(null);
       setCoverPreviewUrl(null);
       setCoverUploadDialogOpen(false);
-
-      // Recarregar página para mostrar a nova cover
-      setTimeout(() => {
-        window.location.reload();
-      }, 500);
 
     } catch (error) {
       logger.error("Erro ao atualizar cover:", error);

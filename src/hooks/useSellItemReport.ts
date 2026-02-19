@@ -52,16 +52,16 @@ export const useSellItemReport = (itemId: string, userId: string | undefined) =>
         duration: 3000,
       });
       
-      // Count reports for this item
-      const { data: reportCount, error: countError } = await supabase
+      // Count reports for this item (using efficient count query)
+      const { count, error: countError } = await supabase
         .from('sell_item_reports')
-        .select('*', { count: 'exact' })
-        .eq('sell_item_id', itemId) as any;
+        .select('*', { count: 'exact', head: true })
+        .eq('sell_item_id', itemId);
       
       if (countError) throw countError;
       
       // If report count >= 10, hide the item
-      if (reportCount && reportCount.length >= 10) {
+      if (count !== null && count >= 10) {
         await supabase
           .from('sell_items')
           .update({ is_active: false })
