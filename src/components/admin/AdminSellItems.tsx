@@ -129,7 +129,10 @@ const AdminSellItems: React.FC = () => {
                 <TableCell className="font-medium text-sm max-w-[200px] truncate">{item.title}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
-                    <Avatar className="h-7 w-7">
+                    <Avatar 
+                      className="h-7 w-7 cursor-pointer hover:opacity-80 transition-opacity"
+                      onClick={() => item.seller_avatar && openLightbox([item.seller_avatar], 0)}
+                    >
                       <AvatarImage src={item.seller_avatar || undefined} alt={item.seller_name} />
                       <AvatarFallback className="text-xs">{item.seller_name?.charAt(0) || '?'}</AvatarFallback>
                     </Avatar>
