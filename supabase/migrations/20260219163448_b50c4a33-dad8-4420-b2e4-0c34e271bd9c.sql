@@ -1,0 +1,1 @@
+ALTER TABLE app_settings ADD COLUMN free_listings_enabled boolean NOT NULL DEFAULT false;
