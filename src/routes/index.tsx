@@ -75,6 +75,7 @@ const Install = lazyWithRetry(() => import('../pages/Install'));
 const Signup = lazyWithRetry(() => import('../pages/Signup'));
 const Admin = lazyWithRetry(() => import('../pages/Admin'));
 const AdminDriverForm = lazyWithRetry(() => import('../pages/AdminDriverForm'));
+const Banned = lazyWithRetry(() => import('../pages/Banned'));
 
 // Protected route wrapper with proper suspense handling
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -91,9 +92,33 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
+// Hook to check if current user is banned
+const useBanCheck = () => {
+  const { user } = useAuth();
+  const [isBanned, setIsBanned] = React.useState<boolean | null>(null);
+
+  React.useEffect(() => {
+    if (!user) { setIsBanned(false); return; }
+    
+    const checkBan = async () => {
+      const { supabase } = await import('@/integrations/supabase/client');
+      const { data } = await supabase
+        .from('profiles')
+        .select('is_banned')
+        .eq('id', user.id)
+        .maybeSingle();
+      setIsBanned(data?.is_banned ?? false);
+    };
+    checkBan();
+  }, [user]);
+
+  return isBanned;
+};
+
 export default function Router() {
   const location = useLocation();
   const { isUnderMaintenance, canBypass } = useMaintenance();
+  const isBanned = useBanCheck();
 
   const shouldShowMaintenance = isUnderMaintenance && !canBypass && location.pathname !== '/manutencao';
   
@@ -104,10 +129,16 @@ export default function Router() {
       </Suspense>
     );
   }
+
+  // Show banned page for banned users (except on /banido route itself)
+  if (isBanned === true && location.pathname !== '/banido') {
+    return <Navigate to="/banido" replace />;
+  }
   
   return (
     <AnimatePresence mode="wait" initial={false}>
       <Routes location={location} key={location.pathname}>
+        <Route path="/banido" element={<Suspense fallback={<LoadingScreen />}><Banned /></Suspense>} />
         <Route path="/manutencao" element={<Suspense fallback={<LoadingScreen />}><Maintenance /></Suspense>} />
         <Route path="/" element={<Suspense fallback={<LoadingScreen />}><AnimatedPage><Home /></AnimatedPage></Suspense>} />
         <Route path="/login" element={<Suspense fallback={<LoadingScreen />}><Login /></Suspense>} />
