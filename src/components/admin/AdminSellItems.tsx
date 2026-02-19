@@ -4,10 +4,11 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Search, Trash2, Eye, EyeOff, CheckCircle, ImageOff, Ban } from 'lucide-react';
+import { Search, Trash2, Eye, EyeOff, CheckCircle, ImageOff, Ban, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ImageLightbox from '@/components/common/ImageLightbox';
+import AdminCreateSellItemDialog from './AdminCreateSellItemDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +32,7 @@ const AdminSellItems: React.FC = () => {
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [banDialog, setBanDialog] = useState<{ open: boolean; sellerId: string | null; sellerName: string }>({ open: false, sellerId: null, sellerName: '' });
   const [banReason, setBanReason] = useState('');
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
 
   const fetchItems = async () => {
     setLoading(true);
@@ -103,6 +105,9 @@ const AdminSellItems: React.FC = () => {
           <Input placeholder="Buscar anúncio..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" onKeyDown={e => e.key === 'Enter' && fetchItems()} />
         </div>
         <Button onClick={fetchItems}>Buscar</Button>
+        <Button onClick={() => setCreateDialogOpen(true)} className="gap-1.5">
+          <Plus className="h-4 w-4" /> Novo Anúncio
+        </Button>
       </div>
 
       <div className="flex gap-2 flex-wrap">
@@ -231,6 +236,12 @@ const AdminSellItems: React.FC = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AdminCreateSellItemDialog
+        open={createDialogOpen}
+        onClose={() => setCreateDialogOpen(false)}
+        onCreated={fetchItems}
+      />
     </div>
   );
 };
