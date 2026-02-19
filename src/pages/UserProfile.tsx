@@ -4,14 +4,14 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, MessageCircleMore, Mail, Instagram, ShieldCheck, Crown, BadgeCheck, Clock, ChevronRight } from "lucide-react";
+import { ArrowLeft, Instagram, ShieldCheck, Crown, BadgeCheck, Clock, ChevronRight } from "lucide-react";
 import UserProfileHeader from "@/components/profile/UserProfileHeader";
 import UserProfileTabs from "@/components/profile/UserProfileTabs";
 import UserProfileSkeleton from "@/components/profile/UserProfileSkeleton";
 import UserProfileError from "@/components/profile/UserProfileError";
 import ProfileCover from "@/components/profile/ProfileCover";
 import ProfileStats from "@/components/profile/ProfileStats";
-import { formatPhone } from "@/utils/phoneMask";
+
 import { isVerifiedActive, getVerifiedDaysRemaining, getVerifiedProgress } from "@/utils/verifiedStatus";
 
 const UserProfile = () => {
