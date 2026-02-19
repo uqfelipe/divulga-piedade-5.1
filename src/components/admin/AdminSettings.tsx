@@ -32,6 +32,7 @@ const AdminSettings: React.FC = () => {
       maintenance_end_time: settings.maintenance_end_time || null,
       game_enabled: settings.game_enabled,
       allow_admin_access: settings.allow_admin_access,
+      free_listings_enabled: settings.free_listings_enabled,
     }).eq('id', settings.id);
     if (error) { toast.error('Erro ao salvar'); } else { toast.success('Configurações salvas'); }
     setSaving(false);
@@ -56,6 +57,17 @@ const AdminSettings: React.FC = () => {
             <Label>Permitir Acesso Admin</Label>
             <Switch checked={settings.allow_admin_access} onCheckedChange={v => setSettings((s: any) => ({ ...s, allow_admin_access: v }))} />
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle className="text-base">Anúncios</CardTitle></CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-between">
+            <Label>Anúncios Gratuitos</Label>
+            <Switch checked={settings.free_listings_enabled} onCheckedChange={v => setSettings((s: any) => ({ ...s, free_listings_enabled: v }))} />
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">Quando ativado, todos os usuários podem publicar anúncios sem pagar a taxa e sem precisar do selo verificado.</p>
         </CardContent>
       </Card>
 

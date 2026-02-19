@@ -92,6 +92,16 @@ const CreateSellItem: React.FC = () => {
   const [pendingFormData, setPendingFormData] = useState<z.infer<typeof formSchema> | null>(null);
   
   const [displayPrice, setDisplayPrice] = useState<string>("");
+  const [freeListingsEnabled, setFreeListingsEnabled] = useState(false);
+
+  // Buscar configuração de anúncios gratuitos
+  useEffect(() => {
+    const fetchSettings = async () => {
+      const { data } = await supabase.from('app_settings').select('free_listings_enabled').limit(1).single();
+      if (data?.free_listings_enabled) setFreeListingsEnabled(true);
+    };
+    fetchSettings();
+  }, []);
   
   // Initialize form
   const form = useForm<z.infer<typeof formSchema>>({
@@ -273,7 +283,7 @@ const CreateSellItem: React.FC = () => {
       }
 
       // Verificar se o usuário é verificado ou admin/moderador - publicação direta sem taxa
-      if (profile?.is_verified || isAdmin || isModerator) {
+      if (profile?.is_verified || isAdmin || isModerator || freeListingsEnabled) {
         const { error: insertError } = await supabase
           .from('sell_items')
           .insert({

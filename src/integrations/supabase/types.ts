@@ -99,6 +99,7 @@ export type Database = {
         Row: {
           allow_admin_access: boolean
           created_at: string | null
+          free_listings_enabled: boolean
           game_enabled: boolean
           id: number
           maintenance_end_time: string | null
@@ -110,6 +111,7 @@ export type Database = {
         Insert: {
           allow_admin_access?: boolean
           created_at?: string | null
+          free_listings_enabled?: boolean
           game_enabled?: boolean
           id?: number
           maintenance_end_time?: string | null
@@ -121,6 +123,7 @@ export type Database = {
         Update: {
           allow_admin_access?: boolean
           created_at?: string | null
+          free_listings_enabled?: boolean
           game_enabled?: boolean
           id?: number
           maintenance_end_time?: string | null
