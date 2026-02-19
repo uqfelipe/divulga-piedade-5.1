@@ -46,27 +46,12 @@ export const useSellItemReport = (itemId: string, userId: string | undefined) =>
       
       if (error) throw error;
       
+      // A ocultação automática é feita pelo trigger no banco de dados
       toast({
         title: "Anúncio denunciado",
         description: "Obrigado por ajudar a manter a comunidade segura.",
         duration: 3000,
       });
-      
-      // Count reports for this item (using efficient count query)
-      const { count, error: countError } = await supabase
-        .from('sell_item_reports')
-        .select('*', { count: 'exact', head: true })
-        .eq('sell_item_id', itemId);
-      
-      if (countError) throw countError;
-      
-      // If report count >= 10, hide the item
-      if (count !== null && count >= 10) {
-        await supabase
-          .from('sell_items')
-          .update({ is_active: false })
-          .eq('id', itemId);
-      }
     } catch (error) {
       logger.error('Error reporting item:', error);
       toast({
