@@ -1,121 +1,64 @@
 
-# Notificação Automática ao Vendedor ao Ter Anúncio Ocultado
+# Correção: Denúncias não aparecem no painel admin
 
-## Diagnóstico atual
+## Causa raiz identificada
 
-### Fluxo existente
-O gatilho `trigger_auto_hide_sell_item_on_reports` já está ativo na tabela `sell_item_reports`. Ele executa a função `auto_hide_sell_item_on_reports()` após cada nova denúncia inserida. Quando a contagem atinge 10, faz:
+A query da aba "Denúncias" usa sintaxe de join do PostgREST (`sell_items!inner(...)`), que **exige uma foreign key declarada** entre as tabelas. A tabela `sell_item_reports` não possui nenhuma FK para `sell_items` — confirmado pela consulta ao banco que retornou zero constraints.
+
+Erro retornado pela API:
+```
+"Could not find a relationship between 'sell_item_reports' and 'sell_items' in the schema cache"
+```
+
+## Duas correções simultâneas
+
+### 1. Migration SQL — adicionar foreign key
+
+Adicionar a constraint que estava faltando:
 
 ```sql
-UPDATE public.sell_items SET is_active = false WHERE id = NEW.sell_item_id AND is_active = true;
+ALTER TABLE public.sell_item_reports
+  ADD CONSTRAINT sell_item_reports_sell_item_id_fkey
+  FOREIGN KEY (sell_item_id)
+  REFERENCES public.sell_items(id)
+  ON DELETE CASCADE;
 ```
 
-O problema: esse UPDATE em `sell_items` acontece silenciosamente — o vendedor nunca é avisado.
+O `ON DELETE CASCADE` é importante: se um anúncio for deletado, suas denúncias somem automaticamente — sem denúncias órfãs no banco.
 
-### O que já existe para aproveitar
-- Função `create_notification(p_user_id, p_title, p_message, p_type, p_action_url, p_related_type, p_related_id)` — pronta e funcionando (usada por outros fluxos do sistema).
-- Campo `related_type = 'sell_item'` já é reconhecido pelo componente `Notifications.tsx` com ícone roxo (`Megaphone`).
-- Realtime no `useNotifications` já escuta INSERT na tabela `notifications` filtrando por `user_id` — a notificação aparecerá instantaneamente como toast ao usuário se ele estiver online.
+### 2. Reescrever a query em `AdminSellItems.tsx`
 
-## Abordagem escolhida: trigger em `sell_items` (AFTER UPDATE)
+A query atual tenta buscar os dados de `sell_items` como sub-seleção via join PostgREST. Mesmo com a FK adicionada, existe um segundo problema: **a query não faz GROUP BY**, então retorna uma linha por denúncia individual ao invés de uma linha agrupada por item com contagem.
 
-### Por que não modificar `auto_hide_sell_item_on_reports`?
+A abordagem correta é fazer **duas queries separadas** e depois combinar os dados em memória no frontend:
 
-Modificar a função existente misturaria duas responsabilidades: (1) contar denúncias e ocultar, e (2) notificar. Além disso, o trigger dispara por INSERT em `sell_item_reports` — nesse ponto, o UPDATE de `is_active` ainda não aconteceu, então não há como saber se **este** INSERT específico foi o que causou a ocultação.
-
-### Abordagem correta: novo trigger em `sell_items`
-
-Criar um trigger `AFTER UPDATE OF is_active ON sell_items` que dispara quando `is_active` muda de `true` para `false`, busca o `seller_id` do item e chama `create_notification()`.
-
-Esse trigger é genérico e correto: ele dispara independentemente de quem fez o UPDATE — seja o trigger de denúncias, seja um admin, seja qualquer outro mecanismo futuro.
-
-```
-sell_item_reports → INSERT
-  → trigger_auto_hide_sell_item (AFTER INSERT)
-    → auto_hide_sell_item_on_reports()
-      → UPDATE sell_items SET is_active = false  ← NOVO trigger entra aqui
-        → notify_seller_on_sell_item_hidden()
-          → busca seller_id do item
-          → create_notification(seller_id, ...)
+**Query 1** — buscar todas as denúncias de `sell_item_reports`:
+```ts
+supabase.from('sell_item_reports').select('sell_item_id, created_at')
 ```
 
-## O que será criado
-
-### Nova função SQL: `notify_seller_on_sell_item_hidden()`
-
-```sql
-CREATE OR REPLACE FUNCTION public.notify_seller_on_sell_item_hidden()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $$
-DECLARE
-  v_seller_id UUID;
-  v_item_title TEXT;
-BEGIN
-  -- Só disparar quando is_active muda de true → false
-  IF OLD.is_active = true AND NEW.is_active = false THEN
-    v_seller_id := COALESCE(NEW.seller_id, NEW.user_id);
-    v_item_title := NEW.title;
-
-    -- Só notificar se há um vendedor identificado
-    IF v_seller_id IS NOT NULL THEN
-      PERFORM create_notification(
-        v_seller_id,
-        'Anúncio ocultado',
-        'Seu anúncio "' || v_item_title || '" foi ocultado por receber muitas denúncias da comunidade. Entre em contato com o suporte se acredita que isso foi um engano.',
-        'warning',
-        '/sell-items',
-        'sell_item',
-        NEW.id
-      );
-    END IF;
-  END IF;
-
-  RETURN NEW;
-END;
-$$;
+**Query 2** — buscar os dados dos itens denunciados de `sell_items` com os IDs coletados:
+```ts
+supabase.from('sell_items')
+  .select('id, title, seller_name, seller_avatar, seller_id, is_active, images')
+  .in('id', uniqueItemIds)
 ```
 
-### Novo trigger: `trigger_notify_seller_on_hide`
+Depois, agrupa-se em memória para calcular `report_count` e `last_reported_at` por `sell_item_id`.
 
-```sql
-CREATE TRIGGER trigger_notify_seller_on_hide
-  AFTER UPDATE OF is_active ON public.sell_items
-  FOR EACH ROW
-  EXECUTE FUNCTION public.notify_seller_on_sell_item_hidden();
-```
+## Por que duas queries e não um join?
 
-## Detalhes da notificação que o vendedor recebe
+- PostgREST join funciona quando há FK, mas o agrupamento (`COUNT`, `MAX`) **não é suportado via PostgREST** — precisaria de uma view SQL ou RPC. Duas queries simples são mais diretas e sem depender de SQL customizado adicional.
+- A query de `sell_item_reports` já tem RLS correta para admins (`SELECT` permitido).
+- A query de `sell_items` tem política `Admins can do everything` que inclui SELECT.
 
-| Campo | Valor |
-|---|---|
-| `title` | "Anúncio ocultado" |
-| `message` | "Seu anúncio '{título}' foi ocultado por receber muitas denúncias da comunidade. Entre em contato com o suporte se acredita que isso foi um engano." |
-| `type` | `warning` → ícone laranja `AlertTriangle` (já mapeado em `Notifications.tsx`) |
-| `action_url` | `/sell-items` |
-| `related_type` | `sell_item` → ícone roxo `Megaphone` (já mapeado em `Notifications.tsx`) |
-| `related_id` | UUID do item ocultado |
-| `can_delete` | `true` (padrão) — o vendedor pode limpar depois |
-
-## Arquivo alterado
+## Arquivos alterados
 
 | Arquivo | Ação |
 |---|---|
-| `supabase/migrations/[nova].sql` | Cria a função `notify_seller_on_sell_item_hidden` e o trigger `trigger_notify_seller_on_hide` em `sell_items` |
+| `supabase/migrations/[nova].sql` | Adiciona foreign key `sell_item_reports.sell_item_id → sell_items.id ON DELETE CASCADE` |
+| `src/components/admin/AdminSellItems.tsx` | Reescreve `fetchReports()` para usar duas queries separadas e agrupamento em memória |
 
-Nenhum arquivo de frontend precisa ser alterado — o sistema de notificações já está completamente preparado para receber e exibir esse tipo de notificação em tempo real.
+## Comportamento após a correção
 
-## Segurança
-
-A função usa `SECURITY DEFINER` (igual à `auto_hide_sell_item_on_reports`) para garantir que possa chamar `create_notification()` e inserir na tabela `notifications` sem depender das permissões do usuário que disparou a ação original. O `search_path` é fixado em `'public'` para evitar ataques de injeção de schema.
-
-## Comportamento esperado após a implementação
-
-1. Usuário A denuncia anúncio do Vendedor B (9ª denúncia) → nada acontece.
-2. Usuário C denuncia o mesmo anúncio (10ª denúncia) → `trigger_auto_hide_sell_item` oculta o item.
-3. O UPDATE em `sell_items` dispara `trigger_notify_seller_on_hide`.
-4. O vendedor B recebe notificação instantânea com ícone laranja de alerta.
-5. Se o vendedor B estiver com o app aberto, o toast aparece automaticamente via Realtime.
-6. O admin pode restaurar o item pela aba "Denúncias" do painel administrativo (já implementada).
+A aba "Denúncias" exibirá corretamente todos os itens denunciados, agrupados por anúncio, com contagem de denúncias, status e ações de restaurar/excluir/limpar.
