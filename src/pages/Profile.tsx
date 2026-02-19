@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { logger } from "@/utils/logger";
 import { formatPhone, unformatPhone } from "@/utils/phoneMask";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Camera, Mail, ShieldCheck, MessageCircle, LogOut, ChevronRight, BadgeCheck, Edit, Check, X, Clock, Crown, MessageCircleMore } from "lucide-react";
+import { Camera, Mail, ShieldCheck, MessageCircle, LogOut, ChevronRight, BadgeCheck, Edit, Check, X, Clock, Crown, MessageCircleMore, Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VerifiedBadge } from "@/components/common/VerifiedBadge";
@@ -459,6 +459,20 @@ const Profile = () => {
 
 
 
+
+                {/* Anunciar Promoção */}
+                <button
+                onClick={() => navigate('/anunciar-promocao')}
+                className="w-full flex items-center gap-3.5 px-3 py-3.5 rounded-xl hover:bg-muted/50 transition-colors">
+                  <div className="bg-primary/10 p-2 rounded-lg">
+                    <Megaphone className="w-4.5 h-4.5 text-primary" />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <p className="text-sm font-medium text-foreground">Anunciar Promoção</p>
+                    <p className="text-xs text-muted-foreground">Banner no carrossel por R$ 100,00</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                </button>
 
                 {/* Suporte */}
                 <a
