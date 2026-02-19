@@ -364,6 +364,7 @@ export type Database = {
           bio: string | null
           city: string | null
           cnh_photo: string | null
+          cover_image: string | null
           cpf: string | null
           created_at: string | null
           expirado: string | null
@@ -393,6 +394,7 @@ export type Database = {
           bio?: string | null
           city?: string | null
           cnh_photo?: string | null
+          cover_image?: string | null
           cpf?: string | null
           created_at?: string | null
           expirado?: string | null
@@ -422,6 +424,7 @@ export type Database = {
           bio?: string | null
           city?: string | null
           cnh_photo?: string | null
+          cover_image?: string | null
           cpf?: string | null
           created_at?: string | null
           expirado?: string | null
