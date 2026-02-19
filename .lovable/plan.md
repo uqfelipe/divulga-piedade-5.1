@@ -1,95 +1,86 @@
 
-# Deletar Usuário Completamente pelo Painel Admin
+# Adicionar Anúncio de Promoção Pago (R$ 100,00)
 
-## Objetivo
-Adicionar um botão de exclusão de usuário na tabela de AdminUsers que, ao ser confirmado, apaga permanentemente:
-- A conta de autenticação (auth.users via service role)
-- O perfil (profiles)
-- Todos os anúncios publicados (sell_items)
-- Todas as notícias criadas (news)
-- Todos os posts criados (posts)
-- Comentários em posts (post_comments)
-- Reações em posts (post_reactions)
-- Avaliações de comércios (business_ratings dentro do JSONB da tabela business_profiles)
-- Avaliações de motoristas (driver_ratings dentro do JSONB da tabela drivers)
-- Curtidas em avaliações (review_likes)
-- Favoritos salvos (user_favorites)
-- Notificações (notifications)
-- Votos em enquetes (poll_votes)
-- Denúncias feitas (sell_item_reports, post_reports)
-- Dados de recuperação de conta (account_recovery)
-- Pagamentos de sell_items (sell_item_payments)
-- Arquivos de mídia nos buckets (avatars, profile-covers, posts-images, posts-images do usuário)
+## Visão Geral
 
-## Arquitetura da Solução
+Criar um fluxo completo que permite qualquer usuário autenticado pagar R$ 100,00 via PIX para ter sua promoção exibida no carrossel de anúncios da tela inicial (o banner que já existe). O admin ainda controla quais ficam ativos.
 
-### 1. Nova Edge Function: `admin-delete-user`
-Será criada uma **nova** edge function dedicada exclusivamente para admins, separada da `delete-user-account` (que é para o próprio usuário deletar a conta).
+## Como funciona hoje
 
-**Por que uma nova edge function?**
-- Requer verificação de que o **chamador** é admin, não que o **target** é o usuário logado
-- Pode receber qualquer `userId` como parâmetro
-- Usa service role para deletar tudo em cascata de forma segura
+O carrossel na tela inicial (`RandomAdvertisement.tsx`) exibe registros da tabela `advertisements` onde `active = true`. Hoje, só admins podem inserir anúncios via painel `/admin` → aba "Promoções".
 
-**Fluxo da função:**
+## O que será criado
+
+### 1. Página de criação do anúncio de promoção (`/anunciar-promocao`)
+Nova página com formulário onde o usuário preenche:
+- **Título** do anúncio
+- **Imagem** do banner (upload para o bucket `advertisement-images`)
+- **Link de destino** (URL para redirecionar ao clicar)
+- **Duração**: 7 dias (padrão) por R$ 100,00
+- Resumo do valor e botão "Pagar R$ 100,00 via PIX"
+
+### 2. Página de pagamento (`/anunciar-promocao/pagamento`)
+Reutiliza o mesmo padrão de `SellItemPayment.tsx` e `VerifiedPayment.tsx`:
+- Chama a edge function `create-sell-payment` com `type: "promotion_ad"` nos dados
+- Mostra QR Code PIX de R$ 100,00
+- Verifica status automaticamente a cada 10 segundos
+
+### 3. Edge function `create-sell-payment` — sem alteração necessária
+A função já funciona genericamente. Passaremos `type: "promotion_ad"` dentro de `sellItemData` para o webhook identificar o tipo.
+
+### 4. Webhook `misticpay-webhook` — novo bloco `promotion_ad`
+Adicionar um novo `else if (paymentType === "promotion_ad")` que:
+- Insere um novo registro em `advertisements` com `active = false` (aguardando aprovação admin)
+- Envia notificação ao usuário: "Anúncio enviado para revisão!"
+- Envia notificação ao admin (user_id fixo do admin ou via broadcast)
+
+### 5. Painel Admin — indicador de pendentes
+Na aba "Promoções" (`AdminAdvertisements.tsx`), adicionar:
+- Badge de contagem de anúncios pendentes de aprovação (`active = false` e `user_id` não nulo)
+- Coluna "Status" na tabela com botão de **Aprovar** (ativa o anúncio) / **Rejeitar** (deleta)
+
+### 6. Entrada no menu / navegação
+Adicionar link "Anunciar" ou botão "Divulgar Promoção" acessível ao usuário (pode ser em `/sell-items` ou num card na home).
+
+## Fluxo Completo
+
 ```text
-1. Verifica que o chamador (admin) está autenticado
-2. Verifica que o chamador tem role 'admin' via user_roles
-3. Recebe o targetUserId no body da requisição
-4. Deleta dados em cascata na ordem correta:
-   - sell_item_payments (by user_id)
-   - sell_item_reports (by reporter_id)
-   - post_reports (by reporter_id)
-   - review_likes (by user_id)
-   - poll_votes (by user_id)
-   - post_reactions (by user_id)
-   - post_comments (by user_id)
-   - posts (by author)
-   - news (by author_id)
-   - sell_items (by user_id ou seller_id)
-   - notifications (by user_id)
-   - user_favorites (by user_id)
-   - pinned_drivers (by user_id)
-   - game_scores (by user_id)
-   - user_roles (by user_id)
-   - account_recovery (by user_id)
-   - profiles (by id) — o cascade do banco limpa o resto
-   - auth.admin.deleteUser(targetUserId) — deleta da autenticação
-5. Retorna sucesso
+Usuário acessa /anunciar-promocao
+    → Preenche título, imagem, link
+    → Clica em "Pagar R$ 100,00"
+        → Redireciona para /anunciar-promocao/pagamento
+        → PIX gerado via create-sell-payment (type=promotion_ad)
+        → Usuário paga
+        → Webhook recebe confirmação
+        → Cria registro em advertisements (active=false)
+        → Notifica usuário: "em análise"
+        → Notifica admin
+
+Admin acessa /admin → aba Promoções
+    → Vê anúncios pendentes destacados
+    → Clica "Aprovar" → active = true → anúncio aparece no carrossel
+    → Ou "Rejeitar" → deleta registro
 ```
-
-### 2. Atualização do `AdminUsers.tsx`
-- Importar o ícone `Trash2` do lucide-react
-- Adicionar estado `deleteConfirmUser` para controlar qual usuário está sendo confirmado para exclusão
-- Adicionar um botão vermelho de lixeira nas ações de cada linha
-- Ao clicar, abrir o `ElegantAlert` com tipo `error` pedindo confirmação
-- Ao confirmar, chamar a edge function `admin-delete-user` com o `targetUserId`
-- Exibir loading no botão durante a operação
-- Após sucesso: remover o usuário da lista local + toast de sucesso
-
-## Arquivos a Modificar
-
-| Arquivo | Ação |
-|---|---|
-| `supabase/functions/admin-delete-user/index.ts` | Criar (nova edge function) |
-| `src/components/admin/AdminUsers.tsx` | Adicionar botão de deletar + dialog de confirmação |
-
-## Segurança
-- A edge function **rejeita** qualquer chamada de quem não for admin
-- A edge function usa `SUPABASE_SERVICE_ROLE_KEY` apenas para deletar, nunca exposta ao cliente
-- O admin não pode deletar a si mesmo (verificação adicional)
-- O dialog de confirmação mostra o nome do usuário para evitar exclusão acidental
 
 ## Detalhes Técnicos
 
-**Lógica de deleção de avaliações em JSONB:**
-Os ratings de comércios e motoristas são armazenados como JSONB dentro das tabelas `business_profiles` e `drivers`. Para limpar esses rastros, a edge function irá:
-1. Buscar todos os comércios que têm reviews do usuário no campo `ratings->reviews`
-2. Filtrar o array removendo reviews do `user_id` alvo
-3. Recalcular média e contagem
-4. Atualizar o registro
+### Arquivos a criar:
+- `src/pages/CreatePromotionAd.tsx` — formulário de criação com upload de imagem e resumo de preço
+- `src/pages/PromotionAdPayment.tsx` — página de pagamento PIX (clone adaptado de `VerifiedPayment.tsx`)
 
-O mesmo processo para a tabela `drivers`.
+### Arquivos a editar:
+- `supabase/functions/misticpay-webhook/index.ts` — adicionar bloco `promotion_ad`
+- `src/components/admin/AdminAdvertisements.tsx` — coluna de status + botões aprovar/rejeitar + badge de pendentes
+- `src/routes/index.tsx` — registrar as duas novas rotas (`/anunciar-promocao` e `/anunciar-promocao/pagamento`)
 
-**Ordem de deleção (sem violar foreign keys):**
-As tabelas não têm foreign keys cruzadas explícitas (o schema usa UUIDs soltos), então a ordem é por segurança lógica, não por constraint. A deleção do `auth.users` é sempre o último passo.
+### Banco de dados:
+- Nenhuma migração necessária. A tabela `advertisements` já tem todos os campos necessários (`title`, `image_url`, `redirect_url`, `active`, `user_id`, `weight`, `expires_at`)
+- Anúncios criados por usuários chegam com `active = false` e precisam de aprovação admin
+- O campo `expires_at` será preenchido com `now() + 7 dias` automaticamente pelo webhook
+
+### Valor:
+- R$ 100,00 fixo por 7 dias de exibição
+- Expiração automática: o anúncio fica visível por 7 dias a partir da aprovação
+
+### Política de exibição:
+- A query atual em `RandomAdvertisement.tsx` já filtra por `active = true`, então anúncios pendentes não aparecem até o admin aprovar — sem precisar alterar nenhuma lógica de exibição
