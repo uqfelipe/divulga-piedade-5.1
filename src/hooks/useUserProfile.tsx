@@ -66,7 +66,12 @@ export const useUserProfile = (userId: string | number): UserProfileData => {
               ...item,
               item_type: (item.item_type === 'sell' || item.item_type === 'trade' || item.item_type === 'donate') 
                 ? item.item_type 
-                : 'sell'
+                : 'sell',
+              date: item.date
+                ? new Date(item.date).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+                : item.created_at
+                  ? new Date(item.created_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+                  : '',
             }));
             
             setSellItems(processedItems as SellItem[]);
