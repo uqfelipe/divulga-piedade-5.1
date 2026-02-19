@@ -33,7 +33,7 @@ const DriverContactButtons: React.FC<DriverContactButtonsProps> = ({
     <div className="flex gap-2 mt-3 w-full">
       {phone && (
         <Button 
-          className="flex-1 bg-vtrini-cyan hover:bg-vtrini-cyan/90 text-white"
+          className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
           onClick={handleCallDriver}
         >
           <Phone className="mr-2 h-4 w-4" /> Ligar
@@ -43,7 +43,7 @@ const DriverContactButtons: React.FC<DriverContactButtonsProps> = ({
       {whatsapp && (
         <Button 
           variant="outline" 
-          className="flex-1 border-gray-300"
+          className="flex-1 border-border"
           onClick={handleWhatsAppMessage}
         >
           <MessageSquare className="mr-2 h-4 w-4" /> Chamar WhatsApp
