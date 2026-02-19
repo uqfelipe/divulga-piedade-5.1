@@ -1,40 +1,72 @@
 
-# Teste End-to-End — Resultado e Correção Necessária
+# Refatoração: useUserProfile.tsx → React Query
 
-## Resultado do Teste
+## Por que refatorar?
 
-O fluxo foi testado com sucesso em dois cenários:
+O hook atual usa `useState` + `useEffect` manualmente para gerenciar estado de dados assíncronos. Isso cria três problemas:
 
-### Cenário 1 — Usuário NÃO logado
-- O botão de flag (🚩) aparece corretamente nos itens de outros usuários
-- O dropdown com "Denunciar anúncio" abre corretamente
-- Ao clicar, o toast **"Login necessário"** aparece com o texto correto em vermelho
-- Comportamento correto ✅
+1. **Sem cache**: toda navegação para um perfil busca os dados do zero no Supabase, mesmo que o usuário acabou de visitar.
+2. **Sem deduplicação**: se o componente re-renderizar, o `useEffect` pode disparar buscas duplicadas.
+3. **Inconsistência**: todos os outros hooks de dados do projeto (`useProfileData`, `UserProfileByUsername`, `useProfiles`, etc.) usam `useQuery` — este é o único que ainda usa o padrão manual.
 
-### Cenário 2 — Toast do fluxo completo (usuário autenticado)
-- O código do hook está correto: verifica duplicata → faz INSERT → exibe toast de confirmação
-- Sem erros de JavaScript nos logs
-- Comportamento correto no código ✅
+## O que vai mudar
 
----
+### Hook: `src/hooks/useUserProfile.tsx`
 
-## Problema Encontrado: Trigger Não Aplicado no Banco
+**Antes**: 1 `useState` por variável + 1 `useEffect` com fetch manual + `try/catch` + `finally`.
 
-Ao consultar o banco de dados, foi identificado que:
+**Depois**: 2 chamadas `useQuery` encadeadas (a segunda depende do resultado da primeira, usando `enabled: !!profileData?.id`), mais o canal realtime de `postgres_changes` movido para um `useEffect` separado e enxuto que apenas invalida o cache do React Query quando recebe um UPDATE — em vez de chamar `setProfile` diretamente.
 
-- **A função `auto_hide_sell_item_on_reports` EXISTS** no banco com `SECURITY DEFINER` ✅
-- **O trigger `trigger_auto_hide_sell_item` NÃO EXISTS** no banco ❌
+A interface de retorno **permanece idêntica** (`profile`, `sellItems`, `loading`, `error`) para que `UserProfile.tsx` não precise de nenhuma alteração.
 
-A migration criou o arquivo `.sql` corretamente, mas o `CREATE TRIGGER` falhou na aplicação ao banco (a função foi criada, o trigger não). Isso significa que a auto-ocultação após 10 denúncias **não está ativa ainda**.
+### Estrutura do novo hook
 
-## Correção: Nova Migration Apenas com o Trigger
+```
+useQuery #1 — queryKey: ['user-profile-by-id', userId]
+  → busca profiles WHERE id = userId AND is_hidden = false
+  → retorna: Profile | null
 
-Será criada uma nova migration contendo somente o `CREATE TRIGGER` faltante, garantindo que o banco fique completo e seguro.
+useQuery #2 — queryKey: ['user-profile-sell-items', userId]
+  → enabled: somente se profile foi encontrado (!!profile)
+  → busca sell_items WHERE seller_id = userId AND is_active = true
+  → aplica o processamento de item_type e date (já existente)
+  → retorna: SellItem[]
 
-## Arquivos que Serão Alterados
+useEffect (realtime) — separado e enxuto
+  → cria canal Supabase para UPDATE em profiles WHERE id = userId
+  → ao receber payload: chama queryClient.invalidateQueries(['user-profile-by-id', userId])
+  → cleanup: removeChannel
+```
+
+### Retorno compatível
+
+O hook continuará exportando o mesmo contrato:
+```ts
+return {
+  profile,    // data da query #1
+  sellItems,  // data da query #2
+  loading,    // isLoading da query #1 || isLoading da query #2
+  error,      // error da query #1 || error da query #2 (como Error | null)
+}
+```
+
+Isso garante **zero mudanças** em `UserProfile.tsx` — o componente consumidor não precisa saber que o hook foi refatorado.
+
+## Benefícios após a mudança
+
+| Aspecto | Antes | Depois |
+|---|---|---|
+| Cache | Nenhum — rebusca sempre | 5 min de cache (padrão React Query) |
+| Navegação rápida | Re-fetch completo | Dados servidos do cache instantaneamente |
+| Realtime | Atualiza estado local direto | Invalida o cache → React Query re-busca |
+| Tratamento de erro | `catch` manual + `toast` | `error` do `useQuery` (sem toast redundante) |
+| Consistência do projeto | Único hook manual | Igual aos demais hooks de dados |
+| Limpeza de recursos | Cleanup no `useEffect` | `useEffect` limpo só para o canal realtime |
+
+## Arquivos que serão alterados
 
 | Arquivo | Ação |
 |---|---|
-| `supabase/migrations/[nova].sql` | Criado com o `CREATE TRIGGER` faltante |
+| `src/hooks/useUserProfile.tsx` | Refatorado para `useQuery` |
 
-Nenhuma alteração de frontend é necessária — o hook está correto.
+Nenhum outro arquivo será alterado. A interface de retorno é preservada.
