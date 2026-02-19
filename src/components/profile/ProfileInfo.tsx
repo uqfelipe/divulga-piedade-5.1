@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MapPin, Calendar, Phone, Instagram, Heart, Book, User, AlertCircle, Trash2 } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { calculateAge, isFullProfileComplete } from "@/utils/profileUtils";
 
 interface ProfileInfoProps {
   displayProfile: {
@@ -30,40 +31,7 @@ interface ProfileInfoProps {
  * @param displayProfile - Objeto contendo os dados do perfil a serem exibidos
  */
 const ProfileInfo: React.FC<ProfileInfoProps> = ({ displayProfile, onDeleteAccount }) => {
-  // Calcula a idade a partir da data de nascimento
-  const calculateAge = (birthdayStr: string) => {
-    if (!birthdayStr) return null;
-    
-    const parts = birthdayStr.split('/');
-    if (parts.length !== 3) return null;
-    
-    const day = parseInt(parts[0], 10);
-    const month = parseInt(parts[1], 10);
-    const year = parseInt(parts[2], 10);
-    
-    if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
-    
-    const birthday = new Date(year, month - 1, day);
-    const ageDifMs = Date.now() - birthday.getTime();
-    const ageDate = new Date(ageDifMs);
-    return Math.abs(ageDate.getUTCFullYear() - 1970);
-  };
-
-  // Verifica se o perfil está completo
-  const isProfileComplete = () => {
-    const requiredFields = [
-      displayProfile.name,
-      displayProfile.cpf,
-      displayProfile.whatsapp,
-      displayProfile.city,
-      displayProfile.neighborhood,
-      displayProfile.bio,
-      displayProfile.birthday,
-      displayProfile.gender
-    ];
-    
-    return requiredFields.every(field => field && field.toString().trim() !== '');
-  };
+  const isProfileComplete = () => isFullProfileComplete(displayProfile);
 
   const age = calculateAge(displayProfile.birthday);
 

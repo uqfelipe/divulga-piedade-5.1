@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useProfileData } from '@/hooks/profile/useProfileData';
+import { isSellProfileComplete } from '@/utils/profileUtils';
 import { uploadSellItemImages } from '@/utils/sellItemImageUpload';
 import { useSellItems } from '@/hooks/useSellItems';
 import { parseCurrency } from '@/utils/priceFormatter';
@@ -159,14 +160,7 @@ const CreateSellItem: React.FC = () => {
       }
       
       // Verificar outros campos obrigatórios
-      const requiredFields = [
-        profile.name,
-        profile.whatsapp,
-        profile.city,
-        profile.neighborhood
-      ];
-      
-      setIsProfileComplete(!requiredFields.some(field => !field));
+      setIsProfileComplete(isSellProfileComplete(profile));
       
     }
   }, [profile, user, navigate, form]);
