@@ -64,6 +64,7 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => 
         <DriverContactButtons 
           phone={driver.phone}
           whatsapp={driver.whatsapp}
+          available={driver.available}
         />
       </div>
 
