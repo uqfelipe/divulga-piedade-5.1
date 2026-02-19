@@ -1,45 +1,34 @@
 
-
-# Adicionar Upload de Fotos e Email ao Formulario de Motorista
+# Atualizar Perfil do Motorista com Novos Campos
 
 ## Resumo
-
-Substituir o campo de texto "URL do Avatar" por uploads reais de imagem (foto de perfil, foto do veiculo e banner), e adicionar campo de email. As imagens serao enviadas ao bucket `driver-documents` do Supabase Storage com compressao automatica.
+Atualizar a pagina de perfil do motorista para exibir o banner (cover_image), traduzir os tipos de veiculo (truck/van), e adicionar informacoes extras como bio, localizacao e disponibilidade. Tambem atualizar a view `drivers_public` para incluir `cover_image`.
 
 ## Alteracoes
 
-### 1. Migracao de banco de dados
-- Adicionar coluna `cover_image` (text, nullable) na tabela `drivers` para armazenar o banner/capa do motorista.
-- A coluna `vehicle_photo` e `acesso_email` ja existem na tabela.
+### 1. Migracao: Atualizar view `drivers_public`
+- Recriar a view `drivers_public` incluindo a coluna `cover_image` que foi adicionada recentemente na tabela `drivers`.
 
-### 2. Modificar `src/pages/AdminDriverForm.tsx`
+### 2. Atualizar `src/hooks/useDriverData.ts`
+- Adicionar `cover_image` na interface `DriverData`
+- Mapear `cover_image` ao construir o objeto `driverData` a partir da query
 
-**Novos campos no formulario:**
-- **Foto de Perfil**: Botao de upload com preview circular (usando o bucket `driver-documents`, preset `avatar`)
-- **Foto do Veiculo**: Botao de upload com preview retangular (preset `post`)
-- **Banner/Capa**: Botao de upload com preview largo (preset `cover`)
-- **Email**: Campo de texto simples
+### 3. Atualizar `src/components/drivers/profile/DriverProfileHeader.tsx`
+- Usar `cover_image` como background do header (banner) ao inves de `vehicle_photo`
+- Se nao houver `cover_image`, usar um gradiente padrao
+- Manter o layout similar ao perfil de usuario (com banner largo no topo)
 
-**Substituicoes:**
-- Remover o campo "URL do Avatar" (input de texto)
-- Adicionar 3 secoes de upload com preview de imagem, icone de camera/upload e indicador de carregamento
-- Adicionar campo "Email" no grid junto com WhatsApp e Telefone
+### 4. Atualizar `src/components/drivers/profile/DriverVehicleInfo.tsx`
+- Traduzir os tipos de veiculo: `car` -> `Carro`, `motorcycle` -> `Moto`, `truck` -> `Caminhao`, `van` -> `Van`
+- Adicionar secao de bio do motorista
+- Adicionar localizacao (bairro/cidade)
+- Adicionar badge de disponibilidade (disponivel/indisponivel)
+- Adicionar total de entregas se disponivel
 
-**Logica de upload:**
-- Usar a funcao `uploadImageToSupabase` ja existente em `src/utils/imageUpload.ts`
-- Bucket: `driver-documents`
-- Cada upload mostra um spinner enquanto envia e exibe a preview ao concluir
-- Os campos `avatar_url`, `vehicle_photo` e `cover_image` no formulario sao atualizados com a URL publica retornada
-
-**Interface do formulario (novo campo `acesso_email`):**
-- Adicionar `acesso_email` e `vehicle_photo` e `cover_image` ao type `DriverForm`
-- Incluir esses campos no payload de salvamento
+### 5. Atualizar `src/components/DriverCard.tsx`
+- Adicionar icones para os novos tipos `truck` e `van` (usando Truck do lucide-react)
 
 ### Detalhes tecnicos
-
-- O bucket `driver-documents` ja existe e eh publico
-- A compressao de imagem usa os presets existentes: `avatar` (512x512), `post` (1200x1200 para veiculo), `cover` (1920x1080 para banner)
-- O upload eh feito via `uploadImageToSupabase(file, 'driver-documents', 'drivers', preset)`
-- Cada secao de upload tera: estado de loading individual, preview da imagem atual, botao para trocar a imagem
-- O formulario salva as URLs no banco normalmente como campos de texto
-
+- A view `drivers_public` sera recriada com `CREATE OR REPLACE VIEW` incluindo `cover_image`
+- O tipo de veiculo sera traduzido com um mapa simples no componente
+- O banner usara o mesmo padrao visual do perfil de usuario (`ProfileCover`)
