@@ -64,6 +64,8 @@ const ManageStore = lazyWithRetry(() => import('../pages/ManageStore'));
 const ManageStoreProduct = lazyWithRetry(() => import('../pages/ManageStoreProduct'));
 const BusinessRenewalPayment = lazyWithRetry(() => import('../pages/BusinessRenewalPayment'));
 const VerifiedPayment = lazyWithRetry(() => import('../pages/VerifiedPayment'));
+const CreatePromotionAd = lazyWithRetry(() => import('../pages/CreatePromotionAd'));
+const PromotionAdPayment = lazyWithRetry(() => import('../pages/PromotionAdPayment'));
 
 const Essencial = lazyWithRetry(() => import('../pages/Essencial'));
 const BusSchedules = lazyWithRetry(() => import('../pages/BusSchedules'));
@@ -178,6 +180,8 @@ export default function Router() {
         <Route path="/gerenciar-loja/produto" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><ManageStoreProduct /></Suspense></ProtectedRoute>} />
         <Route path="/gerenciar-loja/produto/:id" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><ManageStoreProduct /></Suspense></ProtectedRoute>} />
         <Route path="/verificado-pagamento" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><VerifiedPayment /></Suspense></ProtectedRoute>} />
+        <Route path="/anunciar-promocao" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><CreatePromotionAd /></Suspense></ProtectedRoute>} />
+        <Route path="/anunciar-promocao/pagamento" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><PromotionAdPayment /></Suspense></ProtectedRoute>} />
         <Route path="/contatos" element={<Navigate to="/essencial" replace />} />
         <Route path="/essencial" element={<Suspense fallback={<LoadingScreen />}><Essencial /></Suspense>} />
         <Route path="/horarios-onibus" element={<Suspense fallback={<LoadingScreen />}><BusSchedules /></Suspense>} />
