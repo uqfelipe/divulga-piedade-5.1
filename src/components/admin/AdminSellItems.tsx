@@ -278,46 +278,33 @@ const ReportsTab: React.FC<TabProps> = ({ openLightbox }) => {
 
   const fetchReports = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+
+    // Query 1: buscar todas as denúncias
+    const { data: reportsData, error: reportsError } = await supabase
       .from('sell_item_reports')
-      .select(`
-        sell_item_id,
-        created_at,
-        sell_items!inner(
-          title,
-          seller_name,
-          seller_avatar,
-          seller_id,
-          is_active,
-          images
-        )
-      `)
+      .select('sell_item_id, created_at')
       .order('created_at', { ascending: false });
 
-    if (error) {
+    if (reportsError) {
       toast.error('Erro ao carregar denúncias');
       setLoading(false);
       return;
     }
 
-    // Group by sell_item_id
-    const grouped: Record<string, ReportedItem> = {};
-    for (const row of (data || [])) {
+    const reports = reportsData || [];
+    if (reports.length === 0) {
+      setReportedItems([]);
+      setLoading(false);
+      return;
+    }
+
+    // Agrupar em memória para contar denúncias por item
+    const grouped: Record<string, { report_count: number; last_reported_at: string }> = {};
+    for (const row of reports) {
       const id = row.sell_item_id;
       if (!id) continue;
-      const si = row.sell_items as any;
       if (!grouped[id]) {
-        grouped[id] = {
-          sell_item_id: id,
-          report_count: 0,
-          last_reported_at: row.created_at || '',
-          title: si?.title ?? null,
-          seller_name: si?.seller_name ?? null,
-          seller_avatar: si?.seller_avatar ?? null,
-          seller_id: si?.seller_id ?? null,
-          is_active: si?.is_active ?? null,
-          images: si?.images ?? null,
-        };
+        grouped[id] = { report_count: 0, last_reported_at: row.created_at || '' };
       }
       grouped[id].report_count += 1;
       if (row.created_at && row.created_at > grouped[id].last_reported_at) {
@@ -325,8 +312,42 @@ const ReportsTab: React.FC<TabProps> = ({ openLightbox }) => {
       }
     }
 
-    const sorted = Object.values(grouped).sort((a, b) => b.report_count - a.report_count);
-    setReportedItems(sorted);
+    const uniqueItemIds = Object.keys(grouped);
+
+    // Query 2: buscar dados dos itens denunciados
+    const { data: itemsData, error: itemsError } = await supabase
+      .from('sell_items')
+      .select('id, title, seller_name, seller_avatar, seller_id, is_active, images')
+      .in('id', uniqueItemIds);
+
+    if (itemsError) {
+      toast.error('Erro ao carregar dados dos anúncios');
+      setLoading(false);
+      return;
+    }
+
+    // Combinar dados em memória
+    const itemsMap: Record<string, any> = {};
+    for (const item of (itemsData || [])) {
+      itemsMap[item.id] = item;
+    }
+
+    const result: ReportedItem[] = uniqueItemIds.map(id => {
+      const item = itemsMap[id] || {};
+      return {
+        sell_item_id: id,
+        report_count: grouped[id].report_count,
+        last_reported_at: grouped[id].last_reported_at,
+        title: item.title ?? null,
+        seller_name: item.seller_name ?? null,
+        seller_avatar: item.seller_avatar ?? null,
+        seller_id: item.seller_id ?? null,
+        is_active: item.is_active ?? null,
+        images: item.images ?? null,
+      };
+    }).sort((a, b) => b.report_count - a.report_count);
+
+    setReportedItems(result);
     setLoading(false);
   };
 
