@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { uploadImageToSupabase } from '@/utils/imageUpload';
 import { useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { logger } from '@/utils/logger';
 
 export interface StoreProduct {
@@ -57,14 +58,38 @@ export interface StoreBusiness {
 export const useManageStore = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const adminEditId = searchParams.get('admin_edit');
   const [business, setBusiness] = useState<StoreBusiness | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isAdminEdit, setIsAdminEdit] = useState(false);
 
   const fetchBusiness = async () => {
     if (!user) { setLoading(false); return; }
     
     try {
+      // If admin_edit param exists, fetch that specific business (admin only)
+      if (adminEditId) {
+        const { data, error } = await supabase
+          .from('business_profiles')
+          .select('*')
+          .eq('business_id', parseInt(adminEditId))
+          .maybeSingle();
+
+        if (error) throw error;
+        if (data) {
+          setIsAdminEdit(true);
+          const products = Array.isArray(data.products) ? data.products : [];
+          setBusiness({
+            ...data,
+            products: products as unknown as StoreProduct[],
+          } as StoreBusiness);
+        }
+        setLoading(false);
+        return;
+      }
+
       // First try by user_id
       let { data, error } = await supabase
         .from('business_profiles')
@@ -99,7 +124,7 @@ export const useManageStore = () => {
     }
   };
 
-  useEffect(() => { fetchBusiness(); }, [user]);
+  useEffect(() => { fetchBusiness(); }, [user, adminEditId]);
 
   // Products CRUD
   const saveProducts = async (products: StoreProduct[]) => {
