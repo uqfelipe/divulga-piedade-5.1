@@ -15,18 +15,10 @@ interface DriverProfileHeaderProps {
 const defaultCover = "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1200&h=400&fit=crop";
 
 const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => {
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [lightboxIndex, setLightboxIndex] = useState(0);
+  const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const { isAdmin, isModerator } = useUserRoleById(driver.user_id);
   const avatarUrl = driver.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(driver.name)}&background=random`;
   const coverUrl = driver.cover_image || defaultCover;
-
-  const lightboxImages = [avatarUrl, ...(driver.vehicle_photo ? [driver.vehicle_photo] : [])];
-
-  const openLightbox = (index: number) => {
-    setLightboxIndex(index);
-    setLightboxOpen(true);
-  };
 
   return (
     <div className="relative">
@@ -43,30 +35,16 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => 
       
       {/* Content overlapping banner */}
       <div className="relative flex flex-col items-center -mt-16">
-        <div className="flex items-end gap-3">
-          {driver.vehicle_photo && (
-            <Avatar 
-              className="w-20 h-20 border-[3px] border-background rounded-full shadow-md cursor-pointer transition-transform hover:scale-105"
-              onClick={() => openLightbox(1)}
-            >
-              <AvatarImage 
-                src={driver.vehicle_photo} 
-                alt="Veículo" 
-              />
-              <AvatarFallback>🚗</AvatarFallback>
-            </Avatar>
-          )}
-          <Avatar 
-            className="w-28 h-28 border-4 border-background rounded-full shadow-lg cursor-pointer transition-transform hover:scale-105"
-            onClick={() => openLightbox(0)}
-          >
-            <AvatarImage 
-              src={avatarUrl} 
-              alt={driver.name} 
-            />
-            <AvatarFallback>{driver.name.charAt(0)}</AvatarFallback>
-          </Avatar>
-        </div>
+        <Avatar 
+          className="w-28 h-28 border-4 border-background rounded-full shadow-lg cursor-pointer transition-transform hover:scale-105"
+          onClick={() => setIsImageViewerOpen(true)}
+        >
+          <AvatarImage 
+            src={avatarUrl} 
+            alt={driver.name} 
+          />
+          <AvatarFallback>{driver.name.charAt(0)}</AvatarFallback>
+        </Avatar>
         
         <div className="flex flex-col items-center">
           <div className="flex items-center gap-2 mt-3">
@@ -89,10 +67,10 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => 
       </div>
 
       <ImageLightbox
-        isOpen={lightboxOpen}
-        onClose={() => setLightboxOpen(false)}
-        images={lightboxImages}
-        initialIndex={lightboxIndex}
+        isOpen={isImageViewerOpen}
+        onClose={() => setIsImageViewerOpen(false)}
+        images={[avatarUrl]}
+        initialIndex={0}
         alt={driver.name}
         productName={driver.name}
       />
