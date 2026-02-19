@@ -71,8 +71,8 @@ const PromotionAdPayment: React.FC = () => {
 
         const { data, error: fnError } = await supabase.functions.invoke('create-sell-payment', {
           body: {
-            amount: 100,
-            sellItemData: parsedData,
+            price: 100,
+            sellItemData: { ...parsedData, price: 100 },
           },
         });
 
@@ -222,7 +222,7 @@ const PromotionAdPayment: React.FC = () => {
             <div className="flex items-center justify-between pt-1">
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <Clock className="h-3.5 w-3.5" /> 7 dias
+                  <Clock className="h-3.5 w-3.5" /> 24 horas
                 </span>
                 <span className="flex items-center gap-1">
                   <Eye className="h-3.5 w-3.5" /> Carrossel da home
