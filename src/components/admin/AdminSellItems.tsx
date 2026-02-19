@@ -4,10 +4,14 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Search, Trash2, Eye, EyeOff, CheckCircle, ImageOff, Ban } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Search, Trash2, Eye, EyeOff, CheckCircle, ImageOff, Ban, X, AlertTriangle, ShieldAlert, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Card, CardContent } from '@/components/ui/card';
 import ImageLightbox from '@/components/common/ImageLightbox';
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,16 +23,80 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+// ─── Types ──────────────────────────────────────────────────────────────────
+
 type StatusFilter = 'all' | 'active' | 'hidden' | 'sold';
 
+interface ReportedItem {
+  sell_item_id: string;
+  report_count: number;
+  last_reported_at: string;
+  title: string | null;
+  seller_name: string | null;
+  seller_avatar: string | null;
+  seller_id: string | null;
+  is_active: boolean | null;
+  images: string[] | null;
+}
+
+// ─── Shared lightbox state (lifted up) ──────────────────────────────────────
+
+interface LightboxState {
+  open: boolean;
+  images: string[];
+  index: number;
+}
+
+// ─── AdminSellItems (main wrapper) ──────────────────────────────────────────
+
 const AdminSellItems: React.FC = () => {
+  const [lightbox, setLightbox] = useState<LightboxState>({ open: false, images: [], index: 0 });
+
+  const openLightbox = (images: string[], index = 0) => setLightbox({ open: true, images, index });
+  const closeLightbox = () => setLightbox(s => ({ ...s, open: false }));
+
+  return (
+    <div className="mt-4 space-y-4">
+      <Tabs defaultValue="listings">
+        <TabsList className="mb-4">
+          <TabsTrigger value="listings">Anúncios</TabsTrigger>
+          <TabsTrigger value="reports">
+            <ShieldAlert className="h-4 w-4 mr-1.5" />
+            Denúncias
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="listings">
+          <ListingsTab openLightbox={openLightbox} />
+        </TabsContent>
+
+        <TabsContent value="reports">
+          <ReportsTab openLightbox={openLightbox} />
+        </TabsContent>
+      </Tabs>
+
+      <ImageLightbox
+        images={lightbox.images}
+        initialIndex={lightbox.index}
+        alt="Foto do anúncio"
+        isOpen={lightbox.open}
+        onClose={closeLightbox}
+      />
+    </div>
+  );
+};
+
+// ─── ListingsTab ────────────────────────────────────────────────────────────
+
+interface TabProps {
+  openLightbox: (images: string[], index?: number) => void;
+}
+
+const ListingsTab: React.FC<TabProps> = ({ openLightbox }) => {
   const [items, setItems] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [lightboxImages, setLightboxImages] = useState<string[]>([]);
-  const [lightboxIndex, setLightboxIndex] = useState(0);
   const [banDialog, setBanDialog] = useState<{ open: boolean; sellerId: string | null; sellerName: string }>({ open: false, sellerId: null, sellerName: '' });
   const [banReason, setBanReason] = useState('');
 
@@ -65,20 +133,13 @@ const AdminSellItems: React.FC = () => {
     fetchItems();
   };
 
-  const openLightbox = (images: string[], index: number) => {
-    setLightboxImages(images);
-    setLightboxIndex(index);
-    setLightboxOpen(true);
-  };
-
   const handleBanSeller = async () => {
     if (!banDialog.sellerId) return;
-    const { error } = await supabase.from('profiles').update({ 
-      is_banned: true, 
+    const { error } = await supabase.from('profiles').update({
+      is_banned: true,
       banned_at: new Date().toISOString(),
       ban_reason: banReason || 'Banido pelo administrador via painel de anúncios'
     }).eq('id', banDialog.sellerId);
-    
     if (error) {
       toast.error('Erro ao banir usuário');
     } else {
@@ -96,7 +157,7 @@ const AdminSellItems: React.FC = () => {
   ];
 
   return (
-    <div className="mt-4 space-y-4">
+    <div className="space-y-4">
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -107,12 +168,7 @@ const AdminSellItems: React.FC = () => {
 
       <div className="flex gap-2 flex-wrap">
         {filterButtons.map(f => (
-          <Button
-            key={f.value}
-            variant={statusFilter === f.value ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setStatusFilter(f.value)}
-          >
+          <Button key={f.value} variant={statusFilter === f.value ? 'default' : 'outline'} size="sm" onClick={() => setStatusFilter(f.value)}>
             {f.label}
           </Button>
         ))}
@@ -139,10 +195,7 @@ const AdminSellItems: React.FC = () => {
               <TableRow key={item.id}>
                 <TableCell>
                   {item.images && item.images.length > 0 ? (
-                    <Avatar 
-                      className="h-10 w-10 rounded-md cursor-pointer hover:opacity-80 transition-opacity"
-                      onClick={() => openLightbox(item.images, 0)}
-                    >
+                    <Avatar className="h-10 w-10 rounded-md cursor-pointer hover:opacity-80 transition-opacity" onClick={() => openLightbox(item.images, 0)}>
                       <AvatarImage src={item.images[0]} alt={item.title} className="object-cover" />
                       <AvatarFallback className="rounded-md"><ImageOff className="h-4 w-4 text-muted-foreground" /></AvatarFallback>
                     </Avatar>
@@ -155,10 +208,7 @@ const AdminSellItems: React.FC = () => {
                 <TableCell className="font-medium text-sm max-w-[200px] truncate">{item.title}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
-                    <Avatar 
-                      className="h-7 w-7 cursor-pointer hover:opacity-80 transition-opacity"
-                      onClick={() => item.seller_avatar && openLightbox([item.seller_avatar], 0)}
-                    >
+                    <Avatar className="h-7 w-7 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => item.seller_avatar && openLightbox([item.seller_avatar], 0)}>
                       <AvatarImage src={item.seller_avatar || undefined} alt={item.seller_name} />
                       <AvatarFallback className="text-xs">{item.seller_name?.charAt(0) || '?'}</AvatarFallback>
                     </Avatar>
@@ -169,7 +219,7 @@ const AdminSellItems: React.FC = () => {
                 <TableCell>
                   <div className="flex gap-1 flex-wrap">
                     {!item.is_active && <Badge variant="secondary" className="text-xs">Oculto</Badge>}
-                    {item.is_sold && <Badge className="text-xs bg-green-500">Vendido</Badge>}
+                    {item.is_sold && <Badge className="text-xs" variant="default">Vendido</Badge>}
                     {item.is_active && !item.is_sold && <Badge className="text-xs">Ativo</Badge>}
                   </div>
                 </TableCell>
@@ -185,12 +235,7 @@ const AdminSellItems: React.FC = () => {
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                     {item.seller_id && (
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        title="Banir vendedor"
-                        onClick={() => setBanDialog({ open: true, sellerId: item.seller_id, sellerName: item.seller_name || 'Vendedor' })}
-                      >
+                      <Button variant="ghost" size="icon" title="Banir vendedor" onClick={() => setBanDialog({ open: true, sellerId: item.seller_id, sellerName: item.seller_name || 'Vendedor' })}>
                         <Ban className="h-4 w-4 text-destructive" />
                       </Button>
                     )}
@@ -202,14 +247,6 @@ const AdminSellItems: React.FC = () => {
         </Table>
       </div>
 
-      <ImageLightbox
-        images={lightboxImages}
-        initialIndex={lightboxIndex}
-        alt="Foto do anúncio"
-        isOpen={lightboxOpen}
-        onClose={() => setLightboxOpen(false)}
-      />
-
       <AlertDialog open={banDialog.open} onOpenChange={(open) => { if (!open) { setBanDialog({ open: false, sellerId: null, sellerName: '' }); setBanReason(''); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -218,15 +255,322 @@ const AdminSellItems: React.FC = () => {
               Esta ação vai impedir o usuário de acessar o aplicativo. Ele será redirecionado para a página de banimento.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <Input 
-            placeholder="Motivo do banimento (opcional)" 
-            value={banReason} 
-            onChange={e => setBanReason(e.target.value)} 
-          />
+          <Input placeholder="Motivo do banimento (opcional)" value={banReason} onChange={e => setBanReason(e.target.value)} />
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={handleBanSeller} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Banir usuário
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+};
+
+// ─── ReportsTab ─────────────────────────────────────────────────────────────
+
+const ReportsTab: React.FC<TabProps> = ({ openLightbox }) => {
+  const [reportedItems, setReportedItems] = useState<ReportedItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [clearDialog, setClearDialog] = useState<{ open: boolean; item: ReportedItem | null }>({ open: false, item: null });
+  const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; item: ReportedItem | null }>({ open: false, item: null });
+
+  const fetchReports = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('sell_item_reports')
+      .select(`
+        sell_item_id,
+        created_at,
+        sell_items!inner(
+          title,
+          seller_name,
+          seller_avatar,
+          seller_id,
+          is_active,
+          images
+        )
+      `)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      toast.error('Erro ao carregar denúncias');
+      setLoading(false);
+      return;
+    }
+
+    // Group by sell_item_id
+    const grouped: Record<string, ReportedItem> = {};
+    for (const row of (data || [])) {
+      const id = row.sell_item_id;
+      if (!id) continue;
+      const si = row.sell_items as any;
+      if (!grouped[id]) {
+        grouped[id] = {
+          sell_item_id: id,
+          report_count: 0,
+          last_reported_at: row.created_at || '',
+          title: si?.title ?? null,
+          seller_name: si?.seller_name ?? null,
+          seller_avatar: si?.seller_avatar ?? null,
+          seller_id: si?.seller_id ?? null,
+          is_active: si?.is_active ?? null,
+          images: si?.images ?? null,
+        };
+      }
+      grouped[id].report_count += 1;
+      if (row.created_at && row.created_at > grouped[id].last_reported_at) {
+        grouped[id].last_reported_at = row.created_at;
+      }
+    }
+
+    const sorted = Object.values(grouped).sort((a, b) => b.report_count - a.report_count);
+    setReportedItems(sorted);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchReports(); }, []);
+
+  // Summary cards
+  const totalReported = reportedItems.length;
+  const autoHidden = reportedItems.filter(i => i.report_count >= 10 && !i.is_active).length;
+  const last24h = reportedItems.filter(i => {
+    if (!i.last_reported_at) return false;
+    return new Date(i.last_reported_at) > new Date(Date.now() - 24 * 60 * 60 * 1000);
+  }).length;
+
+  const handleRestore = async (item: ReportedItem) => {
+    const { error } = await supabase.from('sell_items').update({ is_active: true }).eq('id', item.sell_item_id);
+    if (error) {
+      toast.error('Erro ao restaurar anúncio');
+    } else {
+      toast.success('Anúncio restaurado com sucesso');
+      fetchReports();
+    }
+  };
+
+  const handleDelete = async () => {
+    const item = deleteDialog.item;
+    if (!item) return;
+    const { error } = await supabase.from('sell_items').delete().eq('id', item.sell_item_id);
+    if (error) {
+      toast.error('Erro ao excluir anúncio');
+    } else {
+      toast.success('Anúncio excluído com sucesso');
+    }
+    setDeleteDialog({ open: false, item: null });
+    fetchReports();
+  };
+
+  const handleClearReports = async (restoreItem: boolean) => {
+    const item = clearDialog.item;
+    if (!item) return;
+
+    const { error } = await supabase.from('sell_item_reports').delete().eq('sell_item_id', item.sell_item_id);
+    if (error) {
+      toast.error('Erro ao limpar denúncias');
+      setClearDialog({ open: false, item: null });
+      return;
+    }
+
+    if (restoreItem && !item.is_active) {
+      await supabase.from('sell_items').update({ is_active: true }).eq('id', item.sell_item_id);
+      toast.success('Denúncias limpas e anúncio restaurado');
+    } else {
+      toast.success('Denúncias limpas com sucesso');
+    }
+
+    setClearDialog({ open: false, item: null });
+    fetchReports();
+  };
+
+  const getStatusBadge = (item: ReportedItem) => {
+    if (!item.is_active && item.report_count >= 10) {
+      return <Badge variant="destructive" className="text-xs whitespace-nowrap">Oculto pelo trigger</Badge>;
+    }
+    if (!item.is_active) {
+      return <Badge variant="secondary" className="text-xs whitespace-nowrap">Oculto manualmente</Badge>;
+    }
+    return <Badge className="text-xs">Ativo</Badge>;
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Summary cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Card>
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-muted">
+                <AlertTriangle className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{totalReported}</p>
+                <p className="text-xs text-muted-foreground">Itens denunciados</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-destructive/10">
+                <EyeOff className="h-5 w-5 text-destructive" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-destructive">{autoHidden}</p>
+                <p className="text-xs text-muted-foreground">Ocultos automaticamente</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-muted">
+                <Clock className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{last24h}</p>
+                <p className="text-xs text-muted-foreground">Denúncias nas últimas 24h</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Reports table */}
+      <div className="rounded-md border overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Foto</TableHead>
+              <TableHead>Título</TableHead>
+              <TableHead>Vendedor</TableHead>
+              <TableHead>Denúncias</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Última denúncia</TableHead>
+              <TableHead>Ações</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
+            ) : reportedItems.length === 0 ? (
+              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Nenhum item denunciado</TableCell></TableRow>
+            ) : reportedItems.map(item => (
+              <TableRow key={item.sell_item_id}>
+                {/* Foto */}
+                <TableCell>
+                  {item.images && item.images.length > 0 ? (
+                    <Avatar className="h-10 w-10 rounded-md cursor-pointer hover:opacity-80 transition-opacity" onClick={() => openLightbox(item.images!, 0)}>
+                      <AvatarImage src={item.images[0]} alt={item.title || ''} className="object-cover" />
+                      <AvatarFallback className="rounded-md"><ImageOff className="h-4 w-4 text-muted-foreground" /></AvatarFallback>
+                    </Avatar>
+                  ) : (
+                    <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center">
+                      <ImageOff className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                  )}
+                </TableCell>
+                {/* Título */}
+                <TableCell className="font-medium text-sm max-w-[180px] truncate">{item.title || '(sem título)'}</TableCell>
+                {/* Vendedor */}
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-7 w-7">
+                      <AvatarImage src={item.seller_avatar || undefined} alt={item.seller_name || ''} />
+                      <AvatarFallback className="text-xs">{item.seller_name?.charAt(0) || '?'}</AvatarFallback>
+                    </Avatar>
+                    <span className="text-sm truncate max-w-[100px]">{item.seller_name || 'Desconhecido'}</span>
+                  </div>
+                </TableCell>
+                {/* Denúncias */}
+                <TableCell>
+                  <Badge
+                    variant={item.report_count >= 10 ? 'destructive' : 'secondary'}
+                    className={`text-xs font-bold ${item.report_count >= 10 ? '' : 'bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-300 dark:border-orange-700'}`}
+                  >
+                    {item.report_count} {item.report_count === 1 ? 'denúncia' : 'denúncias'}
+                  </Badge>
+                </TableCell>
+                {/* Status */}
+                <TableCell>{getStatusBadge(item)}</TableCell>
+                {/* Última denúncia */}
+                <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                  {item.last_reported_at
+                    ? formatDistanceToNow(new Date(item.last_reported_at), { addSuffix: true, locale: ptBR })
+                    : '—'}
+                </TableCell>
+                {/* Ações */}
+                <TableCell>
+                  <div className="flex gap-1">
+                    {!item.is_active && (
+                      <Button variant="ghost" size="icon" title="Restaurar anúncio" onClick={() => handleRestore(item)}>
+                        <Eye className="h-4 w-4 text-primary" />
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="icon" title="Excluir anúncio" onClick={() => setDeleteDialog({ open: true, item })}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                    <Button variant="ghost" size="icon" title="Limpar denúncias" onClick={() => setClearDialog({ open: true, item })}>
+                      <X className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Clear reports dialog */}
+      <AlertDialog open={clearDialog.open} onOpenChange={(open) => { if (!open) setClearDialog({ open: false, item: null }); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Limpar denúncias de "{clearDialog.item?.title}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Isso removerá todas as {clearDialog.item?.report_count} denúncias deste anúncio.
+              {clearDialog.item && !clearDialog.item.is_active && (
+                <span className="block mt-2 font-medium text-foreground">
+                  O anúncio está atualmente oculto. Deseja também restaurá-lo?
+                </span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <Button variant="outline" onClick={() => handleClearReports(false)}>
+              Só limpar denúncias
+            </Button>
+            {clearDialog.item && !clearDialog.item.is_active && (
+              <AlertDialogAction onClick={() => handleClearReports(true)} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                Limpar e restaurar
+              </AlertDialogAction>
+            )}
+            {clearDialog.item?.is_active && (
+              <AlertDialogAction onClick={() => handleClearReports(false)}>
+                Confirmar
+              </AlertDialogAction>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete item dialog */}
+      <AlertDialog open={deleteDialog.open} onOpenChange={(open) => { if (!open) setDeleteDialog({ open: false, item: null }); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir "{deleteDialog.item?.title}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação é permanente e não pode ser desfeita. O anúncio e todas as suas denúncias serão removidos.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Excluir anúncio
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
