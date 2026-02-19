@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Star } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { DriverData } from '@/hooks/useDriverData';
@@ -23,9 +23,30 @@ const defaultCover = "https://images.unsplash.com/photo-1579546929518-9e396f3cc8
 const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver, onRefresh }) => {
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
   const { isAdmin, isModerator } = useUserRoleById(driver.user_id);
   const { user } = useAuth();
-  const isOwner = user?.id === driver.user_id;
+
+  useEffect(() => {
+    if (!user?.email || !driver.id) {
+      setIsOwner(false);
+      return;
+    }
+    if (user.id === driver.user_id) {
+      setIsOwner(true);
+      return;
+    }
+    const checkEmail = async () => {
+      const { data } = await supabase
+        .from('drivers')
+        .select('id')
+        .eq('id', driver.id)
+        .ilike('acesso_email', user.email!)
+        .maybeSingle();
+      setIsOwner(!!data);
+    };
+    checkEmail();
+  }, [user, driver.id, driver.user_id]);
   const avatarUrl = driver.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(driver.name)}&background=random`;
   const coverUrl = driver.cover_image || defaultCover;
 
@@ -87,7 +108,7 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver, onRef
                 const { error } = await supabase
                   .from('drivers')
                   .update({ available: checked })
-                  .eq('user_id', user!.id);
+                  .eq('id', driver.id);
                 if (error) {
                   toast.error('Erro ao atualizar disponibilidade');
                 } else {
