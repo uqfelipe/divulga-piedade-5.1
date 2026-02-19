@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { MapPin, CheckCircle, XCircle, Package, Car, Bike, Truck, Bus, ChevronDown } from 'lucide-react';
+import { MapPin, CheckCircle, XCircle, Package, Car, Bike, Truck, Bus, ChevronDown, Star } from 'lucide-react';
 import { Card, CardHeader, CardContent, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -44,8 +44,8 @@ const DriverVehicleInfo: React.FC<DriverVehicleInfoProps> = ({ driver }) => {
         </Collapsible>
       )}
 
-      {/* Info rápida: disponibilidade, localização, entregas */}
-      <div className="flex flex-wrap gap-2">
+      {/* Info rápida */}
+      <div className="flex flex-wrap items-center gap-2">
         <Badge variant={driver.available !== false ? 'default' : 'secondary'} className="gap-1">
           {driver.available !== false ? (
             <><CheckCircle className="w-3 h-3" /> Disponível</>
@@ -54,22 +54,10 @@ const DriverVehicleInfo: React.FC<DriverVehicleInfoProps> = ({ driver }) => {
           )}
         </Badge>
 
-        {(driver.neighborhood || driver.city) && (
-          <Badge variant="outline" className="gap-1">
-            <MapPin className="w-3 h-3" />
-            {[driver.neighborhood, driver.city].filter(Boolean).join(', ')}
-          </Badge>
-        )}
-
-        {driver.total_deliveries != null && driver.total_deliveries > 0 && (
-          <Badge variant="outline" className="gap-1">
-            <Package className="w-3 h-3" />
-            {driver.total_deliveries} entregas
-          </Badge>
-        )}
+        <Badge variant="outline" className="gap-1 cursor-pointer hover:bg-accent" onClick={() => {}}>
+          <Star className="w-3 h-3" /> Avaliar
+        </Badge>
       </div>
-
-      {/* Informações do Veículo */}
       <Card className="shadow-sm border-border">
         <CardHeader className="pb-2">
           <CardTitle className="text-lg font-bold flex items-center gap-2">
