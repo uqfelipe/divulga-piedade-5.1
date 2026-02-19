@@ -1,43 +1,64 @@
 
-
-# Anuncios Gratuitos - Interruptor no Admin
+# Aprovacao Manual de Comercios
 
 ## Resumo
-Adicionar uma opcao nas configuracoes do administrador para permitir que todos os usuarios publiquem anuncios gratuitamente, sem precisar pagar a taxa e sem precisar ter o selo verificado.
+Adicionar um sistema de aprovacao manual para comercios. Nenhum comercio aparecera para os usuarios do aplicativo ate que um administrador o aprove no painel. Mesmo que o comercio esteja pago e configurado, sem aprovacao ele permanece invisivel.
 
 ## Alteracoes
 
 ### 1. Banco de Dados
-Adicionar a coluna `free_listings_enabled` (boolean, default false) na tabela `app_settings`.
 
-### 2. Admin Settings (src/components/admin/AdminSettings.tsx)
-Adicionar um novo card "Anuncios" com um Switch para "Anuncios Gratuitos". Quando ativado, qualquer usuario pode publicar sem pagar. Incluir o novo campo no `handleSave`.
+**Adicionar coluna `aprovado` na tabela `business_profiles`:**
+- Tipo: `boolean`, default `false`
+- Comercios novos nascem como nao aprovados
 
-### 3. Pagina de Criacao de Anuncio (src/pages/CreateSellItem.tsx)
-Na logica de submissao (linha 276), alem de verificar `is_verified`, `isAdmin` e `isModerator`, tambem consultar `app_settings.free_listings_enabled`. Se estiver ativo, publicar diretamente sem redirecionar para pagamento.
+**Atualizar a view `business_profiles_public`:**
+- Adicionar filtro `AND aprovado = true` na clausula WHERE
+- Isso garante que comercios nao aprovados nunca aparecem nas consultas publicas (home, lista de comercios, perfil publico, busca, etc.)
 
-A consulta ao `app_settings` sera feita uma vez ao carregar a pagina, usando um `useEffect` para buscar o valor de `free_listings_enabled`.
+### 2. Painel Admin - Lista de Comercios (`src/components/admin/AdminBusinesses.tsx`)
 
-### Detalhes Tecnicos
+- Incluir campo `aprovado` na query de busca
+- Adicionar coluna "Aprovado" na tabela com um Badge (Aprovado/Pendente)
+- Adicionar botao de toggle (interruptor) para aprovar/reprovar cada comercio
+- Usar icone de CheckCircle/XCircle para o botao de acao
+
+### 3. Impacto no Aplicativo
+
+Como todas as consultas publicas ja usam a view `business_profiles_public`, a filtragem sera automatica em:
+- Pagina inicial (BusinessSection)
+- Lista de todos os comercios (AllBusinesses)
+- Perfil do comercio (useBusinessProfile)
+- Detalhes do produto (ProductDetail)
+- Carrinho (CartDrawer)
+
+O dono do comercio continuara vendo seu proprio comercio na area "Gerenciar Loja" (que usa `business_profiles` diretamente com RLS de owner).
+
+## Detalhes Tecnicos
 
 **Migracao SQL:**
 ```sql
-ALTER TABLE app_settings
-ADD COLUMN free_listings_enabled boolean NOT NULL DEFAULT false;
+-- Adicionar coluna aprovado
+ALTER TABLE business_profiles ADD COLUMN aprovado boolean NOT NULL DEFAULT false;
+
+-- Recriar a view publica com o novo filtro
+DROP VIEW IF EXISTS public.business_profiles_public CASCADE;
+
+CREATE VIEW public.business_profiles_public
+WITH (security_invoker = true) AS
+SELECT ... -- mesmas colunas atuais
+FROM public.business_profiles
+WHERE (oculto IS NULL OR oculto = false)
+  AND (data_expirar IS NULL OR data_expirar >= CURRENT_TIMESTAMP)
+  AND aprovado = true;
 ```
 
-**Logica de decisao na criacao do anuncio (linha ~276):**
+**AdminBusinesses - Toggle de aprovacao:**
+```tsx
+// Novo botao na coluna de acoes
+<Button onClick={() => toggleApproval(b.business_id, !b.aprovado)}>
+  {b.aprovado ? <XCircle /> : <CheckCircle />}
+</Button>
 ```
-if (profile?.is_verified || isAdmin || isModerator || freeListingsEnabled) {
-  // publicar direto sem taxa
-} else {
-  // redirecionar para pagamento
-}
-```
 
-**Fluxo:**
-
-1. Admin ativa o interruptor em /admin > Config
-2. O valor `free_listings_enabled = true` e salvo na tabela `app_settings`
-3. Ao criar anuncio, o sistema consulta `app_settings` e, se `free_listings_enabled` for true, pula a etapa de pagamento para todos os usuarios
-
+**Comercios existentes:** A migracao usara `DEFAULT false`, entao todos os comercios existentes ficam como "nao aprovados". Sera necessario aprovar manualmente os comercios ja existentes no painel, OU podemos definir `DEFAULT true` para manter os existentes visiveis e so exigir aprovacao para novos. A escolha recomendada e usar `UPDATE business_profiles SET aprovado = true` apos a migracao para nao quebrar comercios ja ativos.
