@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Search, Ban, CheckCircle, Eye, Shield } from 'lucide-react';
+import { Search, Ban, CheckCircle, Eye, Shield, Newspaper } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import ImageLightbox from '@/components/common/ImageLightbox';
@@ -158,7 +158,7 @@ const AdminUsers: React.FC = () => {
                       <CheckCircle className={`h-4 w-4 ${user.is_verified ? 'text-blue-500' : ''}`} />
                     </Button>
                     <Button variant="ghost" size="icon" title={user.funcao_user === 'jornalista' ? 'Remover jornalista' : 'Tornar jornalista'} onClick={() => handleFuncao(user.id, user.funcao_user === 'jornalista' ? null : 'jornalista')}>
-                      <Shield className={`h-4 w-4 ${user.funcao_user === 'jornalista' ? 'text-purple-500' : ''}`} />
+                      <Newspaper className={`h-4 w-4 ${user.funcao_user === 'jornalista' ? 'text-purple-500' : ''}`} />
                     </Button>
                   </div>
                 </TableCell>
