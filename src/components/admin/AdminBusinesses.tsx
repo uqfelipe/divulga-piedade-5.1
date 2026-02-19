@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom';
 const AdminBusinesses: React.FC = () => {
   const [businesses, setBusinesses] = useState<any[]>([]);
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'all' | 'pending' | 'approved'>('all');
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -19,12 +20,14 @@ const AdminBusinesses: React.FC = () => {
     setLoading(true);
     let query = supabase.from('business_profiles').select('business_id, name, slug, avatar_url, category, oculto, data_expirar, plano_contratado, aprovado, user_id').order('name');
     if (search) query = query.ilike('name', `%${search}%`);
+    if (filter === 'pending') query = query.eq('aprovado', false);
+    if (filter === 'approved') query = query.eq('aprovado', true);
     const { data } = await query;
     setBusinesses(data || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchBusinesses(); }, []);
+  useEffect(() => { fetchBusinesses(); }, [filter]);
 
   const toggleVisibility = async (id: number, oculto: boolean) => {
     await supabase.from('business_profiles').update({ oculto }).eq('business_id', id);
@@ -53,10 +56,15 @@ const AdminBusinesses: React.FC = () => {
 
   return (
     <div className="mt-4 space-y-4">
-      <div className="flex gap-2">
+      <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input placeholder="Buscar comércio..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" onKeyDown={e => e.key === 'Enter' && fetchBusinesses()} />
+        </div>
+        <div className="flex gap-2">
+          <Button variant={filter === 'all' ? 'default' : 'outline'} size="sm" onClick={() => { setFilter('all'); }}>Todos</Button>
+          <Button variant={filter === 'pending' ? 'default' : 'outline'} size="sm" onClick={() => { setFilter('pending'); }}>Pendentes</Button>
+          <Button variant={filter === 'approved' ? 'default' : 'outline'} size="sm" onClick={() => { setFilter('approved'); }}>Aprovados</Button>
         </div>
         <Button onClick={fetchBusinesses}>Buscar</Button>
       </div>
