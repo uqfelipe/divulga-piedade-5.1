@@ -169,6 +169,66 @@ Deno.serve(async (req) => {
           p_action_url: "/gerenciar-loja",
         });
       }
+    } else if (paymentType === "promotion_ad") {
+      // Handle promotion ad purchase
+      const adTitle = sellItemData.title as string;
+      const adImageUrl = sellItemData.image_url as string;
+      const adRedirectUrl = sellItemData.redirect_url as string | null;
+
+      console.log("[WEBHOOK:PROMOTION_AD]", { user_id: payment.user_id, title: adTitle });
+
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7);
+
+      const { error: adError } = await serviceClient
+        .from("advertisements")
+        .insert({
+          title: adTitle,
+          image_url: adImageUrl,
+          redirect_url: adRedirectUrl || null,
+          link_url: adRedirectUrl || null,
+          active: false,
+          user_id: payment.user_id,
+          weight: 1,
+          expires_at: expiresAt.toISOString(),
+        });
+
+      if (adError) {
+        console.error("[WEBHOOK:PROMOTION_AD_ERROR]", { user_id: payment.user_id, error: adError.message });
+        await serviceClient
+          .from("sell_item_payments")
+          .update({ status: "completed_error" })
+          .eq("id", payment.id);
+      } else {
+        console.log("[WEBHOOK:PROMOTION_AD_OK]", { user_id: payment.user_id, title: adTitle });
+
+        // Notify the user
+        await serviceClient.rpc("create_notification", {
+          p_user_id: payment.user_id,
+          p_title: "Anúncio enviado para análise! 📣",
+          p_message: `Seu banner "${adTitle}" foi enviado para revisão. Em breve estará no carrossel da página inicial.`,
+          p_type: "success",
+          p_action_url: "/",
+        });
+
+        // Notify all admins
+        const { data: admins } = await serviceClient
+          .from("user_roles")
+          .select("user_id")
+          .eq("role", "admin");
+
+        if (admins && admins.length > 0) {
+          for (const admin of admins) {
+            await serviceClient.rpc("create_notification", {
+              p_user_id: admin.user_id,
+              p_title: "Novo anúncio aguardando aprovação 📣",
+              p_message: `Um novo banner "${adTitle}" foi pago e está aguardando aprovação. Acesse o painel admin.`,
+              p_type: "info",
+              p_action_url: "/admin",
+            });
+          }
+        }
+      }
     } else {
       // Original sell item flow
       const itemToCreate = {
