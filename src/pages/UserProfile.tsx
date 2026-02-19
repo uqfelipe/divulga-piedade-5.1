@@ -10,7 +10,7 @@ import UserProfileTabs from "@/components/profile/UserProfileTabs";
 import UserProfileSkeleton from "@/components/profile/UserProfileSkeleton";
 import UserProfileError from "@/components/profile/UserProfileError";
 import ProfileCover from "@/components/profile/ProfileCover";
-import ProfileStats from "@/components/profile/ProfileStats";
+
 
 
 
@@ -158,10 +158,6 @@ const UserProfile = () => {
 
           {/* Content below */}
           <div className="px-4 md:px-6 mt-6 max-w-sm mx-auto pb-12">
-            {/* Stats */}
-            <ProfileStats 
-              sellItemsCount={sellItems.length}
-            />
             
             {/* Tabs */}
             <UserProfileTabs 
