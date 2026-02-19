@@ -100,6 +100,7 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver, onRef
         {isOwner && (
           <div className="flex items-center gap-3 mt-3 p-3 rounded-lg bg-muted/50">
             <Switch
+              className="data-[state=checked]:bg-green-500"
               id="driver-available"
               checked={driver.available !== false}
               disabled={isToggling}
