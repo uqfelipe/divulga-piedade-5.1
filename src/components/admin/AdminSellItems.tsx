@@ -4,14 +4,30 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Search, Trash2, Eye, EyeOff, CheckCircle, ImageOff } from 'lucide-react';
+import { Search, Trash2, Eye, EyeOff, CheckCircle, ImageOff, Ban } from 'lucide-react';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import ImageLightbox from '@/components/common/ImageLightbox';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const AdminSellItems: React.FC = () => {
   const [items, setItems] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxImages, setLightboxImages] = useState<string[]>([]);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
+  const [banDialog, setBanDialog] = useState<{ open: boolean; sellerId: string | null; sellerName: string }>({ open: false, sellerId: null, sellerName: '' });
+  const [banReason, setBanReason] = useState('');
 
   const fetchItems = async () => {
     setLoading(true);
@@ -41,6 +57,29 @@ const AdminSellItems: React.FC = () => {
     await supabase.from('sell_items').delete().eq('id', id);
     toast.success('Anúncio excluído');
     fetchItems();
+  };
+
+  const openLightbox = (images: string[], index: number) => {
+    setLightboxImages(images);
+    setLightboxIndex(index);
+    setLightboxOpen(true);
+  };
+
+  const handleBanSeller = async () => {
+    if (!banDialog.sellerId) return;
+    const { error } = await supabase.from('profiles').update({ 
+      is_banned: true, 
+      banned_at: new Date().toISOString(),
+      ban_reason: banReason || 'Banido pelo administrador via painel de anúncios'
+    }).eq('id', banDialog.sellerId);
+    
+    if (error) {
+      toast.error('Erro ao banir usuário');
+    } else {
+      toast.success(`${banDialog.sellerName} foi banido com sucesso`);
+    }
+    setBanDialog({ open: false, sellerId: null, sellerName: '' });
+    setBanReason('');
   };
 
   return (
@@ -74,7 +113,10 @@ const AdminSellItems: React.FC = () => {
               <TableRow key={item.id}>
                 <TableCell>
                   {item.images && item.images.length > 0 ? (
-                    <Avatar className="h-10 w-10 rounded-md">
+                    <Avatar 
+                      className="h-10 w-10 rounded-md cursor-pointer hover:opacity-80 transition-opacity"
+                      onClick={() => openLightbox(item.images, 0)}
+                    >
                       <AvatarImage src={item.images[0]} alt={item.title} className="object-cover" />
                       <AvatarFallback className="rounded-md"><ImageOff className="h-4 w-4 text-muted-foreground" /></AvatarFallback>
                     </Avatar>
@@ -85,7 +127,15 @@ const AdminSellItems: React.FC = () => {
                   )}
                 </TableCell>
                 <TableCell className="font-medium text-sm max-w-[200px] truncate">{item.title}</TableCell>
-                <TableCell className="text-sm">{item.seller_name}</TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-7 w-7">
+                      <AvatarImage src={item.seller_avatar || undefined} alt={item.seller_name} />
+                      <AvatarFallback className="text-xs">{item.seller_name?.charAt(0) || '?'}</AvatarFallback>
+                    </Avatar>
+                    <span className="text-sm">{item.seller_name}</span>
+                  </div>
+                </TableCell>
                 <TableCell className="text-sm">{item.price ? `R$ ${Number(item.price).toFixed(2)}` : 'Grátis'}</TableCell>
                 <TableCell>
                   <div className="flex gap-1 flex-wrap">
@@ -103,8 +153,18 @@ const AdminSellItems: React.FC = () => {
                       <CheckCircle className={`h-4 w-4 ${item.is_sold ? 'text-green-500' : ''}`} />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id)}>
-                      <Trash2 className="h-4 w-4 text-red-500" />
+                      <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
+                    {item.seller_id && (
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        title="Banir vendedor"
+                        onClick={() => setBanDialog({ open: true, sellerId: item.seller_id, sellerName: item.seller_name || 'Vendedor' })}
+                      >
+                        <Ban className="h-4 w-4 text-destructive" />
+                      </Button>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>
@@ -112,6 +172,38 @@ const AdminSellItems: React.FC = () => {
           </TableBody>
         </Table>
       </div>
+
+      {/* Lightbox para fotos do anúncio */}
+      <ImageLightbox
+        images={lightboxImages}
+        initialIndex={lightboxIndex}
+        alt="Foto do anúncio"
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+      />
+
+      {/* Dialog de banimento */}
+      <AlertDialog open={banDialog.open} onOpenChange={(open) => { if (!open) { setBanDialog({ open: false, sellerId: null, sellerName: '' }); setBanReason(''); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Banir {banDialog.sellerName}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação vai impedir o usuário de acessar o aplicativo. Ele será redirecionado para a página de banimento.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Input 
+            placeholder="Motivo do banimento (opcional)" 
+            value={banReason} 
+            onChange={e => setBanReason(e.target.value)} 
+          />
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleBanSeller} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Banir usuário
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
