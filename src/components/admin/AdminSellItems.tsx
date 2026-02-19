@@ -270,9 +270,13 @@ const ListingsTab: React.FC<TabProps> = ({ openLightbox }) => {
 
 // ─── ReportsTab ─────────────────────────────────────────────────────────────
 
+type ReportFilter = 'all' | 'active' | 'hidden';
+
 const ReportsTab: React.FC<TabProps> = ({ openLightbox }) => {
   const [reportedItems, setReportedItems] = useState<ReportedItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<ReportFilter>('all');
   const [clearDialog, setClearDialog] = useState<{ open: boolean; item: ReportedItem | null }>({ open: false, item: null });
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; item: ReportedItem | null }>({ open: false, item: null });
 
@@ -353,13 +357,26 @@ const ReportsTab: React.FC<TabProps> = ({ openLightbox }) => {
 
   useEffect(() => { fetchReports(); }, []);
 
-  // Summary cards
+  // Summary cards (baseado em todos os itens, sem filtro)
   const totalReported = reportedItems.length;
   const autoHidden = reportedItems.filter(i => i.report_count >= 10 && !i.is_active).length;
   const last24h = reportedItems.filter(i => {
     if (!i.last_reported_at) return false;
     return new Date(i.last_reported_at) > new Date(Date.now() - 24 * 60 * 60 * 1000);
   }).length;
+
+  // Filtragem local por busca + status
+  const filteredItems = reportedItems.filter(item => {
+    const term = search.trim().toLowerCase();
+    const matchSearch = !term ||
+      (item.title || '').toLowerCase().includes(term) ||
+      (item.seller_name || '').toLowerCase().includes(term);
+    const matchFilter =
+      filter === 'all' ? true :
+      filter === 'hidden' ? !item.is_active :
+      filter === 'active' ? !!item.is_active : true;
+    return matchSearch && matchFilter;
+  });
 
   const handleRestore = async (item: ReportedItem) => {
     const { error } = await supabase.from('sell_items').update({ is_active: true }).eq('id', item.sell_item_id);
@@ -461,6 +478,31 @@ const ReportsTab: React.FC<TabProps> = ({ openLightbox }) => {
         </Card>
       </div>
 
+      {/* Search + filter */}
+      <div className="flex flex-col sm:flex-row gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por título ou vendedor..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <div className="flex gap-2">
+          {(['all', 'active', 'hidden'] as ReportFilter[]).map(f => (
+            <Button
+              key={f}
+              size="sm"
+              variant={filter === f ? 'default' : 'outline'}
+              onClick={() => setFilter(f)}
+            >
+              {f === 'all' ? 'Todos' : f === 'active' ? 'Ativos' : 'Ocultos'}
+            </Button>
+          ))}
+        </div>
+      </div>
+
       {/* Reports table */}
       <div className="rounded-md border overflow-x-auto">
         <Table>
@@ -478,9 +520,9 @@ const ReportsTab: React.FC<TabProps> = ({ openLightbox }) => {
           <TableBody>
             {loading ? (
               <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
-            ) : reportedItems.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Nenhum item denunciado</TableCell></TableRow>
-            ) : reportedItems.map(item => (
+            ) : filteredItems.length === 0 ? (
+              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">{reportedItems.length === 0 ? 'Nenhum item denunciado' : 'Nenhum resultado para a busca'}</TableCell></TableRow>
+            ) : filteredItems.map(item => (
               <TableRow key={item.sell_item_id}>
                 {/* Foto */}
                 <TableCell>
