@@ -61,8 +61,7 @@ const AllDrivers: React.FC = () => {
         let query = supabase
           .from('drivers')
           .select('*')
-          .or('expirado.is.null,expirado.gte.' + new Date().toISOString().split('T')[0])
-          .eq('available', true);
+          .or('expirado.is.null,expirado.gte.' + new Date().toISOString().split('T')[0]);
         
         if (vehicleFilter !== 'all') {
           query = query.eq('vehicle_type', vehicleFilter);
@@ -150,7 +149,8 @@ const AllDrivers: React.FC = () => {
                   vehicle_plate: driver.vehicle_plate || '',
                   rating: driver.rating,
                   avatar_url: driver.avatar_url,
-                  vehicle_type: driver.vehicle_type
+                  vehicle_type: driver.vehicle_type,
+                  available: driver.available
                 }} 
                 index={index} 
               />
