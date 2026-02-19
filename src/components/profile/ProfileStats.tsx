@@ -1,23 +1,15 @@
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { FileText, ShoppingBag } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 
 interface ProfileStatsProps {
-  postsCount: number;
   sellItemsCount: number;
 }
 
 const ProfileStats: React.FC<ProfileStatsProps> = ({ 
-  postsCount, 
   sellItemsCount, 
 }) => {
   const stats = [
-    {
-      label: "Publicações",
-      value: postsCount,
-      icon: FileText,
-      gradient: "from-blue-500 to-blue-600",
-    },
     {
       label: "À Venda",
       value: sellItemsCount,
@@ -27,7 +19,7 @@ const ProfileStats: React.FC<ProfileStatsProps> = ({
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:gap-4 -mt-4 mb-6 animate-fade-in">
+    <div className="grid grid-cols-1 gap-3 md:gap-4 -mt-4 mb-6 animate-fade-in">
       {stats.map((stat, index) => (
         <Card 
           key={stat.label} 

@@ -1,2 +1,2 @@
 // Hook consolidado (recomendado) - usa um único canal WebSocket
-export { useConsolidatedRealtime, useRealtimePostComments } from './useConsolidatedRealtime';
+export { useConsolidatedRealtime } from './useConsolidatedRealtime';

@@ -28,16 +28,6 @@ export function useConsolidatedRealtime() {
 
     const channel = supabase.channel('consolidated-realtime');
 
-    // Posts changes - invalidate query
-    channel.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'posts' },
-      (payload) => {
-        logger.log('Post change:', payload.eventType);
-        batchedInvalidate(['posts'], DEBOUNCE_DELAYS.sellItems);
-      }
-    );
-
     // Sell items changes - debounce 300ms
     channel.on(
       'postgres_changes',
@@ -100,7 +90,6 @@ export function useConsolidatedRealtime() {
       (payload) => {
         logger.log('Game score change:', payload.eventType);
         batchedInvalidate(['game-ranking'], DEBOUNCE_DELAYS.gameScores);
-        batchedInvalidate(['game-players-count'], DEBOUNCE_DELAYS.gameScores);
       }
     );
 
@@ -167,41 +156,3 @@ export function useConsolidatedRealtime() {
   }, [user?.id, queryClient, batchedInvalidate]);
 }
 
-/**
- * Hook para comments de um post específico
- * Mantido separado pois é ativado apenas quando visualizando um post
- */
-export function useRealtimePostComments(postId: string | null) {
-  const queryClient = useQueryClient();
-  
-  const batchedInvalidate = useCallback(
-    createBatchedInvalidator(queryClient),
-    [queryClient]
-  );
-
-  useEffect(() => {
-    if (!postId) return;
-
-    const channel = supabase
-      .channel(`comments-${postId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'post_comments',
-          filter: `post_id=eq.${postId}`,
-        },
-        (payload) => {
-          logger.log('Comment change:', payload.eventType);
-          batchedInvalidate(['comments', postId], DEBOUNCE_DELAYS.comments);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      clearPendingInvalidations();
-      supabase.removeChannel(channel);
-    };
-  }, [postId, queryClient, batchedInvalidate]);
-}

@@ -34,7 +34,7 @@ import { useFavorites } from '@/contexts/FavoritesContext';
 import ImageLightbox from '@/components/common/ImageLightbox';
 import { VerifiedBadge } from '@/components/common/VerifiedBadge';
 import { RoleBadge } from '@/components/common/RoleBadge';
-import { useSellItemReport } from '@/hooks/reactions/useSellItemReport';
+import { useSellItemReport } from '@/hooks/useSellItemReport';
 import { useUserRole } from '@/hooks/useUserRole';
 import { useUserRoleById } from '@/hooks/useUserRoleById';
 import {

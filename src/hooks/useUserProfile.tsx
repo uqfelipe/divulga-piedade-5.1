@@ -8,7 +8,6 @@ import { logger } from '@/utils/logger';
 
 interface UserProfileData {
   profile: Profile | null;
-  posts: any[];
   sellItems: SellItem[];
   loading: boolean;
   error: Error | null;
@@ -115,5 +114,5 @@ export const useUserProfile = (userId: string | number): UserProfileData => {
     }
   }, [userId, toast]);
 
-  return { profile, posts: [], sellItems, loading, error };
+  return { profile, sellItems, loading, error };
 };
