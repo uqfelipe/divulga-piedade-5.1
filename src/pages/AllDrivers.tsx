@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -31,6 +31,14 @@ interface DbDriver {
   available?: boolean;
 }
 
+const PINNED_DRIVERS_KEY = 'pinned_drivers';
+
+const getPinnedDrivers = (): number[] => {
+  try {
+    return JSON.parse(localStorage.getItem(PINNED_DRIVERS_KEY) || '[]');
+  } catch { return []; }
+};
+
 const AllDrivers: React.FC = () => {
   const { filter = 'all' } = useParams<{ filter: VehicleFilter }>();
   const navigate = useNavigate();
@@ -39,6 +47,16 @@ const AllDrivers: React.FC = () => {
   const [drivers, setDrivers] = useState<DbDriver[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pinnedIds, setPinnedIds] = useState<number[]>(getPinnedDrivers);
+
+  const togglePin = useCallback((driverId: number | string) => {
+    const id = Number(driverId);
+    setPinnedIds(prev => {
+      const next = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
+      localStorage.setItem(PINNED_DRIVERS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   useSEO({
     title: 'Motoristas e Entregadores',
@@ -104,6 +122,14 @@ const AllDrivers: React.FC = () => {
       (driver.vehicle_model && driver.vehicle_model.toLowerCase().includes(searchLower))
     );
   });
+
+  // Sort: pinned first, then available, then by rating
+  const sortedDrivers = [...filteredDrivers].sort((a, b) => {
+    const aPinned = pinnedIds.includes(a.id) ? 1 : 0;
+    const bPinned = pinnedIds.includes(b.id) ? 1 : 0;
+    if (aPinned !== bPinned) return bPinned - aPinned;
+    return 0; // keep existing order for non-pinned
+  });
   
   return (
     <div className="min-h-screen pb-20">
@@ -137,9 +163,9 @@ const AllDrivers: React.FC = () => {
           <div className="text-center py-6 text-slate-500">
             {error}
           </div>
-        ) : filteredDrivers.length > 0 ? (
+        ) : sortedDrivers.length > 0 ? (
           <div className="space-y-3">
-            {filteredDrivers.map((driver, index) => (
+            {sortedDrivers.map((driver, index) => (
               <DriverCard 
                 key={driver.id} 
                 driver={{
@@ -154,7 +180,9 @@ const AllDrivers: React.FC = () => {
                   vehicle_type: driver.vehicle_type,
                   available: driver.available
                 }} 
-                index={index} 
+                index={index}
+                isPinned={pinnedIds.includes(driver.id)}
+                onTogglePin={togglePin}
               />
             ))}
           </div>
