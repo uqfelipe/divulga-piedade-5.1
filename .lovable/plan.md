@@ -1,93 +1,126 @@
 
-# Nova Aba "Denúncias" no Painel Admin
+# Extração de Utilitários Centrais: `profileUtils.ts`
 
-## Contexto
+## Diagnóstico: o que está duplicado e onde
 
-A tabela `sell_item_reports` já existe e contém dados reais. O trigger de auto-ocultação após 10 denúncias está ativo. Hoje, o admin **não tem nenhuma interface** para:
-- Ver quais itens foram denunciados
-- Ver quantas denúncias cada item recebeu
-- Restaurar itens ocultados automaticamente pelo trigger
+A auditoria do código identificou **duas funções duplicadas em 5 arquivos diferentes**:
 
-## O que será construído
+### 1. `calculateAge(birthdayStr)` — duplicada em 3 lugares
+| Arquivo | Linha | Variação |
+|---|---|---|
+| `src/pages/UserProfile.tsx` | 22 | `birthdayStr: string \| null` |
+| `src/pages/UserProfileByUsername.tsx` | 63 | `birthdayStr: string \| null` |
+| `src/components/profile/ProfileInfo.tsx` | 34 | `birthdayStr: string` |
 
-Uma nova aba **"Denúncias"** dentro do componente `AdminSellItems.tsx`, adicionada como sub-aba (tab interna), mantendo a aba principal "Anúncios" intacta e sem criar nova rota.
+As três implementações são **idênticas** — mesma lógica de split por `/`, parse de dia/mês/ano e cálculo por diferença de timestamps.
 
-### Interface da nova aba
+### 2. Verificação de completude do perfil — duplicada em 4 lugares com **campos diferentes**
+| Arquivo | Campos verificados | Propósito |
+|---|---|---|
+| `src/pages/UserProfile.tsx` (linha 85) | name, whatsapp, city, neighborhood, bio, birthday, gender | Exibição de perfil público |
+| `src/components/profile/ProfileInfo.tsx` (linha 53) | name, **cpf**, whatsapp, city, neighborhood, bio, birthday, gender | Alerta no próprio perfil (inclui CPF) |
+| `src/pages/CreateSellItem.tsx` (linha 162) | name, whatsapp, city, neighborhood | Gate para criar anúncio |
+| `src/pages/StickHeroGame.tsx` (linha 119) | whatsapp, city, **chave_pix** | Gate para jogar (campos mínimos do jogo) |
 
-**Tabela de itens denunciados** com as seguintes colunas:
+Cada contexto tem um conjunto diferente de campos — o que faz sentido semanticamente. A solução será criar **variantes nomeadas** em vez de uma função única com parâmetros ambíguos.
 
-| Coluna | Detalhe |
-|---|---|
-| Foto | Thumbnail clicável (abre lightbox) |
-| Título | Nome do anúncio (truncado) |
-| Vendedor | Avatar + nome |
-| Denúncias | Badge com contagem (vermelho quando >= 10) |
-| Status | "Ativo" / "Oculto pelo trigger" / "Oculto manualmente" |
-| Última denúncia | Data relativa (ex: "há 2 dias") |
-| Ações | Restaurar (Eye) + Excluir (Trash) + Limpar denúncias (X) |
+---
 
-**Cards de resumo no topo:**
-- Total de itens denunciados
-- Itens ocultados automaticamente (com >= 10 denúncias e `is_active = false`)
-- Denúncias nas últimas 24h
+## Solução: `src/utils/profileUtils.ts`
 
-### Lógica de dados
+O novo arquivo exportará:
 
-A query fará um **JOIN entre `sell_item_reports` e `sell_items`**, agrupando por `sell_item_id` e contando as denúncias. Será ordenada por `report_count DESC` para mostrar os mais críticos primeiro.
+```ts
+// Reutilizável em qualquer lugar que precise calcular a idade
+export function calculateAge(birthdayStr: string | null): number | null
 
-```sql
--- Lógica equivalente da query
-SELECT 
-  sir.sell_item_id,
-  COUNT(sir.id) as report_count,
-  MAX(sir.created_at) as last_reported_at,
-  si.title, si.seller_name, si.seller_avatar,
-  si.is_active, si.images, si.seller_id
-FROM sell_item_reports sir
-LEFT JOIN sell_items si ON si.id = sir.sell_item_id
-GROUP BY sell_item_id, ...
-ORDER BY report_count DESC
+// Variante 1: campos mínimos para funcionalidades públicas (perfil público)
+export function isPublicProfileComplete(profile: ProfileLike): boolean
+// Verifica: name, whatsapp, city, neighborhood, bio, birthday, gender
+
+// Variante 2: campos completos do próprio perfil (inclui CPF)
+export function isFullProfileComplete(profile: ProfileLike): boolean  
+// Verifica: name, cpf, whatsapp, city, neighborhood, bio, birthday, gender
+
+// Variante 3: campos mínimos para criar anúncio
+export function isSellProfileComplete(profile: ProfileLike): boolean
+// Verifica: name, whatsapp, city, neighborhood
+
+// Variante 4: campos mínimos para jogar (já existe em StickHeroGame, será centralizada)
+export function isGameProfileComplete(profile: ProfileLike): boolean
+// Verifica: whatsapp, city, chave_pix
 ```
 
-### Ações disponíveis para o admin
+O tipo `ProfileLike` será uma interface leve com `Partial<>` dos campos relevantes, compatível com todos os perfis que já existem no projeto (`Profile`, objetos `displayProfile`, etc.).
 
-1. **Restaurar item** (`Eye` → `is_active = true`): Ativa o anúncio que foi ocultado pelo trigger. O item volta a aparecer para os usuários.
+---
 
-2. **Excluir item** (`Trash`): Remove permanentemente o anúncio da plataforma.
-
-3. **Limpar denúncias** (`X`): Deleta todos os registros de `sell_item_reports` para aquele item (útil se as denúncias forem falsas/abusivas). Se o item estiver oculto, oferece a opção de restaurar junto.
-
-## Arquivos alterados
+## Arquivos que serão alterados
 
 | Arquivo | Ação |
 |---|---|
-| `src/components/admin/AdminSellItems.tsx` | Adicionada sub-aba "Denúncias" com tabela, cards de resumo e ações |
+| `src/utils/profileUtils.ts` | **Criado** com as 5 funções utilitárias |
+| `src/pages/UserProfile.tsx` | Remove `calculateAge` e `isProfileComplete` locais → importa `calculateAge` + `isPublicProfileComplete` |
+| `src/pages/UserProfileByUsername.tsx` | Remove `calculateAge` local → importa `calculateAge` |
+| `src/components/profile/ProfileInfo.tsx` | Remove `calculateAge` e `isProfileComplete` locais → importa `calculateAge` + `isFullProfileComplete` |
+| `src/pages/CreateSellItem.tsx` | Remove bloco inline de requiredFields → importa `isSellProfileComplete` |
+| `src/pages/StickHeroGame.tsx` | Remove `checkProfileCompletion` local → importa `isGameProfileComplete` |
 
-Nenhum outro arquivo precisa ser alterado. O `Admin.tsx` (que importa `AdminSellItems`) não muda, pois a nova funcionalidade estará contida dentro do componente existente como uma tab interna.
+---
 
-## Segurança
+## Estrutura do novo utilitário
 
-- A query de `sell_item_reports` com `SELECT` para admin já está coberta pela RLS: `"Admins can view all sell item reports"` → `has_role(auth.uid(), 'admin')` ✅
-- O `DELETE` em `sell_item_reports` não tem política explícita para admin além do bloqueio padrão — precisará ser feito via service role ou via `is_admin_or_moderator`. A RLS atual bloqueia DELETE para todos. Isso será resolvido chamando a função `supabase.from('sell_item_reports').delete()` — que funciona pois a política `Admins can do everything` existe via `has_role(auth.uid(), 'admin')` na tabela... 
+```ts
+// src/utils/profileUtils.ts
 
-Verificando: A tabela `sell_item_reports` tem as políticas:
-- `SELECT` → apenas para próprio reporter ou admin ✅
-- `INSERT` → apenas para próprio reporter ✅
-- Sem política de `DELETE` para admin ❌
+interface ProfileLike {
+  name?: string | null;
+  cpf?: string | null;
+  whatsapp?: string | null;
+  city?: string | null;
+  neighborhood?: string | null;
+  bio?: string | null;
+  birthday?: string | null;
+  gender?: string | null;
+  chave_pix?: string | null;
+}
 
-Será necessária uma **migration SQL pequena** para adicionar a política de DELETE para admins na tabela `sell_item_reports`:
+const hasValue = (field: string | null | undefined) =>
+  !!field && field.toString().trim() !== '';
 
-```sql
-CREATE POLICY "Admins can delete sell item reports"
-ON public.sell_item_reports
-FOR DELETE
-TO authenticated
-USING (has_role(auth.uid(), 'admin'::app_role));
+export function calculateAge(birthdayStr: string | null): number | null {
+  // implementação única compartilhada
+}
+
+export function isPublicProfileComplete(profile: ProfileLike): boolean {
+  return [profile.name, profile.whatsapp, profile.city,
+          profile.neighborhood, profile.bio, profile.birthday, profile.gender]
+    .every(hasValue);
+}
+
+export function isFullProfileComplete(profile: ProfileLike): boolean {
+  return [profile.name, profile.cpf, profile.whatsapp, profile.city,
+          profile.neighborhood, profile.bio, profile.birthday, profile.gender]
+    .every(hasValue);
+}
+
+export function isSellProfileComplete(profile: ProfileLike): boolean {
+  return [profile.name, profile.whatsapp, profile.city, profile.neighborhood]
+    .every(hasValue);
+}
+
+export function isGameProfileComplete(profile: ProfileLike): boolean {
+  return [profile.whatsapp, profile.city, profile.chave_pix].every(hasValue);
+}
 ```
 
-## Resumo dos arquivos
+---
 
-| Arquivo | Ação |
+## Benefícios
+
+| Antes | Depois |
 |---|---|
-| `supabase/migrations/[nova].sql` | Adiciona política DELETE para admins em `sell_item_reports` |
-| `src/components/admin/AdminSellItems.tsx` | Nova aba interna "Denúncias" com tabela e ações |
+| Mesma lógica espalhada em 5 arquivos | 1 arquivo central — alteração em um único lugar |
+| `calculateAge` com assinatura diferente em cada arquivo (`string` vs `string \| null`) | Assinatura unificada com `string \| null` (mais segura) |
+| Verificação de completude inconsistente (cada arquivo escolhia seus campos) | Variantes nomeadas com propósitos claros e documentados |
+| Risco de bugs divergentes ao alterar a lógica | Teste e manutenção centralizados |
