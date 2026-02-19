@@ -4,7 +4,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import Header from "@/components/Header";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Instagram, ShieldCheck, Crown, BadgeCheck, Clock, ChevronRight } from "lucide-react";
+import { ArrowLeft, Instagram } from "lucide-react";
 import UserProfileHeader from "@/components/profile/UserProfileHeader";
 import UserProfileTabs from "@/components/profile/UserProfileTabs";
 import UserProfileSkeleton from "@/components/profile/UserProfileSkeleton";
@@ -12,7 +12,7 @@ import UserProfileError from "@/components/profile/UserProfileError";
 import ProfileCover from "@/components/profile/ProfileCover";
 import ProfileStats from "@/components/profile/ProfileStats";
 
-import { isVerifiedActive, getVerifiedDaysRemaining, getVerifiedProgress } from "@/utils/verifiedStatus";
+
 
 const UserProfile = () => {
   const { userId } = useParams<{ userId: string }>();
@@ -63,9 +63,7 @@ const UserProfile = () => {
     ? `${profile.avatar_url}?t=${Date.now()}`
     : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=random`;
 
-  const isVerified = isVerifiedActive(profile.is_verified, profile.verified_expires_at);
-  const verifiedDaysRemaining = getVerifiedDaysRemaining(profile.verified_expires_at);
-  const verifiedProgress = getVerifiedProgress(profile.verified_at, profile.verified_expires_at);
+  const isVerified = profile.is_verified && profile.verified_expires_at && new Date(profile.verified_expires_at) > new Date();
 
   const displayProfile = {
     name: profile.name || '',
@@ -129,54 +127,6 @@ const UserProfile = () => {
               age={age}
             />
 
-            {/* Verified Status Card */}
-            <div className="mt-4 w-full max-w-sm">
-              {isVerified ? (
-                <div className="w-full mb-2 bg-gradient-to-br from-green-600 via-green-500 to-emerald-500 rounded-2xl overflow-hidden shadow-lg">
-                  <div className="p-4 pb-3 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
-                        <BadgeCheck className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <p className="font-bold text-white text-sm">Selo Verificado Ativo</p>
-                        <div className="flex items-center gap-1 mt-0.5">
-                          <Clock className="w-3 h-3 text-white/80" />
-                          <p className="text-[11px] text-white/80">
-                            {verifiedDaysRemaining > 0
-                              ? `Expira em ${verifiedDaysRemaining} dia${verifiedDaysRemaining !== 1 ? 's' : ''}`
-                              : 'Expirando hoje'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="px-4 pb-3">
-                    <div className="w-full h-1.5 bg-white/20 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-white/80 rounded-full transition-all"
-                        style={{ width: `${verifiedProgress}%` }}
-                      />
-                    </div>
-                    <p className="text-[10px] text-white/60 mt-1 text-right">{verifiedProgress}% restante</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="w-full mb-2 bg-gradient-to-br from-primary via-primary/90 to-primary/70 rounded-2xl overflow-hidden shadow-lg text-left">
-                  <div className="p-4 pb-3 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
-                        <ShieldCheck className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <p className="font-bold text-white text-sm">Plano Free</p>
-                        <p className="text-[11px] text-white/80">Sem selo verificado</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
 
             {/* Contact Info Cards */}
             <div className="mt-2 w-full max-w-sm space-y-2">
