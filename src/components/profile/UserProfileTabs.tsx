@@ -1,10 +1,8 @@
 
 import React from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent } from "@/components/ui/card";
 import { SellItem } from "@/hooks/useSellItems";
 import SellItemCard from "@/components/sellItems/SellItemCard";
-import { MapPin, Instagram, Heart, Cake, Church, User } from "lucide-react";
+import { ShoppingBag, PackageOpen } from "lucide-react";
 
 interface UserProfileTabsProps {
   userId: string;
@@ -28,30 +26,24 @@ interface UserProfileTabsProps {
   isProfileComplete: boolean;
 }
 
-const InfoItem = ({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) => {
-  if (!value) return null;
-  return (
-    <div className="flex items-center gap-3 py-2">
-      <Icon className="w-4 h-4 text-muted-foreground shrink-0" />
-      <div>
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-sm font-medium text-foreground">{value}</p>
-      </div>
-    </div>
-  );
-};
-
 const UserProfileTabs: React.FC<UserProfileTabsProps> = ({
-  userId,
-  displayProfile,
   sellItems,
-  isProfileComplete
 }) => {
-  const location = [displayProfile.neighborhood, displayProfile.city].filter(Boolean).join(", ");
-
   return (
     <div className="w-full animate-fade-in">
-      <h3 className="text-base font-semibold text-foreground mb-4">À Venda ({sellItems.length})</h3>
+      {/* Section header */}
+      <div className="flex items-center gap-2 mb-4 pb-3 border-b border-border/60">
+        <div className="bg-primary/10 p-1.5 rounded-lg">
+          <ShoppingBag className="w-4 h-4 text-primary" />
+        </div>
+        <h3 className="text-sm font-semibold text-foreground">Itens à Venda</h3>
+        {sellItems.length > 0 && (
+          <span className="ml-auto bg-primary/10 text-primary text-xs font-semibold px-2 py-0.5 rounded-full">
+            {sellItems.length}
+          </span>
+        )}
+      </div>
+
       {sellItems.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {sellItems.map((item, index) => (
@@ -61,11 +53,12 @@ const UserProfileTabs: React.FC<UserProfileTabsProps> = ({
           ))}
         </div>
       ) : (
-        <Card className="border shadow-sm">
-          <CardContent className="p-6 text-center">
-            <p className="text-muted-foreground">Nenhum item à venda no momento.</p>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col items-center justify-center py-10 text-center gap-3">
+          <div className="bg-muted rounded-full p-4">
+            <PackageOpen className="w-6 h-6 text-muted-foreground" />
+          </div>
+          <p className="text-sm text-muted-foreground">Nenhum item à venda no momento.</p>
+        </div>
       )}
     </div>
   );
