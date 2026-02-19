@@ -590,52 +590,143 @@ const ReportsTab: React.FC<TabProps> = ({ openLightbox }) => {
 
       {/* Clear reports dialog */}
       <AlertDialog open={clearDialog.open} onOpenChange={(open) => { if (!open) setClearDialog({ open: false, item: null }); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Limpar denúncias de "{clearDialog.item?.title}"?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Isso removerá todas as {clearDialog.item?.report_count} denúncias deste anúncio.
-              {clearDialog.item && !clearDialog.item.is_active && (
-                <span className="block mt-2 font-medium text-foreground">
-                  O anúncio está atualmente oculto. Deseja também restaurá-lo?
-                </span>
-              )}
+        <AlertDialogContent className="max-w-md p-0 overflow-hidden gap-0">
+          {/* Header colorido */}
+          <div className="bg-orange-500/10 border-b border-orange-500/20 px-6 py-5 flex items-start gap-4">
+            <div className="p-2.5 rounded-full bg-orange-500/20 shrink-0 mt-0.5">
+              <AlertTriangle className="h-5 w-5 text-orange-500" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <AlertDialogTitle className="text-base font-semibold leading-snug">
+                Limpar denúncias
+              </AlertDialogTitle>
+              <p className="text-sm text-muted-foreground mt-0.5 truncate">
+                {clearDialog.item?.title}
+              </p>
+            </div>
+          </div>
+
+          {/* Body */}
+          <div className="px-6 py-5 space-y-4">
+            {/* Preview do item */}
+            {clearDialog.item && (
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border">
+                {clearDialog.item.images && clearDialog.item.images.length > 0 ? (
+                  <img src={clearDialog.item.images[0]} alt="" className="h-12 w-12 rounded-md object-cover shrink-0" />
+                ) : (
+                  <div className="h-12 w-12 rounded-md bg-muted flex items-center justify-center shrink-0">
+                    <ImageOff className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{clearDialog.item.title}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <Avatar className="h-4 w-4">
+                      <AvatarImage src={clearDialog.item.seller_avatar || undefined} />
+                      <AvatarFallback className="text-[9px]">{clearDialog.item.seller_name?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <span className="text-xs text-muted-foreground truncate">{clearDialog.item.seller_name}</span>
+                  </div>
+                </div>
+                <Badge variant="destructive" className="shrink-0 text-xs">
+                  {clearDialog.item.report_count} {clearDialog.item.report_count === 1 ? 'denúncia' : 'denúncias'}
+                </Badge>
+              </div>
+            )}
+
+            <AlertDialogDescription className="text-sm text-muted-foreground">
+              Isso removerá <span className="font-semibold text-foreground">todas as {clearDialog.item?.report_count} {clearDialog.item?.report_count === 1 ? 'denúncia' : 'denúncias'}</span> deste anúncio permanentemente.
             </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <Button variant="outline" onClick={() => handleClearReports(false)}>
-              Só limpar denúncias
-            </Button>
+
             {clearDialog.item && !clearDialog.item.is_active && (
-              <AlertDialogAction onClick={() => handleClearReports(true)} className="bg-primary text-primary-foreground hover:bg-primary/90">
-                Limpar e restaurar
+              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                <Eye className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
+                <p className="text-sm text-blue-700 dark:text-blue-400">
+                  Este anúncio está <strong>oculto</strong>. Você pode restaurá-lo ao mesmo tempo que limpa as denúncias.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="px-6 pb-5 flex flex-col sm:flex-row gap-2 justify-end">
+            <AlertDialogCancel className="mt-0">Cancelar</AlertDialogCancel>
+            {clearDialog.item && !clearDialog.item.is_active ? (
+              <>
+                <Button variant="outline" onClick={() => handleClearReports(false)}>
+                  <X className="h-4 w-4 mr-1.5" />
+                  Só limpar denúncias
+                </Button>
+                <AlertDialogAction onClick={() => handleClearReports(true)} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                  <Eye className="h-4 w-4 mr-1.5" />
+                  Limpar e restaurar
+                </AlertDialogAction>
+              </>
+            ) : (
+              <AlertDialogAction onClick={() => handleClearReports(false)} className="bg-orange-500 text-white hover:bg-orange-600">
+                <X className="h-4 w-4 mr-1.5" />
+                Limpar denúncias
               </AlertDialogAction>
             )}
-            {clearDialog.item?.is_active && (
-              <AlertDialogAction onClick={() => handleClearReports(false)}>
-                Confirmar
-              </AlertDialogAction>
-            )}
-          </AlertDialogFooter>
+          </div>
         </AlertDialogContent>
       </AlertDialog>
 
       {/* Delete item dialog */}
       <AlertDialog open={deleteDialog.open} onOpenChange={(open) => { if (!open) setDeleteDialog({ open: false, item: null }); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Excluir "{deleteDialog.item?.title}"?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Esta ação é permanente e não pode ser desfeita. O anúncio e todas as suas denúncias serão removidos.
+        <AlertDialogContent className="max-w-md p-0 overflow-hidden gap-0">
+          {/* Header */}
+          <div className="bg-destructive/10 border-b border-destructive/20 px-6 py-5 flex items-start gap-4">
+            <div className="p-2.5 rounded-full bg-destructive/20 shrink-0 mt-0.5">
+              <Trash2 className="h-5 w-5 text-destructive" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <AlertDialogTitle className="text-base font-semibold leading-snug">
+                Excluir anúncio permanentemente
+              </AlertDialogTitle>
+              <p className="text-sm text-muted-foreground mt-0.5 truncate">
+                {deleteDialog.item?.title}
+              </p>
+            </div>
+          </div>
+
+          {/* Body */}
+          <div className="px-6 py-5 space-y-4">
+            {deleteDialog.item && (
+              <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border">
+                {deleteDialog.item.images && deleteDialog.item.images.length > 0 ? (
+                  <img src={deleteDialog.item.images[0]} alt="" className="h-12 w-12 rounded-md object-cover shrink-0" />
+                ) : (
+                  <div className="h-12 w-12 rounded-md bg-muted flex items-center justify-center shrink-0">
+                    <ImageOff className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{deleteDialog.item.title}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <Avatar className="h-4 w-4">
+                      <AvatarImage src={deleteDialog.item.seller_avatar || undefined} />
+                      <AvatarFallback className="text-[9px]">{deleteDialog.item.seller_name?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <span className="text-xs text-muted-foreground truncate">{deleteDialog.item.seller_name}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <AlertDialogDescription className="text-sm text-muted-foreground">
+              Esta ação é <span className="font-semibold text-destructive">permanente e irreversível</span>. O anúncio e todas as suas denúncias serão removidos do sistema.
             </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          </div>
+
+          {/* Footer */}
+          <div className="px-6 pb-5 flex flex-col sm:flex-row gap-2 justify-end">
+            <AlertDialogCancel className="mt-0">Cancelar</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              <Trash2 className="h-4 w-4 mr-1.5" />
               Excluir anúncio
             </AlertDialogAction>
-          </AlertDialogFooter>
+          </div>
         </AlertDialogContent>
       </AlertDialog>
     </div>
