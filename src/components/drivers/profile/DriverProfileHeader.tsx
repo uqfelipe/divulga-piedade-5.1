@@ -46,8 +46,8 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => 
         </Avatar>
         
         <div className="flex flex-col pb-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold">{driver.name}</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl font-bold leading-tight">{driver.name}</h1>
             {(isAdmin || isModerator) && (
               <RoleBadge role={isAdmin ? 'admin' : 'moderator'} size="md" />
             )}
