@@ -61,7 +61,9 @@ const AllDrivers: React.FC = () => {
         let query = supabase
           .from('drivers')
           .select('*')
-          .or('expirado.is.null,expirado.gte.' + new Date().toISOString().split('T')[0]);
+          .or('expirado.is.null,expirado.gte.' + new Date().toISOString().split('T')[0])
+          .order('available', { ascending: false, nullsFirst: false })
+          .order('rating', { ascending: false });
         
         if (vehicleFilter !== 'all') {
           query = query.eq('vehicle_type', vehicleFilter);
