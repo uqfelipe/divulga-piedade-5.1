@@ -11,6 +11,7 @@ import { useGameRanking } from '@/hooks/useGameRanking';
 import { useProfileData, Profile } from '@/hooks/profile/useProfileData';
 import { toast } from 'sonner';
 import { logger } from '@/utils/logger';
+import { isGameProfileComplete } from '@/utils/profileUtils';
 import gameBackground from '@/assets/game-background.jpg';
 import gameNightBackground from '@/assets/game-night-background.png';
 import woodLogPlatform from '@/assets/wood-log-platform.png';
@@ -118,13 +119,7 @@ const StickHeroGame = () => {
   // Verificar se o perfil tem todos os campos obrigatórios preenchidos
   const checkProfileCompletion = (profile: Profile | null): boolean => {
     if (!profile) return false;
-    
-    // Campos obrigatórios para jogar (mesmos da página CompleteProfile)
-    const hasWhatsApp = profile.whatsapp && profile.whatsapp.trim() !== '';
-    const hasCity = profile.city && profile.city.trim() !== '';
-    const hasChavePix = profile.chave_pix && profile.chave_pix.trim() !== '';
-    
-    return hasWhatsApp && hasCity && hasChavePix;
+    return isGameProfileComplete(profile);
   };
 
   // Redirecionar para login se não estiver autenticado

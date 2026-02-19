@@ -10,6 +10,7 @@ import UserProfileTabs from '@/components/profile/UserProfileTabs';
 import UserProfileSkeleton from '@/components/profile/UserProfileSkeleton';
 import UserProfileError from '@/components/profile/UserProfileError';
 import { SellItem } from '@/hooks/useSellItems';
+import { calculateAge } from '@/utils/profileUtils';
 
 
 const UserProfileByUsername = () => {
@@ -58,25 +59,7 @@ const UserProfileByUsername = () => {
     enabled: !!profile?.id
   });
 
-  // Calcula a idade a partir da data de nascimento
   // Note: birthday is not available in public view for privacy reasons
-  const calculateAge = (birthdayStr: string | null) => {
-    if (!birthdayStr) return null;
-    
-    const parts = birthdayStr.split('/');
-    if (parts.length !== 3) return null;
-    
-    const day = parseInt(parts[0], 10);
-    const month = parseInt(parts[1], 10);
-    const year = parseInt(parts[2], 10);
-    
-    if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
-    
-    const birthday = new Date(year, month - 1, day);
-    const ageDifMs = Date.now() - birthday.getTime();
-    const ageDate = new Date(ageDifMs);
-    return Math.abs(ageDate.getUTCFullYear() - 1970);
-  };
 
   const handleBackClick = () => navigate(-1);
 
@@ -126,11 +109,7 @@ const UserProfileByUsername = () => {
     gender: '', // Not available in public view
   };
 
-  // Profile completeness cannot be verified with public view data
-  // So we assume it's complete for viewing purposes
-  const isProfileComplete = () => {
-    return true; // Cannot verify with public data
-  };
+  // Profile completeness cannot be verified with public view data — assume complete for display
 
   return (
     <div className="flex flex-col min-h-screen bg-gradient-to-b from-background via-background to-secondary/5">
@@ -171,7 +150,7 @@ const UserProfileByUsername = () => {
           displayProfile={displayProfile}
           
           sellItems={sellItems}
-          isProfileComplete={isProfileComplete()}
+          isProfileComplete={true}
         />
       </main>
 
