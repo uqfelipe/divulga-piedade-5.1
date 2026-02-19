@@ -4,8 +4,9 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Search, Trash2, Eye, EyeOff, CheckCircle } from 'lucide-react';
+import { Search, Trash2, Eye, EyeOff, CheckCircle, ImageOff } from 'lucide-react';
 import { toast } from 'sonner';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const AdminSellItems: React.FC = () => {
   const [items, setItems] = useState<any[]>([]);
@@ -56,6 +57,7 @@ const AdminSellItems: React.FC = () => {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead>Foto</TableHead>
               <TableHead>Título</TableHead>
               <TableHead>Vendedor</TableHead>
               <TableHead>Preço</TableHead>
@@ -65,11 +67,23 @@ const AdminSellItems: React.FC = () => {
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
             ) : items.length === 0 ? (
-              <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Nenhum anúncio</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Nenhum anúncio</TableCell></TableRow>
             ) : items.map(item => (
               <TableRow key={item.id}>
+                <TableCell>
+                  {item.images && item.images.length > 0 ? (
+                    <Avatar className="h-10 w-10 rounded-md">
+                      <AvatarImage src={item.images[0]} alt={item.title} className="object-cover" />
+                      <AvatarFallback className="rounded-md"><ImageOff className="h-4 w-4 text-muted-foreground" /></AvatarFallback>
+                    </Avatar>
+                  ) : (
+                    <div className="h-10 w-10 rounded-md bg-muted flex items-center justify-center">
+                      <ImageOff className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                  )}
+                </TableCell>
                 <TableCell className="font-medium text-sm max-w-[200px] truncate">{item.title}</TableCell>
                 <TableCell className="text-sm">{item.seller_name}</TableCell>
                 <TableCell className="text-sm">{item.price ? `R$ ${Number(item.price).toFixed(2)}` : 'Grátis'}</TableCell>
