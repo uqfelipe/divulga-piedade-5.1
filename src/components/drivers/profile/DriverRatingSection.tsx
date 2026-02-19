@@ -110,13 +110,11 @@ const DriverRatingSection: React.FC<DriverRatingSectionProps> = ({
         </div>
       )}
 
-      {/* Formulário */}
-      {user && (
+      {/* Formulário - só mostra se usuário não avaliou ainda */}
+      {user && !userReview && (
         <Card className="shadow-sm border-border">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base font-semibold">
-              {userReview ? 'Editar sua avaliação' : 'Avaliar motorista'}
-            </CardTitle>
+            <CardTitle className="text-base font-semibold">Avaliar motorista</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <RatingStars
@@ -133,31 +131,46 @@ const DriverRatingSection: React.FC<DriverRatingSectionProps> = ({
               className="resize-none"
               rows={3}
             />
-            <div className="flex gap-2">
-              <Button
-                onClick={handleSubmit}
-                disabled={isSubmitting || selectedRating === 0}
-                size="sm"
-                className="gap-1"
-              >
-                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                {userReview ? 'Atualizar' : 'Enviar'}
-              </Button>
-              {userReview && (
-                <Button
-                  onClick={handleDelete}
-                  disabled={isDeleting}
-                  variant="destructive"
-                  size="sm"
-                  className="gap-1"
-                >
-                  {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                  Remover
-                </Button>
-              )}
-            </div>
+            <Button
+              onClick={handleSubmit}
+              disabled={isSubmitting || selectedRating === 0}
+              size="sm"
+              className="gap-1"
+            >
+              {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              Enviar
+            </Button>
           </CardContent>
         </Card>
+      )}
+
+      {/* Avaliação do usuário com opção de remover */}
+      {user && userReview && (
+        <div className="flex gap-3 p-3 rounded-lg border border-primary/30 bg-primary/5">
+          <Avatar className="w-8 h-8">
+            <AvatarImage src={userReview.user_avatar || undefined} />
+            <AvatarFallback>{userReview.user_name?.[0] || '?'}</AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-medium">Sua avaliação</span>
+              <RatingStars rating={userReview.rating} size={14} />
+            </div>
+            {userReview.comment && (
+              <p className="text-sm text-muted-foreground mt-1">{userReview.comment}</p>
+            )}
+            <Button
+              onClick={handleDelete}
+              disabled={isDeleting}
+              variant="ghost"
+              size="sm"
+              className="gap-1 mt-2 text-destructive hover:text-destructive h-7 px-2"
+            >
+              {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+              Remover avaliação
+            </Button>
+          </div>
+        </div>
       )}
 
       {/* Lista de avaliações */}
