@@ -110,7 +110,7 @@ const FavoriteCard: React.FC<FavoriteCardProps> = ({ item, onRemove }) => {
           className="px-4 pb-2 cursor-pointer" 
           onClick={handleNavigateToItem}
         >
-          <h3 className="font-bold text-lg mb-1">{item.title}</h3>
+          <h3 className="font-bold text-lg mb-1 line-clamp-2 break-words">{item.title}</h3>
           {item.type === 'sell-item' && item.price !== undefined && (
             <p className="text-xl font-semibold text-primary mb-2">
               {new Intl.NumberFormat('pt-BR', {
