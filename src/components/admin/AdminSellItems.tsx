@@ -19,10 +19,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+type StatusFilter = 'all' | 'active' | 'hidden' | 'sold';
+
 const AdminSellItems: React.FC = () => {
   const [items, setItems] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxImages, setLightboxImages] = useState<string[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState(0);
@@ -33,12 +36,15 @@ const AdminSellItems: React.FC = () => {
     setLoading(true);
     let query = supabase.from('sell_items').select('*').order('created_at', { ascending: false }).limit(100);
     if (search) query = query.ilike('title', `%${search}%`);
+    if (statusFilter === 'active') query = query.eq('is_active', true).eq('is_sold', false);
+    if (statusFilter === 'hidden') query = query.eq('is_active', false);
+    if (statusFilter === 'sold') query = query.eq('is_sold', true);
     const { data } = await query;
     setItems(data || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchItems(); }, []);
+  useEffect(() => { fetchItems(); }, [statusFilter]);
 
   const toggleActive = async (id: string, active: boolean) => {
     await supabase.from('sell_items').update({ is_active: active }).eq('id', id);
@@ -82,6 +88,13 @@ const AdminSellItems: React.FC = () => {
     setBanReason('');
   };
 
+  const filterButtons: { value: StatusFilter; label: string }[] = [
+    { value: 'all', label: 'Todos' },
+    { value: 'active', label: 'Ativos' },
+    { value: 'hidden', label: 'Ocultos' },
+    { value: 'sold', label: 'Vendidos' },
+  ];
+
   return (
     <div className="mt-4 space-y-4">
       <div className="flex gap-2">
@@ -90,6 +103,19 @@ const AdminSellItems: React.FC = () => {
           <Input placeholder="Buscar anúncio..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" onKeyDown={e => e.key === 'Enter' && fetchItems()} />
         </div>
         <Button onClick={fetchItems}>Buscar</Button>
+      </div>
+
+      <div className="flex gap-2 flex-wrap">
+        {filterButtons.map(f => (
+          <Button
+            key={f.value}
+            variant={statusFilter === f.value ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setStatusFilter(f.value)}
+          >
+            {f.label}
+          </Button>
+        ))}
       </div>
 
       <div className="rounded-md border overflow-x-auto">
@@ -176,7 +202,6 @@ const AdminSellItems: React.FC = () => {
         </Table>
       </div>
 
-      {/* Lightbox para fotos do anúncio */}
       <ImageLightbox
         images={lightboxImages}
         initialIndex={lightboxIndex}
@@ -185,7 +210,6 @@ const AdminSellItems: React.FC = () => {
         onClose={() => setLightboxOpen(false)}
       />
 
-      {/* Dialog de banimento */}
       <AlertDialog open={banDialog.open} onOpenChange={(open) => { if (!open) { setBanDialog({ open: false, sellerId: null, sellerName: '' }); setBanReason(''); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>

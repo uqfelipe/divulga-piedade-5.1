@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Search, Ban, CheckCircle, Eye, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
+import ImageLightbox from '@/components/common/ImageLightbox';
 
 interface UserProfile {
   id: string;
@@ -21,10 +22,15 @@ interface UserProfile {
   created_at: string | null;
 }
 
+type UserFilter = 'all' | 'banned' | 'verified' | 'jornalista';
+
 const AdminUsers: React.FC = () => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [userFilter, setUserFilter] = useState<UserFilter>('all');
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxImages, setLightboxImages] = useState<string[]>([]);
   const navigate = useNavigate();
 
   const fetchUsers = async () => {
@@ -33,12 +39,15 @@ const AdminUsers: React.FC = () => {
     if (search) {
       query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%,username.ilike.%${search}%`);
     }
+    if (userFilter === 'banned') query = query.eq('is_banned', true);
+    if (userFilter === 'verified') query = query.eq('is_verified', true);
+    if (userFilter === 'jornalista') query = query.eq('funcao_user', 'jornalista');
     const { data } = await query;
     setUsers(data || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchUsers(); }, []);
+  useEffect(() => { fetchUsers(); }, [userFilter]);
 
   const handleBan = async (userId: string, ban: boolean) => {
     const { error } = await supabase.from('profiles').update({ is_banned: ban, banned_at: ban ? new Date().toISOString() : null }).eq('id', userId);
@@ -61,6 +70,18 @@ const AdminUsers: React.FC = () => {
     fetchUsers();
   };
 
+  const openLightbox = (images: string[]) => {
+    setLightboxImages(images);
+    setLightboxOpen(true);
+  };
+
+  const filterButtons: { value: UserFilter; label: string }[] = [
+    { value: 'all', label: 'Todos' },
+    { value: 'banned', label: 'Banidos' },
+    { value: 'verified', label: 'Verificados' },
+    { value: 'jornalista', label: 'Jornalistas' },
+  ];
+
   return (
     <div className="mt-4 space-y-4">
       <div className="flex gap-2">
@@ -69,6 +90,19 @@ const AdminUsers: React.FC = () => {
           <Input placeholder="Buscar por nome, email ou username..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" onKeyDown={e => e.key === 'Enter' && fetchUsers()} />
         </div>
         <Button onClick={fetchUsers}>Buscar</Button>
+      </div>
+
+      <div className="flex gap-2 flex-wrap">
+        {filterButtons.map(f => (
+          <Button
+            key={f.value}
+            variant={userFilter === f.value ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setUserFilter(f.value)}
+          >
+            {f.label}
+          </Button>
+        ))}
       </div>
 
       <div className="rounded-md border overflow-x-auto">
@@ -90,7 +124,10 @@ const AdminUsers: React.FC = () => {
               <TableRow key={user.id}>
                 <TableCell>
                   <div className="flex items-center gap-2">
-                    <Avatar className="h-8 w-8">
+                    <Avatar 
+                      className="h-8 w-8 cursor-pointer hover:opacity-80 transition-opacity"
+                      onClick={() => user.avatar_url && openLightbox([user.avatar_url])}
+                    >
                       <AvatarImage src={user.avatar_url || ''} />
                       <AvatarFallback>{user.name?.charAt(0)}</AvatarFallback>
                     </Avatar>
@@ -115,7 +152,7 @@ const AdminUsers: React.FC = () => {
                       <Eye className="h-4 w-4" />
                     </Button>
                     <Button variant="ghost" size="icon" title={user.is_banned ? 'Desbanir' : 'Banir'} onClick={() => handleBan(user.id, !user.is_banned)}>
-                      <Ban className={`h-4 w-4 ${user.is_banned ? 'text-red-500' : ''}`} />
+                      <Ban className={`h-4 w-4 ${user.is_banned ? 'text-destructive' : ''}`} />
                     </Button>
                     <Button variant="ghost" size="icon" title={user.is_verified ? 'Remover verificação' : 'Verificar'} onClick={() => handleVerify(user.id, !user.is_verified)}>
                       <CheckCircle className={`h-4 w-4 ${user.is_verified ? 'text-blue-500' : ''}`} />
@@ -130,6 +167,14 @@ const AdminUsers: React.FC = () => {
           </TableBody>
         </Table>
       </div>
+
+      <ImageLightbox
+        images={lightboxImages}
+        initialIndex={0}
+        alt="Foto do usuário"
+        isOpen={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+      />
     </div>
   );
 };
