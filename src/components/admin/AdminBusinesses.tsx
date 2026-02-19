@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Search, Eye, EyeOff, ExternalLink, CheckCircle, XCircle } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Search, Eye, EyeOff, ExternalLink, CheckCircle, XCircle, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 
@@ -51,6 +52,16 @@ const AdminBusinesses: React.FC = () => {
     }
     
     toast.success(newAprovado ? 'Comércio aprovado' : 'Aprovação removida');
+    fetchBusinesses();
+  };
+
+  const deleteBusiness = async (business: any) => {
+    const { error } = await supabase.from('business_profiles').delete().eq('business_id', business.business_id);
+    if (error) {
+      toast.error('Erro ao excluir comércio');
+      return;
+    }
+    toast.success(`"${business.name}" excluído com sucesso`);
     fetchBusinesses();
   };
 
@@ -114,9 +125,33 @@ const AdminBusinesses: React.FC = () => {
                     <Button variant="ghost" size="icon" onClick={() => navigate(`/c/${b.slug || b.business_id}`)} title="Ver perfil">
                       <ExternalLink className="h-4 w-4" />
                     </Button>
+                    <Button variant="ghost" size="icon" onClick={() => navigate(`/gerenciar-loja?admin_edit=${b.business_id}`)} title="Editar comércio">
+                      <Pencil className="h-4 w-4" />
+                    </Button>
                     <Button variant="ghost" size="icon" onClick={() => toggleVisibility(b.business_id, !b.oculto)} title={b.oculto ? 'Tornar visível' : 'Ocultar'}>
                       {b.oculto ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                     </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="icon" title="Excluir comércio">
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Excluir comércio</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Tem certeza que deseja excluir "{b.name}"? Esta ação não pode ser desfeita.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => deleteBusiness(b)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                            Excluir
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
                 </TableCell>
               </TableRow>
