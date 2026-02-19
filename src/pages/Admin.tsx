@@ -11,7 +11,8 @@ import AdminSellItems from '@/components/admin/AdminSellItems';
 import AdminNews from '@/components/admin/AdminNews';
 import AdminBusinesses from '@/components/admin/AdminBusinesses';
 import AdminSettings from '@/components/admin/AdminSettings';
-import { LayoutDashboard, Users, Car, ShoppingBag, Newspaper, Store, Settings } from 'lucide-react';
+import AdminAdvertisements from '@/components/admin/AdminAdvertisements';
+import { LayoutDashboard, Users, Car, ShoppingBag, Newspaper, Store, Settings, Megaphone } from 'lucide-react';
 
 const Admin: React.FC = () => {
   const { isAdmin, isLoading } = useUserRole();
@@ -43,6 +44,9 @@ const Admin: React.FC = () => {
             <TabsTrigger value="businesses" className="flex items-center gap-1.5 text-xs">
               <Store className="h-3.5 w-3.5" /> Comércios
             </TabsTrigger>
+            <TabsTrigger value="promotions" className="flex items-center gap-1.5 text-xs">
+              <Megaphone className="h-3.5 w-3.5" /> Promoções
+            </TabsTrigger>
             <TabsTrigger value="settings" className="flex items-center gap-1.5 text-xs">
               <Settings className="h-3.5 w-3.5" /> Config
             </TabsTrigger>
@@ -54,6 +58,7 @@ const Admin: React.FC = () => {
           <TabsContent value="sellitems"><AdminSellItems /></TabsContent>
           <TabsContent value="news"><AdminNews /></TabsContent>
           <TabsContent value="businesses"><AdminBusinesses /></TabsContent>
+          <TabsContent value="promotions"><AdminAdvertisements /></TabsContent>
           <TabsContent value="settings"><AdminSettings /></TabsContent>
         </Tabs>
       </div>
