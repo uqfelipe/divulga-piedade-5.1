@@ -87,6 +87,7 @@ const AdminBusinesses: React.FC = () => {
               <TableHead>Comércio</TableHead>
               <TableHead>Categoria</TableHead>
               <TableHead>Plano</TableHead>
+              <TableHead>Expiração</TableHead>
               <TableHead>Aprovado</TableHead>
               <TableHead>Visibilidade</TableHead>
               <TableHead>Ações</TableHead>
@@ -94,9 +95,9 @@ const AdminBusinesses: React.FC = () => {
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
             ) : businesses.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Nenhum comércio</TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Nenhum comércio</TableCell></TableRow>
             ) : businesses.map(b => (
               <TableRow key={b.business_id}>
                 <TableCell>
@@ -107,6 +108,16 @@ const AdminBusinesses: React.FC = () => {
                 </TableCell>
                 <TableCell className="text-sm">{b.category || '-'}</TableCell>
                 <TableCell className="text-sm">{b.plano_contratado || '-'}</TableCell>
+                <TableCell className="text-sm">
+                  {b.data_expirar ? (
+                    <Badge variant={new Date(b.data_expirar) < new Date() ? 'destructive' : 'default'} className="text-xs whitespace-nowrap">
+                      {new Date(b.data_expirar) < new Date() ? '⚠ ' : ''}
+                      {new Date(b.data_expirar).toLocaleDateString('pt-BR')}
+                    </Badge>
+                  ) : (
+                    <span className="text-muted-foreground">-</span>
+                  )}
+                </TableCell>
                 <TableCell>
                   <Badge variant={b.aprovado ? 'default' : 'secondary'} className="text-xs">
                     {b.aprovado ? 'Aprovado' : 'Pendente'}
