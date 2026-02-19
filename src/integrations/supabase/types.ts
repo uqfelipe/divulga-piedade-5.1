@@ -996,7 +996,15 @@ export type Database = {
           reporter_id?: string | null
           sell_item_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "sell_item_reports_sell_item_id_fkey"
+            columns: ["sell_item_id"]
+            isOneToOne: false
+            referencedRelation: "sell_items"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sell_items: {
         Row: {
