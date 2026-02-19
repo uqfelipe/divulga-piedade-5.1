@@ -4,13 +4,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Loader2, Plus, Pencil, Trash2, Eye, MousePointer, Image, ExternalLink, Weight } from 'lucide-react';
 import ElegantAlert from '@/components/common/ElegantAlert';
+import Lightbox from 'yet-another-react-lightbox';
+import Zoom from 'yet-another-react-lightbox/plugins/zoom';
+import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
+import 'yet-another-react-lightbox/styles.css';
+import 'yet-another-react-lightbox/plugins/thumbnails.css';
 
 interface Advertisement {
   id: number;
@@ -555,23 +560,15 @@ const AdminAdvertisements: React.FC = () => {
         />
       )}
 
-      {/* Full-size image preview modal */}
-      {previewImage && (
-        <Dialog open={!!previewImage} onOpenChange={() => setPreviewImage(null)}>
-          <DialogContent className="max-w-3xl p-2 bg-background/95 backdrop-blur">
-            <DialogHeader className="p-2">
-              <DialogTitle className="text-sm text-muted-foreground">Preview da imagem</DialogTitle>
-            </DialogHeader>
-            <div className="relative">
-              <img
-                src={previewImage}
-                alt="Preview da promoção"
-                className="w-full max-h-[70vh] object-contain rounded-lg"
-              />
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+      {/* Full-size image lightbox */}
+      <Lightbox
+        open={!!previewImage}
+        close={() => setPreviewImage(null)}
+        slides={previewImage ? [{ src: previewImage }] : []}
+        plugins={[Zoom, Thumbnails]}
+        carousel={{ finite: true }}
+        render={{ buttonPrev: () => null, buttonNext: () => null }}
+      />
     </div>
   );
 };
