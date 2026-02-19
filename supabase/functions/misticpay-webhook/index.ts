@@ -178,7 +178,7 @@ Deno.serve(async (req) => {
       console.log("[WEBHOOK:PROMOTION_AD]", { user_id: payment.user_id, title: adTitle });
 
       const expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + 7);
+      expiresAt.setHours(expiresAt.getHours() + 24);
 
       const { error: adError } = await serviceClient
         .from("advertisements")
