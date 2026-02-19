@@ -23,7 +23,7 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => 
   return (
     <div className="relative">
       {/* Banner/Cover */}
-      <div className="relative w-full h-48 md:h-64 overflow-hidden rounded-t-xl -mx-4" style={{ width: 'calc(100% + 2rem)' }}>
+      <div className="relative w-full h-48 md:h-64 overflow-hidden -mx-4" style={{ width: 'calc(100% + 2rem)' }}>
         <div 
           className="absolute inset-0 bg-cover bg-center transition-transform duration-700 hover:scale-105"
           style={{ backgroundImage: `url(${coverUrl})` }}
