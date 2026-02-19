@@ -1,86 +1,66 @@
 
-# Adicionar Anúncio de Promoção Pago (R$ 100,00)
+# Aprovação Manual de Pagamentos no Admin
 
-## Visão Geral
+## Contexto
 
-Criar um fluxo completo que permite qualquer usuário autenticado pagar R$ 100,00 via PIX para ter sua promoção exibida no carrossel de anúncios da tela inicial (o banner que já existe). O admin ainda controla quais ficam ativos.
+Existem pagamentos de `promotion_ad` com status `pending` na tabela `sell_item_payments` (ex: R$ 100,00 pendente). Quando o webhook do MisticPay não dispara (por falha de rede, teste manual, etc.), o admin precisa poder confirmar o pagamento manualmente para que o anúncio seja criado.
 
-## Como funciona hoje
+## Situação Atual
 
-O carrossel na tela inicial (`RandomAdvertisement.tsx`) exibe registros da tabela `advertisements` onde `active = true`. Hoje, só admins podem inserir anúncios via painel `/admin` → aba "Promoções".
+A aba "Aguardando" em `AdminAdvertisements.tsx` mostra apenas anúncios que **já foram criados** na tabela `advertisements` com `active = false`. Não há visibilidade de pagamentos ainda `pending` em `sell_item_payments`.
 
 ## O que será criado
 
-### 1. Página de criação do anúncio de promoção (`/anunciar-promocao`)
-Nova página com formulário onde o usuário preenche:
-- **Título** do anúncio
-- **Imagem** do banner (upload para o bucket `advertisement-images`)
-- **Link de destino** (URL para redirecionar ao clicar)
-- **Duração**: 7 dias (padrão) por R$ 100,00
-- Resumo do valor e botão "Pagar R$ 100,00 via PIX"
+### Nova aba "Pagamentos" dentro de AdminAdvertisements
 
-### 2. Página de pagamento (`/anunciar-promocao/pagamento`)
-Reutiliza o mesmo padrão de `SellItemPayment.tsx` e `VerifiedPayment.tsx`:
-- Chama a edge function `create-sell-payment` com `type: "promotion_ad"` nos dados
-- Mostra QR Code PIX de R$ 100,00
-- Verifica status automaticamente a cada 10 segundos
+Uma terceira aba chamada **"Pagamentos Pendentes"** que:
 
-### 3. Edge function `create-sell-payment` — sem alteração necessária
-A função já funciona genericamente. Passaremos `type: "promotion_ad"` dentro de `sellItemData` para o webhook identificar o tipo.
+1. Busca todos os registros de `sell_item_payments` onde `sell_item_data->>'type' = 'promotion_ad'` e `status = 'pending'`
+2. Exibe para cada um:
+   - Título do anúncio
+   - Valor (R$ 100,00)
+   - Data de criação
+   - Status do pagamento
+   - Prévia da imagem (se disponível)
+3. Botão **"Aprovar Pagamento"** que executa manualmente o mesmo fluxo do webhook:
+   - Atualiza o `sell_item_payments` para `status = 'completed'` e `paid_at = now()`
+   - Insere o registro na tabela `advertisements` com `active = false` (aguardando revisão do banner)
+   - Envia notificação ao usuário: "Seu pagamento foi confirmado! Aguarde aprovação do banner."
+4. Botão **"Rejeitar"** que marca como `status = 'rejected'` e notifica o usuário
 
-### 4. Webhook `misticpay-webhook` — novo bloco `promotion_ad`
-Adicionar um novo `else if (paymentType === "promotion_ad")` que:
-- Insere um novo registro em `advertisements` com `active = false` (aguardando aprovação admin)
-- Envia notificação ao usuário: "Anúncio enviado para revisão!"
-- Envia notificação ao admin (user_id fixo do admin ou via broadcast)
-
-### 5. Painel Admin — indicador de pendentes
-Na aba "Promoções" (`AdminAdvertisements.tsx`), adicionar:
-- Badge de contagem de anúncios pendentes de aprovação (`active = false` e `user_id` não nulo)
-- Coluna "Status" na tabela com botão de **Aprovar** (ativa o anúncio) / **Rejeitar** (deleta)
-
-### 6. Entrada no menu / navegação
-Adicionar link "Anunciar" ou botão "Divulgar Promoção" acessível ao usuário (pode ser em `/sell-items` ou num card na home).
-
-## Fluxo Completo
+### Fluxo após aprovação manual
 
 ```text
-Usuário acessa /anunciar-promocao
-    → Preenche título, imagem, link
-    → Clica em "Pagar R$ 100,00"
-        → Redireciona para /anunciar-promocao/pagamento
-        → PIX gerado via create-sell-payment (type=promotion_ad)
-        → Usuário paga
-        → Webhook recebe confirmação
-        → Cria registro em advertisements (active=false)
-        → Notifica usuário: "em análise"
-        → Notifica admin
-
-Admin acessa /admin → aba Promoções
-    → Vê anúncios pendentes destacados
-    → Clica "Aprovar" → active = true → anúncio aparece no carrossel
-    → Ou "Rejeitar" → deleta registro
+Admin clica "Aprovar Pagamento"
+    → sell_item_payments.status = 'completed'
+    → advertisements INSERT (active = false)
+    → Notificação ao usuário: "Pagamento confirmado, banner em análise"
+    → Anúncio aparece na aba "Aguardando" para aprovação do banner
+    → Admin pode então Aprovar/Rejeitar o banner na aba "Aguardando"
 ```
 
 ## Detalhes Técnicos
 
-### Arquivos a criar:
-- `src/pages/CreatePromotionAd.tsx` — formulário de criação com upload de imagem e resumo de preço
-- `src/pages/PromotionAdPayment.tsx` — página de pagamento PIX (clone adaptado de `VerifiedPayment.tsx`)
+### Arquivo a editar: `src/components/admin/AdminAdvertisements.tsx`
 
-### Arquivos a editar:
-- `supabase/functions/misticpay-webhook/index.ts` — adicionar bloco `promotion_ad`
-- `src/components/admin/AdminAdvertisements.tsx` — coluna de status + botões aprovar/rejeitar + badge de pendentes
-- `src/routes/index.tsx` — registrar as duas novas rotas (`/anunciar-promocao` e `/anunciar-promocao/pagamento`)
+- Adicionar interface `PendingPayment` para os dados da tabela `sell_item_payments`
+- Adicionar estado `pendingPayments` + função `fetchPendingPayments`
+- Adicionar aba "Pagamentos" com badge de contagem
+- Implementar `approvePayment(payment)`:
+  - `supabase.from('sell_item_payments').update({ status: 'completed', paid_at: new Date().toISOString() }).eq('id', payment.id)`
+  - `supabase.from('advertisements').insert({ title, image_url, redirect_url, active: false, user_id, expires_at: now+24h })`
+  - `supabase.rpc('create_notification', { ... })`
+- Implementar `rejectPayment(payment)`:
+  - `supabase.from('sell_item_payments').update({ status: 'rejected' }).eq('id', payment.id)`
+  - Notifica o usuário que o pagamento foi recusado (pode avisá-lo para contato)
 
-### Banco de dados:
-- Nenhuma migração necessária. A tabela `advertisements` já tem todos os campos necessários (`title`, `image_url`, `redirect_url`, `active`, `user_id`, `weight`, `expires_at`)
-- Anúncios criados por usuários chegam com `active = false` e precisam de aprovação admin
-- O campo `expires_at` será preenchido com `now() + 7 dias` automaticamente pelo webhook
+### Nenhuma migração de banco necessária
 
-### Valor:
-- R$ 100,00 fixo por 7 dias de exibição
-- Expiração automática: o anúncio fica visível por 7 dias a partir da aprovação
+A lógica usa apenas tabelas e funções já existentes:
+- `sell_item_payments` — leitura e atualização
+- `advertisements` — inserção
+- `create_notification` — RPC existente
 
-### Política de exibição:
-- A query atual em `RandomAdvertisement.tsx` já filtra por `active = true`, então anúncios pendentes não aparecem até o admin aprovar — sem precisar alterar nenhuma lógica de exibição
+### Segurança
+
+O componente `AdminAdvertisements` já é protegido pela rota `/admin` que exige role `admin`. Todas as operações usam o client Supabase autenticado, respeitando as RLS policies que permitem admins tudo nas tabelas relevantes.
