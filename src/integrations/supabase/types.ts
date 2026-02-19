@@ -182,6 +182,7 @@ export type Database = {
           address_street: string | null
           address_zip: string | null
           analytics: Json | null
+          aprovado: boolean
           avatar_url: string | null
           business_id: number
           category: string | null
@@ -221,6 +222,7 @@ export type Database = {
           address_street?: string | null
           address_zip?: string | null
           analytics?: Json | null
+          aprovado?: boolean
           avatar_url?: string | null
           business_id?: number
           category?: string | null
@@ -260,6 +262,7 @@ export type Database = {
           address_street?: string | null
           address_zip?: string | null
           analytics?: Json | null
+          aprovado?: boolean
           avatar_url?: string | null
           business_id?: number
           category?: string | null

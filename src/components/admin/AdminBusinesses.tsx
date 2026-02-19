@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Search, Eye, EyeOff, ExternalLink } from 'lucide-react';
+import { Search, Eye, EyeOff, ExternalLink, CheckCircle, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 
@@ -17,7 +17,7 @@ const AdminBusinesses: React.FC = () => {
 
   const fetchBusinesses = async () => {
     setLoading(true);
-    let query = supabase.from('business_profiles').select('business_id, name, slug, avatar_url, category, oculto, data_expirar, plano_contratado').order('name');
+    let query = supabase.from('business_profiles').select('business_id, name, slug, avatar_url, category, oculto, data_expirar, plano_contratado, aprovado').order('name');
     if (search) query = query.ilike('name', `%${search}%`);
     const { data } = await query;
     setBusinesses(data || []);
@@ -29,6 +29,12 @@ const AdminBusinesses: React.FC = () => {
   const toggleVisibility = async (id: number, oculto: boolean) => {
     await supabase.from('business_profiles').update({ oculto }).eq('business_id', id);
     toast.success(oculto ? 'Comércio ocultado' : 'Comércio visível');
+    fetchBusinesses();
+  };
+
+  const toggleApproval = async (id: number, aprovado: boolean) => {
+    await supabase.from('business_profiles').update({ aprovado }).eq('business_id', id);
+    toast.success(aprovado ? 'Comércio aprovado' : 'Aprovação removida');
     fetchBusinesses();
   };
 
@@ -49,15 +55,16 @@ const AdminBusinesses: React.FC = () => {
               <TableHead>Comércio</TableHead>
               <TableHead>Categoria</TableHead>
               <TableHead>Plano</TableHead>
+              <TableHead>Aprovado</TableHead>
               <TableHead>Visibilidade</TableHead>
               <TableHead>Ações</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
             ) : businesses.length === 0 ? (
-              <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Nenhum comércio</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Nenhum comércio</TableCell></TableRow>
             ) : businesses.map(b => (
               <TableRow key={b.business_id}>
                 <TableCell>
@@ -69,12 +76,20 @@ const AdminBusinesses: React.FC = () => {
                 <TableCell className="text-sm">{b.category || '-'}</TableCell>
                 <TableCell className="text-sm">{b.plano_contratado || '-'}</TableCell>
                 <TableCell>
+                  <Badge variant={b.aprovado ? 'default' : 'secondary'} className="text-xs">
+                    {b.aprovado ? 'Aprovado' : 'Pendente'}
+                  </Badge>
+                </TableCell>
+                <TableCell>
                   <Badge variant={b.oculto ? 'secondary' : 'default'} className="text-xs">
                     {b.oculto ? 'Oculto' : 'Visível'}
                   </Badge>
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-1">
+                    <Button variant="ghost" size="icon" onClick={() => toggleApproval(b.business_id, !b.aprovado)} title={b.aprovado ? 'Remover aprovação' : 'Aprovar'}>
+                      {b.aprovado ? <XCircle className="h-4 w-4 text-destructive" /> : <CheckCircle className="h-4 w-4 text-green-500" />}
+                    </Button>
                     <Button variant="ghost" size="icon" onClick={() => navigate(`/c/${b.slug || b.business_id}`)} title="Ver perfil">
                       <ExternalLink className="h-4 w-4" />
                     </Button>
