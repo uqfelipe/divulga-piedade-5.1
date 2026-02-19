@@ -82,7 +82,9 @@ Deno.serve(async (req) => {
       .order("created_at", { ascending: false });
 
     const duplicate = existingPayments?.find(
-      (p: any) => (p.sell_item_data as any)?.title === sellItemData?.title
+      (p: any) =>
+        (p.sell_item_data as any)?.title === sellItemData?.title &&
+        p.amount === fee
     );
 
     if (duplicate) {
