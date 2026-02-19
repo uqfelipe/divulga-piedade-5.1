@@ -3,8 +3,8 @@ import { logger } from './logger';
 
 /**
  * Extrai o caminho do arquivo no storage a partir da URL pública do Supabase
- * Exemplo: https://projeto.supabase.co/storage/v1/object/public/posts-images/user123/file.jpg
- * Retorna: { bucket: 'posts-images', path: 'user123/file.jpg' }
+ * Exemplo: https://projeto.supabase.co/storage/v1/object/public/sell-items-images/user123/file.jpg
+ * Retorna: { bucket: 'sell-items-images', path: 'user123/file.jpg' }
  */
 export const extractStoragePath = (url: string): { bucket: string; path: string } | null => {
   try {

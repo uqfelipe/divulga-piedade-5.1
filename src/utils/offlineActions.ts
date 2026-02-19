@@ -1,4 +1,5 @@
 // IndexedDB utility for managing offline actions
+import { logger } from './logger';
 
 export interface OfflineAction {
   id: string;
@@ -29,7 +30,7 @@ class OfflineActionsDB {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
 
       request.onerror = () => {
-        console.error('Failed to open IndexedDB:', request.error);
+        logger.error('Failed to open IndexedDB:', request.error);
         reject(request.error);
       };
 

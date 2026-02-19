@@ -5,7 +5,7 @@ import Header from '../components/Header';
 import ScrollToTop from '../components/ScrollToTop';
 import BottomNavigation from '../components/BottomNavigation';
 import { Toaster } from "@/components/ui/toaster";
-import SellItemSearchBar from '../components/sellItems/SellItemSearchBar';
+import SearchBar from '../components/SearchBar';
 import PendingPaymentCard from '../components/sellItems/PendingPaymentCard';
 import { Button } from "@/components/ui/button";
 import { Plus, ArrowLeft } from 'lucide-react';
@@ -189,7 +189,7 @@ const MySellItems: React.FC = () => {
           <h1 className="text-xl font-bold">Meus Anúncios</h1>
         </div>
 
-        <SellItemSearchBar onSearch={handleSearch} />
+        <SearchBar placeholder="Buscar meus anúncios..." onSearch={handleSearch} />
         
         <div className="mt-4 mb-6">
           <Button className="w-full" onClick={goToCreateSellItem}>

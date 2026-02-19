@@ -82,17 +82,6 @@ export function useConsolidatedRealtime() {
         }
       }
     );
-
-    // Game scores changes - debounce 200ms (alta frequência)
-    channel.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'game_scores' },
-      (payload) => {
-        logger.log('Game score change:', payload.eventType);
-        batchedInvalidate(['game-ranking'], DEBOUNCE_DELAYS.gameScores);
-      }
-    );
-
     // Pharmacy shifts changes - debounce 1000ms (muito raro)
     channel.on(
       'postgres_changes',
