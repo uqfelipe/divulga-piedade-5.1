@@ -17,7 +17,7 @@ const AdminBusinesses: React.FC = () => {
 
   const fetchBusinesses = async () => {
     setLoading(true);
-    let query = supabase.from('business_profiles').select('business_id, name, slug, avatar_url, category, oculto, data_expirar, plano_contratado, aprovado').order('name');
+    let query = supabase.from('business_profiles').select('business_id, name, slug, avatar_url, category, oculto, data_expirar, plano_contratado, aprovado, user_id').order('name');
     if (search) query = query.ilike('name', `%${search}%`);
     const { data } = await query;
     setBusinesses(data || []);
@@ -32,9 +32,22 @@ const AdminBusinesses: React.FC = () => {
     fetchBusinesses();
   };
 
-  const toggleApproval = async (id: number, aprovado: boolean) => {
-    await supabase.from('business_profiles').update({ aprovado }).eq('business_id', id);
-    toast.success(aprovado ? 'Comércio aprovado' : 'Aprovação removida');
+  const toggleApproval = async (business: any) => {
+    const newAprovado = !business.aprovado;
+    await supabase.from('business_profiles').update({ aprovado: newAprovado }).eq('business_id', business.business_id);
+    
+    // Enviar notificação ao dono quando aprovado
+    if (newAprovado && business.user_id) {
+      await supabase.from('notifications').insert({
+        user_id: business.user_id,
+        title: '🎉 Comércio aprovado!',
+        message: `Seu comércio "${business.name}" foi aprovado e já está visível no aplicativo.`,
+        type: 'success',
+        action_url: `/c/${business.slug || business.business_id}`,
+      });
+    }
+    
+    toast.success(newAprovado ? 'Comércio aprovado' : 'Aprovação removida');
     fetchBusinesses();
   };
 
@@ -87,7 +100,7 @@ const AdminBusinesses: React.FC = () => {
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => toggleApproval(b.business_id, !b.aprovado)} title={b.aprovado ? 'Remover aprovação' : 'Aprovar'}>
+                    <Button variant="ghost" size="icon" onClick={() => toggleApproval(b)} title={b.aprovado ? 'Remover aprovação' : 'Aprovar'}>
                       {b.aprovado ? <XCircle className="h-4 w-4 text-destructive" /> : <CheckCircle className="h-4 w-4 text-green-500" />}
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => navigate(`/c/${b.slug || b.business_id}`)} title="Ver perfil">
