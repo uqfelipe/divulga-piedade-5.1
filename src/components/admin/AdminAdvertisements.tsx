@@ -45,6 +45,7 @@ const AdminAdvertisements: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<Advertisement | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchAds = async () => {
@@ -229,11 +230,20 @@ const AdminAdvertisements: React.FC = () => {
                   <TableRow key={ad.id}>
                     <TableCell>
                       {ad.image_url ? (
-                        <img
-                          src={ad.image_url}
-                          alt={ad.title}
-                          className="w-12 h-10 object-cover rounded-md border border-border"
-                        />
+                        <button
+                          onClick={() => setPreviewImage(ad.image_url)}
+                          className="focus:outline-none group relative"
+                          title="Clique para ampliar"
+                        >
+                          <img
+                            src={ad.image_url}
+                            alt={ad.title}
+                            className="w-12 h-10 object-cover rounded-md border border-border group-hover:opacity-80 transition-opacity"
+                          />
+                          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Eye className="h-3.5 w-3.5 text-white drop-shadow" />
+                          </div>
+                        </button>
                       ) : (
                         <div className="w-12 h-10 bg-muted rounded-md flex items-center justify-center">
                           <Image className="h-4 w-4 text-muted-foreground" />
@@ -543,6 +553,24 @@ const AdminAdvertisements: React.FC = () => {
           cancelText="Cancelar"
           isLoading={deleting}
         />
+      )}
+
+      {/* Full-size image preview modal */}
+      {previewImage && (
+        <Dialog open={!!previewImage} onOpenChange={() => setPreviewImage(null)}>
+          <DialogContent className="max-w-3xl p-2 bg-background/95 backdrop-blur">
+            <DialogHeader className="p-2">
+              <DialogTitle className="text-sm text-muted-foreground">Preview da imagem</DialogTitle>
+            </DialogHeader>
+            <div className="relative">
+              <img
+                src={previewImage}
+                alt="Preview da promoção"
+                className="w-full max-h-[70vh] object-contain rounded-lg"
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
