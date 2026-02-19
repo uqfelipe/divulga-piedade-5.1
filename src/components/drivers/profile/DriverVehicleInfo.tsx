@@ -1,8 +1,9 @@
 
-import React from 'react';
-import { MapPin, CheckCircle, XCircle, Package, Car, Bike, Truck, Bus } from 'lucide-react';
+import React, { useState } from 'react';
+import { MapPin, CheckCircle, XCircle, Package, Car, Bike, Truck, Bus, ChevronDown } from 'lucide-react';
 import { Card, CardHeader, CardContent, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DriverData } from '@/hooks/useDriverData';
 
 interface DriverVehicleInfoProps {
@@ -20,6 +21,7 @@ const vehicleTypeMap: Record<string, { label: string; icon: React.ElementType }>
 };
 
 const DriverVehicleInfo: React.FC<DriverVehicleInfoProps> = ({ driver }) => {
+  const [bioOpen, setBioOpen] = useState(false);
   const vehicleType = vehicleTypeMap[driver.vehicle_type?.toLowerCase() || ''] || { label: driver.vehicle_type || 'Veículo', icon: Car };
   const VehicleIcon = vehicleType.icon;
 
@@ -27,11 +29,19 @@ const DriverVehicleInfo: React.FC<DriverVehicleInfoProps> = ({ driver }) => {
     <div className="space-y-4 mt-5">
       {/* Bio */}
       {driver.bio && (
-        <Card className="shadow-sm border-border">
-          <CardContent className="pt-5">
-            <p className="text-muted-foreground">{driver.bio}</p>
-          </CardContent>
-        </Card>
+        <Collapsible open={bioOpen} onOpenChange={setBioOpen}>
+          <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
+            <p className={`text-sm text-muted-foreground leading-relaxed ${!bioOpen ? 'line-clamp-2' : ''}`}>
+              {driver.bio}
+            </p>
+            {driver.bio.length > 100 && (
+              <CollapsibleTrigger className="mt-2 flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+                {bioOpen ? 'Ver menos' : 'Ler mais'}
+                <ChevronDown className={`w-3 h-3 transition-transform ${bioOpen ? 'rotate-180' : ''}`} />
+              </CollapsibleTrigger>
+            )}
+          </div>
+        </Collapsible>
       )}
 
       {/* Info rápida: disponibilidade, localização, entregas */}
