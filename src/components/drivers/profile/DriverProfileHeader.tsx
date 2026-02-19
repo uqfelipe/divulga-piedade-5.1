@@ -33,9 +33,9 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => 
       </div>
       
       {/* Content overlapping banner */}
-      <div className="relative flex flex-col items-center -mt-16">
+      <div className="relative flex items-end gap-4 -mt-16 px-4">
         <Avatar 
-          className="w-28 h-28 border-4 border-background rounded-full shadow-lg cursor-pointer transition-transform hover:scale-105"
+          className="w-28 h-28 border-4 border-background rounded-full shadow-lg cursor-pointer transition-transform hover:scale-105 shrink-0"
           onClick={() => setIsImageViewerOpen(true)}
         >
           <AvatarImage 
@@ -45,8 +45,8 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => 
           <AvatarFallback>{driver.name.charAt(0)}</AvatarFallback>
         </Avatar>
         
-        <div className="flex flex-col items-center">
-          <div className="flex items-center gap-2 mt-3">
+        <div className="flex flex-col pb-1">
+          <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold">{driver.name}</h1>
             {(isAdmin || isModerator) && (
               <RoleBadge role={isAdmin ? 'admin' : 'moderator'} size="md" />
@@ -58,7 +58,9 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => 
             <span className="font-bold text-lg">{driver.rating}</span>
           </div>
         </div>
-        
+      </div>
+      
+      <div className="px-4 mt-3">
         <DriverContactButtons 
           phone={driver.phone}
           whatsapp={driver.whatsapp}
