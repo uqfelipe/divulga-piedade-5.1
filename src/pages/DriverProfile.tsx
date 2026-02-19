@@ -27,7 +27,7 @@ const DriverProfile: React.FC = () => {
       <Header showBackButton title={driver.name} centerTitle />
       
       <div className="relative max-w-lg mx-auto">
-        <DriverProfileHeader driver={driver} />
+        <DriverProfileHeader driver={driver} onRefresh={refresh} />
         <div className="px-4">
           <DriverVehicleInfo driver={driver} onRefresh={refresh} />
           <DriverWorkingHours workingHours={driver.working_hours} />

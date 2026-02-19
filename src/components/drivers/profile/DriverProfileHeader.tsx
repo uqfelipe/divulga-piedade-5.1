@@ -7,16 +7,25 @@ import DriverContactButtons from './DriverContactButtons';
 import ImageLightbox from '@/components/common/ImageLightbox';
 import { RoleBadge } from '@/components/common/RoleBadge';
 import { useUserRoleById } from '@/hooks/useUserRoleById';
+import { useAuth } from '@/contexts/AuthContext';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 interface DriverProfileHeaderProps {
   driver: DriverData;
+  onRefresh?: () => void;
 }
 
 const defaultCover = "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1200&h=400&fit=crop";
 
-const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => {
+const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver, onRefresh }) => {
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
+  const [isToggling, setIsToggling] = useState(false);
   const { isAdmin, isModerator } = useUserRoleById(driver.user_id);
+  const { user } = useAuth();
+  const isOwner = user?.id === driver.user_id;
   const avatarUrl = driver.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(driver.name)}&background=random`;
   const coverUrl = driver.cover_image || defaultCover;
 
@@ -66,6 +75,33 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => 
           whatsapp={driver.whatsapp}
           available={driver.available}
         />
+
+        {isOwner && (
+          <div className="flex items-center gap-3 mt-3 p-3 rounded-lg bg-muted/50">
+            <Switch
+              id="driver-available"
+              checked={driver.available !== false}
+              disabled={isToggling}
+              onCheckedChange={async (checked) => {
+                setIsToggling(true);
+                const { error } = await supabase
+                  .from('drivers')
+                  .update({ available: checked })
+                  .eq('user_id', user!.id);
+                if (error) {
+                  toast.error('Erro ao atualizar disponibilidade');
+                } else {
+                  toast.success(checked ? 'Você está disponível!' : 'Você está indisponível');
+                  onRefresh?.();
+                }
+                setIsToggling(false);
+              }}
+            />
+            <Label htmlFor="driver-available" className="text-sm font-medium cursor-pointer">
+              {driver.available !== false ? 'Disponível' : 'Indisponível'}
+            </Label>
+          </div>
+        )}
       </div>
 
       <ImageLightbox
