@@ -6,15 +6,22 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Search, Eye, EyeOff, ExternalLink, CheckCircle, XCircle, Pencil, Trash2 } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { Search, Eye, EyeOff, ExternalLink, CheckCircle, XCircle, Pencil, Trash2, CalendarIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
 
 const AdminBusinesses: React.FC = () => {
   const [businesses, setBusinesses] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved'>('all');
   const [loading, setLoading] = useState(true);
+  const [datePickerOpen, setDatePickerOpen] = useState<number | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const navigate = useNavigate();
 
   const fetchBusinesses = async () => {
@@ -40,7 +47,6 @@ const AdminBusinesses: React.FC = () => {
     const newAprovado = !business.aprovado;
     await supabase.from('business_profiles').update({ aprovado: newAprovado }).eq('business_id', business.business_id);
     
-    // Enviar notificação ao dono quando aprovado
     if (newAprovado && business.user_id) {
       await supabase.from('notifications').insert({
         user_id: business.user_id,
@@ -62,6 +68,27 @@ const AdminBusinesses: React.FC = () => {
       return;
     }
     toast.success(`"${business.name}" excluído com sucesso`);
+    fetchBusinesses();
+  };
+
+  const updateExpiration = async (businessId: number) => {
+    if (!selectedDate) return;
+    // Set to end of day
+    const endOfDay = new Date(selectedDate);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const { error } = await supabase
+      .from('business_profiles')
+      .update({ data_expirar: endOfDay.toISOString() })
+      .eq('business_id', businessId);
+
+    if (error) {
+      toast.error('Erro ao atualizar expiração');
+      return;
+    }
+    toast.success('Data de expiração atualizada!');
+    setDatePickerOpen(null);
+    setSelectedDate(undefined);
     fetchBusinesses();
   };
 
@@ -109,14 +136,61 @@ const AdminBusinesses: React.FC = () => {
                 <TableCell className="text-sm">{b.category || '-'}</TableCell>
                 <TableCell className="text-sm">{b.plano_contratado || '-'}</TableCell>
                 <TableCell className="text-sm">
-                  {b.data_expirar ? (
-                    <Badge variant={new Date(b.data_expirar) < new Date() ? 'destructive' : 'default'} className="text-xs whitespace-nowrap">
-                      {new Date(b.data_expirar) < new Date() ? '⚠ ' : ''}
-                      {new Date(b.data_expirar).toLocaleDateString('pt-BR')}
-                    </Badge>
-                  ) : (
-                    <span className="text-muted-foreground">-</span>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {b.data_expirar ? (
+                      <Badge variant={new Date(b.data_expirar) < new Date() ? 'destructive' : 'default'} className="text-xs whitespace-nowrap">
+                        {new Date(b.data_expirar) < new Date() ? '⚠ ' : ''}
+                        {new Date(b.data_expirar).toLocaleDateString('pt-BR')}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">Sem data</span>
+                    )}
+                    <Popover
+                      open={datePickerOpen === b.business_id}
+                      onOpenChange={(open) => {
+                        if (open) {
+                          setDatePickerOpen(b.business_id);
+                          setSelectedDate(b.data_expirar ? new Date(b.data_expirar) : undefined);
+                        } else {
+                          setDatePickerOpen(null);
+                          setSelectedDate(undefined);
+                        }
+                      }}
+                    >
+                      <PopoverTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" title="Alterar expiração">
+                          <CalendarIcon className="h-3 w-3" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={selectedDate}
+                          onSelect={setSelectedDate}
+                          initialFocus
+                          locale={ptBR}
+                          className={cn("p-3 pointer-events-auto")}
+                        />
+                        <div className="flex gap-2 p-3 pt-0 border-t">
+                          <Button
+                            size="sm"
+                            className="flex-1"
+                            disabled={!selectedDate}
+                            onClick={() => updateExpiration(b.business_id)}
+                          >
+                            Salvar
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => { setDatePickerOpen(null); setSelectedDate(undefined); }}
+                          >
+                            Cancelar
+                          </Button>
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
                 </TableCell>
                 <TableCell>
                   <Badge variant={b.aprovado ? 'default' : 'secondary'} className="text-xs">
