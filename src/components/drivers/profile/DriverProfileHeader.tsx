@@ -23,12 +23,13 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => 
   return (
     <div className="relative">
       {/* Banner/Cover */}
-      <div className="relative w-full h-48 md:h-64 overflow-hidden">
+      <div className="relative w-full h-52 md:h-72 overflow-visible">
         <div 
-          className="absolute inset-0 bg-cover bg-center transition-transform duration-700 hover:scale-105"
+          className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: `url(${coverUrl})` }}
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-background" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent via-40% to-background" />
+        <div className="absolute -bottom-1 left-0 right-0 h-32 bg-gradient-to-t from-background via-background/90 via-30% to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-tr from-primary/10 via-transparent to-transparent" />
       </div>
       
