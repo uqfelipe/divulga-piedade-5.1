@@ -119,7 +119,7 @@ const FavoriteCard: React.FC<FavoriteCardProps> = ({ item, onRemove }) => {
               }).format(item.price)}
             </p>
           )}
-          <p className="text-sm text-muted-foreground mb-3">{item.description}</p>
+          <p className="text-sm text-muted-foreground mb-3 line-clamp-3 break-words">{item.description}</p>
           
           {item.location && (
             <div className="flex items-center text-xs text-muted-foreground mb-3">
