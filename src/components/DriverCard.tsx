@@ -1,5 +1,5 @@
 import React, { memo, useCallback } from 'react';
-import { Star, Car, Bike, Truck, Bus } from 'lucide-react';
+import { Star, Car, Bike } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 interface DriverCardProps {
@@ -30,8 +30,6 @@ const DriverCard: React.FC<DriverCardProps> = memo(({ driver, index }) => {
     const type = driver.vehicle_type?.toLowerCase();
     if (type === 'carro' || type === 'car') return <Car className="w-3 h-3 mr-1" />;
     if (type === 'moto' || type === 'motorcycle') return <Bike className="w-3 h-3 mr-1" />;
-    if (type === 'truck' || type === 'caminhão') return <Truck className="w-3 h-3 mr-1" />;
-    if (type === 'van') return <Bus className="w-3 h-3 mr-1" />;
     return <Car className="w-3 h-3 mr-1" />;
   }, [driver.vehicle_type]);
   

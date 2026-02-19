@@ -1,1 +1,0 @@
-ALTER TABLE public.drivers ADD COLUMN IF NOT EXISTS cover_image text;

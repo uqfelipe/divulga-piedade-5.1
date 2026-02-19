@@ -57,7 +57,6 @@ export interface DriverData {
   rating: number;
   avatar_url?: string | null;
   vehicle_photo?: string | null;
-  cover_image?: string | null;
   phone?: string | null;
   whatsapp?: string | null;
   bio?: string | null;
@@ -119,7 +118,6 @@ export const useDriverData = (driverId: string | undefined): UseDriverDataReturn
             rating: data.rating || 5,
             avatar_url: data.avatar_url,
             vehicle_photo: data.vehicle_photo,
-            cover_image: (data as any).cover_image,
             phone: data.phone,
             whatsapp: data.whatsapp,
             bio: data.bio,

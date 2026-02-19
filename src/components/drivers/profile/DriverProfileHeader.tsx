@@ -12,31 +12,27 @@ interface DriverProfileHeaderProps {
   driver: DriverData;
 }
 
-const defaultCover = "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1200&h=400&fit=crop";
-
 const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver }) => {
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const { isAdmin, isModerator } = useUserRoleById(driver.user_id);
   const avatarUrl = driver.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(driver.name)}&background=random`;
-  const coverUrl = driver.cover_image || defaultCover;
 
   return (
     <div className="relative">
-      {/* Banner/Cover */}
-      <div className="relative w-full h-52 md:h-72 overflow-visible">
+      {/* Background vehicle photo */}
+      {driver.vehicle_photo && (
         <div 
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${coverUrl})` }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent via-40% to-background" />
-        <div className="absolute -bottom-1 left-0 right-0 h-32 bg-gradient-to-t from-background via-background/90 via-30% to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-tr from-primary/10 via-transparent to-transparent" />
-      </div>
+          className="absolute inset-0 -mx-4 h-48 bg-cover bg-center rounded-t-xl"
+          style={{ backgroundImage: `url(${driver.vehicle_photo})` }}
+        >
+          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-background" />
+        </div>
+      )}
       
-      {/* Content overlapping banner */}
-      <div className="relative flex flex-col items-center -mt-16">
+      {/* Content */}
+      <div className="relative flex flex-col items-center pt-8">
         <Avatar 
-          className="w-28 h-28 border-4 border-background rounded-full shadow-lg cursor-pointer transition-transform hover:scale-105"
+          className="w-28 h-28 border-4 border-white rounded-full shadow-lg cursor-pointer transition-transform hover:scale-105"
           onClick={() => setIsImageViewerOpen(true)}
         >
           <AvatarImage 

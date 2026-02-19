@@ -73,8 +73,6 @@ const TermsOfUse = lazyWithRetry(() => import('../pages/TermsOfUse'));
 const ForgotPassword = lazyWithRetry(() => import('../pages/ForgotPassword'));
 const Install = lazyWithRetry(() => import('../pages/Install'));
 const Signup = lazyWithRetry(() => import('../pages/Signup'));
-const Admin = lazyWithRetry(() => import('../pages/Admin'));
-const AdminDriverForm = lazyWithRetry(() => import('../pages/AdminDriverForm'));
 
 // Protected route wrapper with proper suspense handling
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -153,9 +151,6 @@ export default function Router() {
         <Route path="/politica-privacidade" element={<Suspense fallback={<LoadingScreen />}><PrivacyPolicy /></Suspense>} />
         <Route path="/termos-uso" element={<Suspense fallback={<LoadingScreen />}><TermsOfUse /></Suspense>} />
         <Route path="/install" element={<Suspense fallback={<LoadingScreen />}><Install /></Suspense>} />
-        <Route path="/admin" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><Admin /></Suspense></ProtectedRoute>} />
-        <Route path="/admin/drivers/new" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><AdminDriverForm /></Suspense></ProtectedRoute>} />
-        <Route path="/admin/drivers/edit/:id" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><AdminDriverForm /></Suspense></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </AnimatePresence>

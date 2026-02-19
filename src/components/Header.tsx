@@ -1,6 +1,5 @@
 import React from 'react';
-import { ArrowLeft, BellDot, User, Settings, LogOut, HelpCircle, Store, Shield } from 'lucide-react';
-import { useUserRole } from '@/hooks/useUserRole';
+import { ArrowLeft, BellDot, User, Settings, LogOut, HelpCircle, Store } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -53,7 +52,6 @@ const Header: React.FC<HeaderProps> = ({
   const { theme } = useTheme();
   const { notifications, unreadCount } = useNotifications();
   const { avatarUrl: profileAvatar } = useUserAvatar(user?.id);
-  const { isAdmin } = useUserRole();
   
   const displayName = userName || user?.user_metadata?.name || 'Usuário';
   const userEmail = user?.email || '';
@@ -178,7 +176,6 @@ const Header: React.FC<HeaderProps> = ({
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleProfileClick} className="cursor-pointer"><User className="mr-2 h-4 w-4" />Perfil</DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate('/gerenciar-loja')} className="cursor-pointer"><Store className="mr-2 h-4 w-4" />Gerenciar Loja</DropdownMenuItem>
-              {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')} className="cursor-pointer"><Shield className="mr-2 h-4 w-4" />Painel Admin</DropdownMenuItem>}
               <DropdownMenuItem onClick={() => window.open('https://wa.me/5533999653956?text=Olá! Preciso de suporte.', '_blank')} className="cursor-pointer"><HelpCircle className="mr-2 h-4 w-4" />Suporte</DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"><LogOut className="mr-2 h-4 w-4" />Sair</DropdownMenuItem>

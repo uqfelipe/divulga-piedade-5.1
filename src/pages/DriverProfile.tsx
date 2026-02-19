@@ -26,12 +26,10 @@ const DriverProfile: React.FC = () => {
     <div className="min-h-screen pb-20 bg-background">
       <Header showBackButton title={driver.name} centerTitle />
       
-      <div className="relative max-w-lg mx-auto">
+      <div className="relative px-4 pt-4 max-w-lg mx-auto">
         <DriverProfileHeader driver={driver} />
-        <div className="px-4">
-          <DriverVehicleInfo driver={driver} />
-          <DriverWorkingHours workingHours={driver.working_hours} />
-        </div>
+        <DriverVehicleInfo driver={driver} />
+        <DriverWorkingHours workingHours={driver.working_hours} />
       </div>
       
       <BottomNavigation />
