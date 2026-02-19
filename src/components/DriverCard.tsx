@@ -13,6 +13,7 @@ interface DriverCardProps {
     rating: number;
     avatar_url?: string | null;
     vehicle_type: string;
+    available?: boolean | null;
   };
   index: number;
 }
@@ -20,6 +21,7 @@ interface DriverCardProps {
 const DriverCard: React.FC<DriverCardProps> = memo(({ driver, index }) => {
   const navigate = useNavigate();
   const avatarUrl = driver.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(driver.name)}&background=random`;
+  const isUnavailable = driver.available === false;
   
   const handleDriverClick = useCallback(() => {
     navigate(`/driver/${driver.id}`);
@@ -42,20 +44,27 @@ const DriverCard: React.FC<DriverCardProps> = memo(({ driver, index }) => {
   
   return (
     <div 
-      className="bg-card rounded-xl p-4 mb-3 flex items-center justify-between shadow-sm animate-fade-in card-hover cursor-pointer active:scale-[0.98] transition-transform"
+      className={`bg-card rounded-xl p-4 mb-3 flex items-center justify-between shadow-sm animate-fade-in card-hover cursor-pointer active:scale-[0.98] transition-transform ${isUnavailable ? 'opacity-60' : ''}`}
       onClick={handleDriverClick}
     >
       <div className="flex items-center">
-        <div className="w-10 h-10 rounded-full overflow-hidden mr-3">
+        <div className="relative w-10 h-10 rounded-full overflow-hidden mr-3">
           <img 
             src={avatarUrl} 
             alt={driver.name} 
-            className="w-full h-full object-cover"
+            className={`w-full h-full object-cover ${isUnavailable ? 'grayscale' : ''}`}
             loading="lazy"
           />
         </div>
         <div>
-          <h3 className="font-medium text-base text-foreground">{driver.name}</h3>
+          <div className="flex items-center gap-2">
+            <h3 className="font-medium text-base text-foreground">{driver.name}</h3>
+            {isUnavailable && (
+              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-destructive/10 text-destructive">
+                Indisponível
+              </span>
+            )}
+          </div>
           <div className="flex items-center text-muted-foreground text-sm">
             {getVehicleIcon()}
             <span>{vehicleDescription}{driver.vehicle_plate ? ` - ${driver.vehicle_plate}` : ''}</span>
