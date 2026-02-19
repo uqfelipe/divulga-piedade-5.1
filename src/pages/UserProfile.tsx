@@ -17,7 +17,7 @@ import { isVerifiedActive, getVerifiedDaysRemaining, getVerifiedProgress } from 
 const UserProfile = () => {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
-  const { profile, posts, sellItems, loading, error } = useUserProfile(userId || "");
+  const { profile, sellItems, loading, error } = useUserProfile(userId || "");
 
   const calculateAge = (birthdayStr: string | null) => {
     if (!birthdayStr) return null;
@@ -210,7 +210,6 @@ const UserProfile = () => {
           <div className="px-4 md:px-6 mt-6 max-w-sm mx-auto pb-12">
             {/* Stats */}
             <ProfileStats 
-              postsCount={posts.length}
               sellItemsCount={sellItems.length}
             />
             
