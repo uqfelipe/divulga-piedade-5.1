@@ -1,59 +1,61 @@
 
-# Corrigir Exibição da Imagem na Página de Banimento
+# Corrigir Posicionamento de Todos os Modais do Perfil e Loja
 
-## Problema Identificado
+## Problema
 
-O fluxo atual tem uma contradição:
+O mesmo problema identificado no painel admin ocorre nos modais do perfil do usuário: o `DialogContent` padrão usa `translate-x-[-50%] translate-y-[-50%]` para centralizar, mas quando um ancestral no DOM tem `position: relative`, `overflow: hidden`, ou `transform` ativo (muito comum com framer-motion), o `position: fixed` passa a ser relativo a esse ancestral, deslocando o modal para baixo e para a direita — exatamente como mostrado na imagem.
 
-1. Usuário faz upload da imagem no Storage → obtém URL pública
-2. Cliente chama `moderate-content` com a URL
-3. **Edge function** (servidor): se reprovada → salva `ban_image_url` com essa URL no perfil do usuário
-4. **Cliente**: se `safe === false` → **deleta a imagem do Storage** e retorna
+## Solução Global
 
-O resultado é que a URL fica salva em `ban_image_url` no banco, mas o arquivo correspondente foi apagado do Storage — por isso a imagem aparece quebrada na página `/banido`.
+A abordagem mais robusta é atualizar o próprio componente `DialogContent` em `src/components/ui/dialog.tsx` para usar `flex items-center justify-center` na overlay e posicionamento via flexbox no conteúdo, em vez de depender de `translate`. Isso resolve **todos os modais do projeto de uma vez**, sem precisar corrigir arquivo por arquivo.
 
-## Solução
+Alternativamente (abordagem conservadora), podemos adicionar `className` de centralização em cada `DialogContent` individualmente — seguindo o padrão já aplicado nos modais admin.
 
-Remover as chamadas de deleção do Storage nos hooks do cliente (`useAvatarActions.tsx` e `useCoverActions.tsx`) quando a moderação rejeita o conteúdo. A imagem deve ser **mantida no Storage** como evidência do banimento, já que a URL é salva no perfil para ser exibida na página `/banido` e no painel admin.
+## Abordagem Escolhida: Corrigir na raiz — `dialog.tsx`
 
-O Edge Function `moderate-content` já é responsável por banir o usuário e salvar a URL — não é responsabilidade do cliente apagar a evidência.
+Modificar o `DialogOverlay` para usar `flex` e `items-center justify-center`, e o `DialogContent` para remover o `translate` e usar posicionamento relativo dentro do flex overlay. Isso é o padrão correto do Radix UI e resolve todos os modais sem tocar em cada arquivo individual.
+
+### `src/components/ui/dialog.tsx`
+
+**DialogOverlay** — adicionar `flex items-center justify-center`:
+```tsx
+<DialogPrimitive.Overlay
+  className={cn(
+    "fixed inset-0 z-50 bg-black/80 flex items-center justify-center ...",
+    className
+  )}
+/>
+```
+
+**DialogContent** — remover `left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%]`, trocar por posicionamento simples `relative`:
+```tsx
+<DialogPrimitive.Content
+  className={cn(
+    "relative z-50 grid w-[calc(100%-2rem)] max-w-sm sm:max-w-lg gap-4 border bg-background p-4 sm:p-6 shadow-lg ...",
+    className
+  )}
+/>
+```
 
 ## Arquivos a Modificar
 
-### `src/hooks/profile/useAvatarActions.tsx`
+| Arquivo | Alteração |
+|---|---|
+| `src/components/ui/dialog.tsx` | Mudar overlay para flex centering; remover translate do content |
 
-Remover o bloco de deleção do storage dentro do `if (!modError && modResult && modResult.safe === false)`:
+## Arquivos Beneficiados (sem precisar alterar)
 
-```tsx
-// REMOVER estas linhas:
-const filePath = uploadedUrl.split('/avatars/')[1]?.split('?')[0];
-if (filePath) {
-  await supabase.storage.from('avatars').remove([filePath]);
-}
-```
+Todos os seguintes arquivos serão corrigidos automaticamente:
 
-Manter apenas o toast de feedback e o `return`.
+- `src/components/profile/CoverUploadDialog.tsx` ✓
+- `src/components/profile/AvatarUploadDialog.tsx` ✓
+- `src/components/profile/PasswordChangeDialog.tsx` ✓
+- `src/components/profile/EditProfileDialog.tsx` ✓
+- `src/components/manage-store/ProductFormDialog.tsx` ✓
+- `src/components/businesses/BusinessImageUploadDialog.tsx` ✓
+- `src/components/businesses/ProductDetailsModal.tsx` ✓
+- Qualquer outro modal que use `DialogContent`
 
-### `src/hooks/profile/useCoverActions.tsx`
+## Detalhe Técnico
 
-Remover o bloco de deleção do storage dentro do `if (!modError && modResult && modResult.safe === false)`:
-
-```tsx
-// REMOVER esta linha:
-await supabase.storage.from('profile-covers').remove([fileName]);
-```
-
-Manter apenas o toast de feedback e o `return`.
-
-## Resultado Esperado
-
-Quando um usuário tenta fazer upload de conteúdo impróprio:
-1. Imagem permanece no Storage (como evidência)
-2. URL é salva corretamente em `ban_image_url` no perfil
-3. Usuário é banido e redirecionado para `/banido`
-4. A página `/banido` exibe a imagem reprovada corretamente
-5. O painel admin também exibe a imagem ao clicar no badge "Banido"
-
-## Observação de Segurança
-
-As imagens de evidência ficam em buckets do Supabase Storage com URLs públicas. Isso é intencional — são usadas apenas para exibição administrativa e na página de banimento do próprio usuário. Não há exposição de dados de terceiros.
+O Radix UI's `DialogPortal` já renderiza o conteúdo diretamente no `document.body`, então o portal não é afetado por ancestrais com `transform`. O problema é apenas no método de centralização via `translate`. Ao usar flexbox na overlay (`fixed inset-0 flex items-center justify-center`), o conteúdo fica centralizado independente de qualquer contexto CSS externo — esta é a técnica mais confiável e é a recomendada pela documentação do Radix UI.
