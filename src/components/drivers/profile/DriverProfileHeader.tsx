@@ -88,8 +88,9 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver, onRef
           </div>
           
           <div className="flex items-center gap-1 mt-1">
-            <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
-            <span className="font-bold text-lg">{driver.rating}</span>
+            <span className="text-sm text-muted-foreground">Avaliação</span>
+            <Star className="w-4 h-4 fill-yellow-400 text-yellow-400 ml-1" />
+            <span className="font-bold">{driver.rating}</span>
           </div>
         </div>
       </div>
