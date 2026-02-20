@@ -77,6 +77,31 @@ export const useCoverActions = () => {
         .from('profile-covers')
         .getPublicUrl(fileName);
 
+      // Moderação de IA antes de salvar no perfil
+      try {
+        const { data: modResult, error: modError } = await supabase.functions.invoke('moderate-content', {
+          body: {
+            imageUrls: [publicUrl],
+            title: 'Foto de capa',
+            description: '',
+            userId: user.id,
+          },
+        });
+
+        if (!modError && modResult && modResult.safe === false) {
+          // Remover imagem do storage pois foi reprovada
+          await supabase.storage.from('profile-covers').remove([fileName]);
+          toast({
+            title: "Imagem reprovada",
+            description: modResult.reason || "Sua foto de capa foi reprovada por conter conteúdo inapropriado.",
+            variant: "destructive",
+          });
+          return;
+        }
+      } catch (modErr) {
+        logger.error("Moderação falhou (permitindo):", modErr);
+      }
+
       // Atualizar perfil
       const { error: updateError } = await supabase
         .from('profiles')

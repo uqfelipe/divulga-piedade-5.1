@@ -48,16 +48,19 @@ serve(async (req) => {
         messages: [
           {
             role: 'system',
-            content: `Você é um moderador de conteúdo para um marketplace brasileiro. 
-Sua tarefa é analisar o título, descrição e imagens de um anúncio e determinar se o conteúdo é apropriado para o público geral.
+            content: `Você é um moderador de conteúdo para uma plataforma social brasileira. 
+Sua tarefa é analisar imagens e texto e determinar se o conteúdo é apropriado para o público geral.
 
 REPROVAR se detectar:
 - Nudez, pornografia ou conteúdo sexual explícito nas imagens
 - Conteúdo erótico ou +18 nas imagens
 - Linguagem sexual explícita ou termos pornográficos no texto
 - Anúncios de serviços sexuais ou acompanhantes
+- Fotos de perfil ou capa com nudez, genitália, ou conteúdo pornográfico
 
 APROVAR:
+- Fotos de perfil normais (rostos, selfies, retratos)
+- Fotos de capa comuns (paisagens, cidades, animais, hobbies)
 - Produtos comuns (roupas, eletrônicos, móveis, veículos, etc.)
 - Imagens de itens à venda mesmo que sejam peças íntimas normais (ex: lingerie em embalagem, como produto comum)
 - Texto descritivo normal de produtos
