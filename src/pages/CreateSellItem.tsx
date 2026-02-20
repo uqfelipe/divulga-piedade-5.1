@@ -24,6 +24,7 @@ import { useSellItems } from '@/hooks/useSellItems';
 import { parseCurrency } from '@/utils/priceFormatter';
 import { logger } from '@/utils/logger';
 import { formatPhoneNumber, phoneSchemaRequired } from '@/utils/phoneValidator';
+import { deleteStorageImages } from '@/utils/storageHelpers';
 import ElegantAlert from '@/components/common/ElegantAlert';
 import { useUserRole } from '@/hooks/useUserRole';
 import { 
@@ -88,6 +89,7 @@ const CreateSellItem: React.FC = () => {
   const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
   const [existingImageUrls, setExistingImageUrls] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [moderatingContent, setModeratingContent] = useState(false);
   const [isProfileComplete, setIsProfileComplete] = useState(false);
   const [showConfirmAlert, setShowConfirmAlert] = useState(false);
   const [pendingFormData, setPendingFormData] = useState<z.infer<typeof formSchema> | null>(null);
@@ -237,11 +239,44 @@ const CreateSellItem: React.FC = () => {
       
       // Upload new images if any
       let imageUrls = [...existingImageUrls];
+      let newlyUploadedUrls: string[] = [];
       if (selectedImages.length > 0) {
-        const newImageUrls = await uploadSellItemImages(selectedImages);
-        imageUrls = [...imageUrls, ...newImageUrls];
+        newlyUploadedUrls = await uploadSellItemImages(selectedImages);
+        imageUrls = [...imageUrls, ...newlyUploadedUrls];
       }
-      
+
+      // Moderar conteúdo com IA antes de publicar
+      setModeratingContent(true);
+      try {
+        const modResponse = await supabase.functions.invoke('moderate-content', {
+          body: {
+            imageUrls,
+            title: data.title,
+            description: data.description,
+          },
+        });
+
+        if (modResponse.error) {
+          logger.error('Erro na moderação:', modResponse.error);
+          // Fail open: if the function errors, allow the post
+        } else if (modResponse.data && !modResponse.data.safe) {
+          // Deletar imagens recém-enviadas para não acumular conteúdo impróprio
+          if (newlyUploadedUrls.length > 0) {
+            await deleteStorageImages(newlyUploadedUrls).catch(e => logger.error('Erro ao deletar imagens reprovadas:', e));
+          }
+          toast({
+            title: "Conteúdo reprovado pela IA",
+            description: modResponse.data.reason || "Seu anúncio contém conteúdo impróprio e não pode ser publicado.",
+            variant: "destructive",
+          });
+          setIsSubmitting(false);
+          setModeratingContent(false);
+          return;
+        }
+      } finally {
+        setModeratingContent(false);
+      }
+
       // Buscar dados do perfil para o anúncio
       const sellerName = profile?.name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Anônimo';
       const sellerAvatar = profile?.avatar_url || null;
@@ -599,11 +634,11 @@ const CreateSellItem: React.FC = () => {
                   >
                     Cancelar
                   </Button>
-                  <Button 
-                    type="submit"
-                    disabled={!canPublish()}
-                  >
-                    {isSubmitting ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Publicar'}
+                   <Button 
+                     type="submit"
+                     disabled={!canPublish()}
+                   >
+                     {moderatingContent ? 'Verificando conteúdo...' : isSubmitting ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Publicar'}
                   </Button>
                 </div>
                 
