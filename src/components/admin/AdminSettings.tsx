@@ -7,12 +7,13 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 
 const AdminSettings: React.FC = () => {
   const [settings, setSettings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
 
   const fetchSettings = async () => {
     const { data } = await supabase.from('app_settings').select('*').limit(1).single();
@@ -36,6 +37,20 @@ const AdminSettings: React.FC = () => {
     }).eq('id', settings.id);
     if (error) { toast.error('Erro ao salvar'); } else { toast.success('Configurações salvas'); }
     setSaving(false);
+  };
+
+  const handleCleanupStorage = async () => {
+    setCleaning(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('cleanup-orphan-storage');
+      if (error) throw error;
+      toast.success(`✅ ${data.message}`, { duration: 8000 });
+      console.log('Cleanup details:', data.details);
+    } catch (err: any) {
+      toast.error(`Erro na limpeza: ${err.message}`);
+    } finally {
+      setCleaning(false);
+    }
   };
 
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin" /></div>;
@@ -84,6 +99,27 @@ const AdminSettings: React.FC = () => {
       <Button onClick={handleSave} disabled={saving} className="w-full">
         {saving ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Salvando...</> : 'Salvar Configurações'}
       </Button>
+
+      <Card className="border-destructive/30">
+        <CardHeader><CardTitle className="text-base text-destructive">🗑️ Limpeza de Storage</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Remove imagens órfãs do Supabase Storage — arquivos sem referência em nenhuma tabela do banco.
+            Auditoria realizada em 20/02/2026: <strong>~50 MB</strong> a liberar.
+          </p>
+          <Button
+            variant="destructive"
+            onClick={handleCleanupStorage}
+            disabled={cleaning}
+            className="w-full"
+          >
+            {cleaning
+              ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Limpando Storage...</>
+              : <><Trash2 className="h-4 w-4 mr-2" /> Executar Limpeza de Órfãos</>
+            }
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 };
