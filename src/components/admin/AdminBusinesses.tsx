@@ -222,7 +222,7 @@ const AdminBusinesses: React.FC = () => {
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent>
+                      <AlertDialogContent className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
                         <AlertDialogHeader>
                           <AlertDialogTitle>Excluir comércio</AlertDialogTitle>
                           <AlertDialogDescription>
