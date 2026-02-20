@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.admin-delete-user]
 verify_jwt = false
+
+[functions.moderate-content]
+verify_jwt = false

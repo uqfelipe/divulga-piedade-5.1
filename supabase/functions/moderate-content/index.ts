@@ -1,0 +1,162 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    if (!LOVABLE_API_KEY) {
+      throw new Error('LOVABLE_API_KEY is not configured');
+    }
+
+    const { imageUrls, title, description } = await req.json();
+
+    // Build user content array: text first, then images
+    const userContent: any[] = [
+      {
+        type: 'text',
+        text: `Título: ${title || ''}\nDescrição: ${description || ''}`,
+      },
+    ];
+
+    if (Array.isArray(imageUrls)) {
+      for (const url of imageUrls) {
+        if (url && typeof url === 'string') {
+          userContent.push({
+            type: 'image_url',
+            image_url: { url },
+          });
+        }
+      }
+    }
+
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          {
+            role: 'system',
+            content: `Você é um moderador de conteúdo para um marketplace brasileiro. 
+Sua tarefa é analisar o título, descrição e imagens de um anúncio e determinar se o conteúdo é apropriado para o público geral.
+
+REPROVAR se detectar:
+- Nudez, pornografia ou conteúdo sexual explícito nas imagens
+- Conteúdo erótico ou +18 nas imagens
+- Linguagem sexual explícita ou termos pornográficos no texto
+- Anúncios de serviços sexuais ou acompanhantes
+
+APROVAR:
+- Produtos comuns (roupas, eletrônicos, móveis, veículos, etc.)
+- Imagens de itens à venda mesmo que sejam peças íntimas normais (ex: lingerie em embalagem, como produto comum)
+- Texto descritivo normal de produtos
+
+Use a função moderate_result para retornar sua decisão. Seja justo e não reprove conteúdo legítimo.`,
+          },
+          {
+            role: 'user',
+            content: userContent,
+          },
+        ],
+        tools: [
+          {
+            type: 'function',
+            function: {
+              name: 'moderate_result',
+              description: 'Retorna o resultado da moderação de conteúdo',
+              parameters: {
+                type: 'object',
+                properties: {
+                  safe: {
+                    type: 'boolean',
+                    description: 'true se o conteúdo é seguro e pode ser publicado, false se deve ser bloqueado',
+                  },
+                  reason: {
+                    type: 'string',
+                    description: 'Motivo da reprovação (apenas quando safe=false). Seja específico e claro.',
+                  },
+                },
+                required: ['safe'],
+                additionalProperties: false,
+              },
+            },
+          },
+        ],
+        tool_choice: { type: 'function', function: { name: 'moderate_result' } },
+      }),
+    });
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        console.error('Rate limit exceeded from Lovable AI');
+        // On rate limit, default to allowing (fail open) to not block legitimate content
+        return new Response(JSON.stringify({ safe: true }), {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      if (response.status === 402) {
+        console.error('Payment required from Lovable AI');
+        return new Response(JSON.stringify({ safe: true }), {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const errText = await response.text();
+      console.error('AI gateway error:', response.status, errText);
+      // Fail open on gateway errors
+      return new Response(JSON.stringify({ safe: true }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const aiResponse = await response.json();
+
+    // Extract tool call result
+    const toolCall = aiResponse.choices?.[0]?.message?.tool_calls?.[0];
+    if (!toolCall || toolCall.function?.name !== 'moderate_result') {
+      console.error('No tool call result from AI:', JSON.stringify(aiResponse));
+      return new Response(JSON.stringify({ safe: true }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    let result: { safe: boolean; reason?: string };
+    try {
+      result = JSON.parse(toolCall.function.arguments);
+    } catch {
+      console.error('Failed to parse tool call arguments:', toolCall.function.arguments);
+      return new Response(JSON.stringify({ safe: true }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    console.log('Moderation result:', JSON.stringify(result));
+
+    return new Response(JSON.stringify(result), {
+      status: 200,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    console.error('moderate-content error:', error);
+    // Fail open on unexpected errors
+    return new Response(JSON.stringify({ safe: true }), {
+      status: 200,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
