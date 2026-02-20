@@ -1,45 +1,57 @@
 
-# Corrigir Acesso Anônimo às Views Públicas
+# Diagnóstico: Views Públicas Retornam Array Vazio
 
-## Problema Identificado
+## Causa Raiz Confirmada
 
-Após restringir o RLS das tabelas `profiles`, `drivers` e `business_profiles`, as views públicas (`profiles_public`, `business_profiles_public`, `drivers_public`) pararam de retornar dados para usuários não autenticados.
+O browser tool comprovou a falha:
 
-**Causa raiz confirmada**: a API retorna `[]` para a query:
 ```
-GET /rest/v1/profiles_public?is_hidden=eq.false&...
-Response Body: []
+GET /rest/v1/profiles_public?...
+Authorization: Bearer [anon-key]
+Response: 200 OK — body: []
 ```
 
-A tabela `profiles` tinha a política `USING (is_hidden = false OR is_hidden IS NULL)` que permitia leitura pública diretamente. As views `profiles_public`, `business_profiles_public` e `drivers_public` **nunca receberam GRANT de SELECT** para os roles `anon` e `authenticated` no PostgreSQL — elas dependiam implicitamente da política da tabela base.
+A `information_schema.role_table_grants` retornou **vazio** para as três views, confirmando que os `GRANT SELECT` **não foram aplicados ao banco** — a migração anterior foi gravada no arquivo mas não executada.
 
-Agora que a tabela base bloqueia acesso público com `USING (false)`, as views precisam ter permissão explícita no nível do PostgreSQL (GRANT) para que os roles `anon` e `authenticated` possam consultá-las.
+O PostgREST (camada de API REST do Supabase) exige `GRANT SELECT` explícito para que os roles `anon` e `authenticated` acessem qualquer objeto — mesmo views que consultam dados visíveis. Sem o GRANT, a API retorna `[]` com HTTP 200.
 
-**Verificação confirmada**: a query `information_schema.role_table_grants` retornou vazio para todas as três views, comprovando a ausência de GRANTs.
+## Situação Atual
+
+| View | GRANT anon | GRANT authenticated | Resultado na UI |
+|---|---|---|---|
+| `profiles_public` | ❌ Ausente | ❌ Ausente | "Nenhum usuário disponível" |
+| `business_profiles_public` | ❌ Ausente | ❌ Ausente | Lista vazia de comércios |
+| `drivers_public` | ❌ Ausente | ❌ Ausente | Lista vazia de motoristas |
+
+## Problema Adicional Descoberto
+
+A rota `/all-businesses` não existe — exibe 404. A rota correta é `/businesses` (confirmado no routes/index.tsx linha 158). Isso não é novo, mas foi descoberto durante a verificação.
 
 ## Solução
 
-Uma única migração SQL que concede `SELECT` para `anon` e `authenticated` nas três views públicas.
+Executar os GRANTs diretamente via nova migração SQL:
 
 ```sql
--- Conceder leitura pública nas views públicas
+-- Conceder leitura pública nas views públicas para os roles do Supabase
 GRANT SELECT ON public.profiles_public TO anon, authenticated;
 GRANT SELECT ON public.business_profiles_public TO anon, authenticated;
 GRANT SELECT ON public.drivers_public TO anon, authenticated;
 ```
 
-A view `notifications_with_user` **não recebe GRANT** — ela é interna e não deve ser acessível publicamente.
+Esta é a única mudança necessária. Nenhum código precisa ser alterado.
 
-## Arquivo Modificado
+## Verificação Após Aplicar
+
+Após aplicar os GRANTs, os seguintes cenários voltarão a funcionar:
+- `/users` — listagem de usuários visível para todos
+- `/businesses` — listagem de comércios visível para todos
+- `/drivers/all` — listagem de motoristas visível para todos
+- `/user/:id` — perfil público de outro usuário carrega corretamente
+
+## Arquivos Modificados
 
 | Arquivo | Mudança |
 |---|---|
-| Nova migração SQL | GRANT SELECT nas 3 views públicas para `anon` e `authenticated` |
+| Nova migração SQL | GRANT SELECT nas 3 views para `anon` e `authenticated` |
 
-## Impacto
-
-- Listagem de usuários na home e em `/users` volta a funcionar
-- Listagem de comércios via `business_profiles_public` continua funcionando (se estava quebrando)
-- Listagem de motoristas via `drivers_public` continua funcionando
-- A tabela `profiles` base continua bloqueada — dados PII não expostos
-- Zero mudança de código necessária
+Zero mudanças de código — apenas SQL.
