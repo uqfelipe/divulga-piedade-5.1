@@ -1,61 +1,54 @@
 
-# Problema Identificado
+# Corrigir Título e Descrição Saindo do Container no SellItemCard
 
-A Edge Function `cleanup-orphan-storage` exige um JWT de usuário admin para autorizar a chamada. O browser de teste (sandbox do Lovable) não tem sessão ativa de admin, então a função retorna **401 Unauthorized**.
+## Diagnóstico
 
-Estado atual do storage (confirmado por query):
-- `posts-images`: 101 arquivos (todos órfãos — sistema de posts inativo)
-- `payment-receipts`: 9 arquivos (todos órfãos)
-- `avatars`: 26 arquivos (15 são órfãos confirmados)
-- `business-images`: 69 arquivos (24 são órfãos confirmados)
-- `advertisement-images`: 6 arquivos (2 são órfãos confirmados)
+No arquivo `src/components/sellItems/SellItemCard.tsx`, linhas 406–413:
 
-**Nenhuma limpeza foi executada ainda.**
+```tsx
+<div className="flex justify-between items-start mb-2">
+  <h3 className="text-lg font-semibold">{item.title}</h3>
+  <Badge className={`${itemTypeColors[item.item_type]} text-white whitespace-nowrap`}>
+    {itemTypeLabels[item.item_type]}
+  </Badge>
+</div>
 
----
-
-# Solução
-
-Adicionar autenticação alternativa via **secret interno** (`CLEANUP_SECRET`) na Edge Function. Com isso, posso chamar a função diretamente sem precisar de sessão de browser.
-
-A função manterá os dois métodos:
-1. JWT de admin (como está hoje — usado pelo botão no painel admin)
-2. Header `x-cleanup-secret` com o valor do secret configurado — usado para chamadas programáticas/automatizadas
-
----
-
-# Alterações
-
-### `supabase/functions/cleanup-orphan-storage/index.ts`
-
-Adicionar verificação do header `x-cleanup-secret` antes da verificação JWT:
-
-```typescript
-// Verificar secret alternativo (para chamadas programáticas)
-const cleanupSecret = req.headers.get('x-cleanup-secret');
-if (cleanupSecret && cleanupSecret === Deno.env.get('CLEANUP_SECRET')) {
-  authorized = true;
-  console.log('Authorized via cleanup secret');
-}
+<p className="text-muted-foreground mb-2 line-clamp-3">{item.description}</p>
 ```
 
-### Secrets
+**Problemas identificados:**
 
-Adicionar `CLEANUP_SECRET` nos secrets da Edge Function com um valor seguro gerado automaticamente.
+1. **Título (`h3`)** — sem `min-w-0` nem `truncate`/`line-clamp`. Quando o texto é uma string sem espaços (ex: "ssssssssssssss..."), o elemento cresce além da largura disponível, empurrando o badge.
+2. **Descrição (`p`)** — já tem `line-clamp-3`, mas sem `break-words` a descrição com texto contínuo também transborda horizontalmente.
 
----
+## Solução
 
-# Resultado Esperado
+### Arquivo: `src/components/sellItems/SellItemCard.tsx` — linhas 406–413
 
-Após o deploy, executarei a limpeza via curl e reportarei o resultado exato — quantos arquivos foram deletados por bucket e o total, exatamente como apareceria no toast do painel admin.
+**Mudanças:**
 
----
+- **Container do título**: adicionar `gap-2` para espaçamento consistente entre título e badge.
+- **Título `h3`**: adicionar `min-w-0 flex-1 break-words line-clamp-2` — `min-w-0` e `flex-1` garantem que o título não cresça além do espaço disponível; `line-clamp-2` limita a 2 linhas (seguindo o padrão já estabelecido no projeto para cards de listagem); `break-words` quebra strings longas sem espaço.
+- **Badge**: já tem `whitespace-nowrap`, então ele vai sempre ocupar seu tamanho fixo no lado direito.
+- **Descrição `p`**: adicionar `break-words` para garantir quebra de strings longas sem espaço, mantendo o `line-clamp-3` já existente.
 
-# Arquivos Modificados
+### Resultado visual esperado:
 
-| Arquivo | Mudança |
-|---|---|
-| `supabase/functions/cleanup-orphan-storage/index.ts` | Adicionar suporte a `x-cleanup-secret` como método de autorização alternativo |
-| Secrets da Edge Function | Adicionar `CLEANUP_SECRET` |
+```
+┌─────────────────────────────────┐
+│ sssssssss...     [À Venda]      │
+│ ssssssssss... (linha 2)         │  ← max 2 linhas, quebra normal
+├─────────────────────────────────┤
+│ ssssssssssssssssssssssssssss... │  ← max 3 linhas, quebra
+│ ssssssssssssssss...             │
+│ R$ 33,00                        │
+└─────────────────────────────────┘
+```
 
-Zero mudanças em código React/TypeScript frontend.
+## Arquivo Modificado
+
+| Arquivo | Linhas | Mudança |
+|---|---|---|
+| `src/components/sellItems/SellItemCard.tsx` | 406–413 | Adicionar `min-w-0 flex-1 break-words line-clamp-2` no `h3`; `gap-2` no container; `break-words` na descrição |
+
+Zero mudanças em outros arquivos ou lógica de negócio.
