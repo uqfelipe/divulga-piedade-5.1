@@ -1346,6 +1346,7 @@ export type Database = {
           vehicle_color: string | null
           vehicle_model: string | null
           vehicle_photo: string | null
+          vehicle_plate: string | null
           vehicle_type: string | null
           vehicle_year: number | null
           whatsapp: string | null
@@ -1370,6 +1371,7 @@ export type Database = {
           vehicle_color?: string | null
           vehicle_model?: string | null
           vehicle_photo?: string | null
+          vehicle_plate?: string | null
           vehicle_type?: string | null
           vehicle_year?: number | null
           whatsapp?: string | null
@@ -1394,6 +1396,7 @@ export type Database = {
           vehicle_color?: string | null
           vehicle_model?: string | null
           vehicle_photo?: string | null
+          vehicle_plate?: string | null
           vehicle_type?: string | null
           vehicle_year?: number | null
           whatsapp?: string | null
