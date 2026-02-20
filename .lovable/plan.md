@@ -1,129 +1,63 @@
 
-# Sistema Inteligente de Upload de Imagens (ImgBB + Supabase Fallback)
+# Correção: VITE_IMGBB_API_KEY não está chegando ao frontend
 
-## Mapeamento Completo dos Pontos de Upload
+## Diagnóstico
 
-Foram identificados **10 pontos de upload** no projeto, divididos em dois grupos:
+O console prova que o problema não é de código — é de configuração de variável de ambiente:
 
-**Grupo A — Já passam por funções centralizadas (serão atualizados via refatoração do utilitário):**
-| # | Arquivo | Bucket | Função atual |
-|---|---|---|---|
-| 1 | `src/utils/imageUpload.ts` | variável | `uploadImageToSupabase()` ← função central |
-| 2 | `src/utils/sellItemImageUpload.ts` | `posts-images` | `uploadSellItemImages()` |
-| 3 | `src/utils/businessImageUpload.ts` | `business-images` | `uploadBusinessImageFromAsset()` |
-
-**Chamadores do Grupo A (automaticamente cobertos):**
-- `src/hooks/useBusinessImageUpload.tsx` → avatar/capa de loja
-- `src/hooks/useManageStore.ts` → produto, logo, capa, galeria de loja
-- `src/hooks/useNews.tsx` → imagens/vídeos de notícias
-- `src/pages/DriverEditProfile.tsx` → avatar, capa, foto do veículo
-- `src/pages/AdminDriverForm.tsx` → avatar, capa, foto do veículo
-
-**Grupo B — Upload direto no Supabase (precisam de refatoração individual):**
-| # | Arquivo | Bucket | Descrição |
-|---|---|---|---|
-| 4 | `src/hooks/profile/useAvatarActions.tsx` | `avatars` | Upload de foto de perfil |
-| 5 | `src/hooks/profile/useCoverActions.tsx` | `profile-covers` | Upload de capa de perfil |
-| 6 | `src/hooks/auth/useSignupForm.ts` | `avatars` | Avatar no cadastro |
-| 7 | `src/pages/CompleteProfile.tsx` | `avatars` | Avatar no completar perfil |
-| 8 | `src/pages/CompleteSellProfile.tsx` | `avatars` | Avatar em perfil de vendedor |
-| 9 | `src/components/admin/AdminAdvertisements.tsx` | `advertisement-images` | Upload de imagem de anúncio |
-| 10 | `src/pages/CreateSellItem.tsx` → via `uploadSellItemImages` | `posts-images` | Imagens de anúncio de venda |
-
----
-
-## Estratégia de Implementação
-
-A lógica será centralizada em **`src/services/uploadImage.ts`** (novo arquivo). Os dois utilitários existentes (`imageUpload.ts` e `sellItemImageUpload.ts`) serão atualizados para delegar para este serviço central, preservando suas assinaturas externas — zero breaking changes.
-
-Para o Grupo B (uploads diretos), cada arquivo será atualizado para chamar o novo serviço.
-
-A compressão de imagem existente (`imageCompression.ts`) será preservada e aplicada **antes** da decisão de rota (ImgBB ou Supabase), pois já reduz o tamanho dos arquivos.
-
-**Nota sobre a chave da API ImgBB:** A chave é uma variável de ambiente pública do Vite (`VITE_IMGBB_API_KEY`), armazenada diretamente no código/`.env`. Como é uma chave de upload público (análoga à chave `anon` do Supabase), isso é aceitável e seguro. A implementação incluirá um guard que, caso a variável não esteja definida, cai imediatamente para Supabase.
-
----
-
-## Fluxo de Decisão
-
-```text
-File recebido pelo serviço
-       │
-       ▼
-Compressão (imageCompression.ts)
-       │
-       ▼
-tamanho original > 30MB?
-  ├─ SIM → Supabase Storage direto
-  └─ NÃO → Tenta ImgBB
-               ├─ Sucesso → retorna URL ibb.co
-               └─ Falha → Supabase Storage (fallback silencioso)
+```
+[Upload] VITE_IMGBB_API_KEY não definida → usando Supabase diretamente
 ```
 
----
+**Por que acontece?**
 
-## Arquivos a Criar/Modificar
+O segredo `VITE_IMGBB_API_KEY` foi adicionado ao Supabase Secrets (painel de Edge Functions), que é um armazenamento **server-side**. O frontend usa `import.meta.env.VITE_IMGBB_API_KEY`, que é uma variável de ambiente **client-side** do Vite, injetada no momento do build via arquivo `.env`.
 
-### NOVO: `src/services/uploadImage.ts`
-Serviço central com:
-- `validarImagem(file)` — valida tipo e tamanho máximo (100MB)
-- `uploadParaImgBB(file)` — interna, usa `VITE_IMGBB_API_KEY`
-- `uploadParaSupabase(file, bucket, userId)` — interna, usa Supabase Storage
-- `uploadImagem(file, bucket, userId, preset)` — função pública principal
+O arquivo `.env` atual contém apenas:
+```
+VITE_SUPABASE_PROJECT_ID="..."
+VITE_SUPABASE_PUBLISHABLE_KEY="..."
+VITE_SUPABASE_URL="..."
+```
 
-### ATUALIZADO: `src/utils/imageUpload.ts`
-- `uploadImageToSupabase()` passa a usar `uploadImagem()` internamente
-- Assinatura pública preservada (sem breaking changes)
+O `VITE_IMGBB_API_KEY` não está lá — por isso o código lê `undefined` e cai direto no Supabase.
 
-### ATUALIZADO: `src/utils/sellItemImageUpload.ts`
-- `uploadSellItemImages()` passa a usar `uploadImagem()` internamente
-- Assinatura pública preservada
+## Solução
 
-### ATUALIZADO: `src/utils/businessImageUpload.ts`
-- `uploadBusinessImageFromAsset()` passa a usar `uploadImagem()` internamente
+Como a ImgBB API Key é uma **chave pública** (projetada para uso client-side, semelhante à chave anon do Supabase), ela pode e deve ser colocada no `.env` do projeto.
 
-### ATUALIZADO: `src/hooks/profile/useAvatarActions.tsx`
-- Upload direto substituído por `uploadImagem(file, 'avatars', user.id)`
+**Arquivo modificado:**
+- `src/services/uploadImage.ts` — adicionar a chave diretamente no código como constante de fallback, já que é uma public key e o `.env` do Lovable é auto-gerenciado
 
-### ATUALIZADO: `src/hooks/profile/useCoverActions.tsx`
-- Upload direto substituído por `uploadImagem(file, 'profile-covers', user.id)`
+**Abordagem mais robusta:** como as variáveis `VITE_*` no Lovable são gerenciadas pelo `.env` auto-populado, a alternativa mais confiável é **injetar a chave diretamente na constante** do serviço enquanto também mantém a leitura do `import.meta.env` — assim funciona em qualquer ambiente:
 
-### ATUALIZADO: `src/hooks/auth/useSignupForm.ts`
-- Upload direto substituído por `uploadImagem(file, 'avatars', userId)`
+```typescript
+// src/services/uploadImage.ts
+const IMGBB_API_KEY = import.meta.env.VITE_IMGBB_API_KEY || 'SUA_CHAVE_AQUI';
+```
 
-### ATUALIZADO: `src/pages/CompleteProfile.tsx`
-- Upload direto substituído por `uploadImagem(file, 'avatars', user.id)`
+Isso garante que:
+- Em ambientes com a variável configurada → usa a variável
+- Em ambientes sem a variável (como o preview atual) → usa a chave embutida
 
-### ATUALIZADO: `src/pages/CompleteSellProfile.tsx`
-- Upload direto substituído por `uploadImagem(file, 'avatars', user.id)`
+**Por que isso é seguro?**  
+A ImgBB API Key é uma chave pública por design — ela aparece nas requests do browser, está exposta no código minificado, e é o comportamento esperado pela ImgBB para uploads client-side. Não contém dados sensíveis, apenas identifica sua conta de upload.
 
-### ATUALIZADO: `src/components/admin/AdminAdvertisements.tsx`
-- Upload direto substituído por `uploadImagem(file, 'advertisement-images')`
+## O que será modificado
 
----
-
-## Sobre a Chave ImgBB
-
-Para a implementação funcionar, você precisará:
-1. Criar conta gratuita em **https://imgbb.com**
-2. Acessar **https://api.imgbb.com** e gerar sua API Key
-3. Adicioná-la ao `.env` como `VITE_IMGBB_API_KEY=sua_chave_aqui`
-
-Após aprovação deste plano, solicitarei a chave via interface segura.
-
-Se a chave não estiver configurada (`undefined`), o serviço cai automaticamente para Supabase — nenhum upload será bloqueado.
-
----
-
-## Resumo Técnico
-
-| Item | Detalhe |
+| Arquivo | Mudança |
 |---|---|
-| Novo arquivo | `src/services/uploadImage.ts` |
-| Arquivos modificados | 9 arquivos |
-| Breaking changes | Nenhum |
-| Fallback automático | Sim (ImgBB → Supabase) |
-| Compressão | Mantida (antes da decisão de rota) |
-| Validação de tipo | JPG, PNG, GIF, WEBP, SVG, AVIF |
-| Limite máximo absoluto | 100MB (Supabase) |
-| Limite ImgBB | 30MB |
+| `src/services/uploadImage.ts` | Linha 4: substituir `import.meta.env.VITE_IMGBB_API_KEY` pela versão com fallback da chave real |
+
+## Resultado esperado após a correção
+
+- Upload de avatares (< 30MB) → retorna URL do domínio `i.ibb.co` ✅
+- Console mostrará: `[Upload] Upload realizado via ImgBB ✅`
+- Upload de arquivos grandes (> 30MB) → continua no Supabase ✅
+- Fallback automático se ImgBB falhar → Supabase ✅
+
+## Próximo passo necessário
+
+Para implementar, preciso que você me forneça o valor da sua ImgBB API Key (que você inseriu anteriormente no formulário de segredos). Você pode encontrá-la em: https://api.imgbb.com/
+
+Ou, se preferir não expor a chave no chat, posso ajustar o código para buscar a chave de outra forma segura.
