@@ -1,73 +1,73 @@
 
-# Upload de Imagens de Anúncios via ImgBB (Edge Function)
+# Correção: Imagem de Evidência Errada no Banimento
 
-## Diagnóstico do Problema Atual
+## Diagnóstico Preciso
 
-`VITE_IMGBB_API_KEY` foi configurado como Supabase Secret (server-side), mas `import.meta.env.VITE_IMGBB_API_KEY` é uma variável client-side do Vite, injetada apenas em build time via `.env`. Os dois sistemas são completamente separados — o frontend nunca vê o valor do Secret.
+**Linha do problema:** `supabase/functions/moderate-content/index.ts`, linha 177
 
-**Resultado:** O console sempre exibe `[Upload] VITE_IMGBB_API_KEY não definida → usando Supabase diretamente`.
-
-## Solução: Edge Function Proxy para ImgBB
-
-Em vez de expor a chave no frontend, criaremos uma Edge Function que recebe o arquivo do browser, faz o upload para o ImgBB no servidor (onde o Secret está disponível) e retorna a URL. Isso é mais seguro e funciona corretamente.
-
-O escopo é restrito: **apenas imagens de anúncios de venda** (`/sell-items`) passarão pelo ImgBB. Todos os outros uploads (avatares, capas, fotos de negócios, etc.) continuam no Supabase Storage, como estão hoje.
-
-## Fluxo de Dados
-
-```text
-Usuário seleciona imagem no /sell-items
-          │
-          ▼
-  Compressão local (imageCompression.ts)
-          │
-          ▼
-  POST /functions/v1/imgbb-upload
-  (multipart/form-data com o arquivo)
-          │
-          ▼
-  Edge Function lê Deno.env.get("VITE_IMGBB_API_KEY")
-  e faz POST para api.imgbb.com
-          │
-    ┌─────┴─────┐
-  Sucesso     Falha
-    │             │
-    ▼             ▼
-  URL i.ibb.co  Supabase Storage (fallback)
-  retornada     retornada
+```typescript
+// PROBLEMA: sempre pega a primeira imagem, independente de qual foi reprovada
+const banImageUrl = Array.isArray(imageUrls) && imageUrls.length > 0 ? imageUrls[0] : null;
 ```
 
-## Arquivos a Criar/Modificar
+Quando o usuário envia 5 imagens, a IA analisa todas juntas em uma única chamada e retorna apenas `{ safe: false, reason: "..." }`. Não há nenhuma informação sobre qual das 5 imagens foi a problemática. O código então simplesmente pega `imageUrls[0]` — sempre a primeira — o que causou o bug: a imagem da capa "Felipe Bolfin" (provavelmente a primeira da lista) foi exibida como evidência, quando a imagem imprópria era outra.
 
-### NOVO: `supabase/functions/imgbb-upload/index.ts`
-Edge Function que:
-- Aceita `POST` com `multipart/form-data` contendo o arquivo
-- Requer autenticação (verifica JWT do usuário)
-- Faz upload para `https://api.imgbb.com/1/upload?key=VITE_IMGBB_API_KEY`
-- Retorna `{ url, success: true }` em caso de sucesso
-- Retorna `{ success: false, error }` em caso de falha (para o frontend fazer fallback para Supabase)
+## Solução
 
-### MODIFICADO: `src/utils/sellItemImageUpload.ts`
-Substituir a chamada direta a `uploadImagem()` por uma nova função que:
-1. Tenta fazer upload via a nova Edge Function `/imgbb-upload`
-2. Se a Edge Function retornar sucesso → usa URL do ImgBB
-3. Se falhar → cai para Supabase Storage como fallback
+Adicionar um campo `image_index` no schema da função `moderate_result` que a IA retorna. Esse campo indica qual imagem (por índice, começando em 0) foi a problemática. O código então usa esse índice para salvar a URL correta.
 
-### SEM MUDANÇAS (fora do escopo)
-Todos os outros uploads do projeto (`useAvatarActions`, `useCoverActions`, `businessImageUpload`, etc.) continuam usando Supabase Storage diretamente, sem alteração.
+### Schema atual da função:
+```json
+{
+  "safe": boolean,
+  "reason": string
+}
+```
 
-## Sobre a Autenticação na Edge Function
+### Schema corrigido:
+```json
+{
+  "safe": boolean,
+  "reason": string,
+  "image_index": number  // índice da imagem problemática (0-based), -1 se for texto
+}
+```
 
-A Edge Function verifica o JWT do usuário via `Authorization: Bearer <token>` (enviado automaticamente pelo cliente Supabase). Usuários não autenticados recebem erro 401. Isso garante que apenas usuários logados possam fazer upload via ImgBB.
+## Arquivo Modificado
+
+**`supabase/functions/moderate-content/index.ts`** — 3 alterações:
+
+1. **Adicionar `image_index` ao prompt do sistema** — instruir a IA a identificar qual imagem é problemática e retornar seu índice.
+
+2. **Adicionar `image_index` ao schema da função `moderate_result`** — campo opcional do tipo `number`, com descrição clara.
+
+3. **Usar `image_index` para salvar a URL correta** — substituir a linha 177:
+
+```typescript
+// ANTES (sempre pega a primeira):
+const banImageUrl = Array.isArray(imageUrls) && imageUrls.length > 0 ? imageUrls[0] : null;
+
+// DEPOIS (usa o índice retornado pela IA):
+const imageIndex = typeof result.image_index === 'number' && result.image_index >= 0
+  ? result.image_index
+  : 0; // fallback para primeira se não informado
+const banImageUrl = Array.isArray(imageUrls) && imageUrls.length > imageIndex
+  ? imageUrls[imageIndex]
+  : (imageUrls?.[0] ?? null);
+```
+
+## Resultado Esperado
+
+- A IA retorna `image_index: 3` (por exemplo, a 4ª imagem foi problemática)
+- O sistema salva `imageUrls[3]` como `ban_image_url`
+- A página `/banido` exibe a imagem correta — o conteúdo que realmente causou o banimento
+- O painel admin também mostra a evidência correta
 
 ## Resumo Técnico
 
 | Item | Detalhe |
 |---|---|
-| Novo arquivo | `supabase/functions/imgbb-upload/index.ts` |
-| Arquivos modificados | `src/utils/sellItemImageUpload.ts` |
-| Chave ImgBB | Lida de `Deno.env.get("VITE_IMGBB_API_KEY")` (já configurado nos Secrets) |
-| Escopo | Apenas imagens de anúncios de venda (`/sell-items`) |
-| Fallback | Supabase Storage `posts-images` se ImgBB falhar |
-| Autenticação | JWT obrigatório na Edge Function |
-| Breaking changes | Nenhum |
+| Arquivo modificado | `supabase/functions/moderate-content/index.ts` |
+| Tipo de mudança | Adicionar campo `image_index` no schema da IA + usar na lógica de banimento |
+| Breaking changes | Nenhum — `image_index` é opcional, tem fallback para `imageUrls[0]` |
+| Deploy necessário | Sim — Edge Function precisa ser redeploy após a mudança |
