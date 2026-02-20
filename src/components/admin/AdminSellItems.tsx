@@ -248,7 +248,7 @@ const ListingsTab: React.FC<TabProps> = ({ openLightbox }) => {
       </div>
 
       <AlertDialog open={banDialog.open} onOpenChange={(open) => { if (!open) { setBanDialog({ open: false, sellerId: null, sellerName: '' }); setBanReason(''); } }}>
-        <AlertDialogContent>
+        <AlertDialogContent className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>Banir {banDialog.sellerName}?</AlertDialogTitle>
             <AlertDialogDescription>
