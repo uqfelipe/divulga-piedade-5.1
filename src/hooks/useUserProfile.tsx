@@ -2,12 +2,27 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Profile } from '@/hooks/profile/useProfileData';
 import { SellItem } from '@/hooks/useSellItems';
 import { logger } from '@/utils/logger';
 
+// Tipo público — apenas campos disponíveis na view profiles_public (sem PII)
+export interface PublicProfile {
+  id: string;
+  name: string | null;
+  username: string | null;
+  avatar_url: string | null;
+  cover_url: string | null;
+  bio: string | null;
+  city: string | null;
+  neighborhood: string | null;
+  funcao_user: string | null;
+  created_at: string | null;
+  is_hidden: boolean | null;
+  is_verified: boolean | null;
+}
+
 interface UserProfileData {
-  profile: Profile | null;
+  profile: PublicProfile | null;
   sellItems: SellItem[];
   loading: boolean;
   error: Error | null;
@@ -17,7 +32,7 @@ export const useUserProfile = (userId: string | number): UserProfileData => {
   const queryClient = useQueryClient();
   const userIdStr = userId?.toString() ?? '';
 
-  // Query #1 — perfil do usuário
+  // Query #1 — perfil público do usuário (via view profiles_public — sem PII)
   const {
     data: profile = null,
     isLoading: profileLoading,
@@ -28,14 +43,14 @@ export const useUserProfile = (userId: string | number): UserProfileData => {
       if (!userIdStr) return null;
 
       const { data, error } = await supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('*')
         .eq('id', userIdStr)
         .eq('is_hidden', false)
         .maybeSingle();
 
       if (error) throw error;
-      return (data as Profile | null);
+      return (data as PublicProfile | null);
     },
     enabled: !!userIdStr,
   });

@@ -2,15 +2,24 @@
 import React, { useState } from "react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Camera, Crown, ShieldCheck } from "lucide-react";
-import { Profile } from "@/hooks/profile/useProfileData";
 import { VerifiedBadge } from "@/components/common/VerifiedBadge";
 import { RoleBadge } from "@/components/common/RoleBadge";
 import ImageLightbox from "@/components/common/ImageLightbox";
 import { useUserRoleById } from "@/hooks/useUserRoleById";
 import { isVerifiedActive } from "@/utils/verifiedStatus";
 
+// Tipo mínimo necessário para o componente — compatível com Profile completo e PublicProfile
+interface PublicProfileMinimal {
+  id: string;
+  name?: string | null;
+  username?: string | null;
+  avatar_url?: string | null;
+  is_verified?: boolean | null;
+  verified_expires_at?: string | null;
+}
+
 interface UserProfileHeaderProps {
-  profile: Profile;
+  profile: PublicProfileMinimal;
   displayName: string;
   avatarUrl: string;
   age: number | null;

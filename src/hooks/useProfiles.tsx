@@ -1,6 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Profile } from '@/hooks/profile/useProfileData';
+
+// Tipo público — apenas campos disponíveis na view profiles_public (sem PII)
+export interface PublicProfile {
+  id: string;
+  name: string | null;
+  username: string | null;
+  avatar_url: string | null;
+  cover_url: string | null;
+  bio: string | null;
+  city: string | null;
+  neighborhood: string | null;
+  funcao_user: string | null;
+  created_at: string | null;
+  is_hidden: boolean | null;
+  is_verified: boolean | null;
+}
 
 interface UseProfilesOptions {
   includeHidden?: boolean;
@@ -10,10 +25,10 @@ const useProfiles = (options: UseProfilesOptions = {}) => {
   const { includeHidden = false } = options;
 
   const { data: profiles = [], isLoading: loading, error } = useQuery({
-    queryKey: ['profiles', { includeHidden }],
+    queryKey: ['profiles-public', { includeHidden }],
     queryFn: async () => {
       let query = supabase
-        .from('profiles')
+        .from('profiles_public')
         .select('*');
       
       // Filtrar usuários ocultos (is_hidden = true)
@@ -27,7 +42,7 @@ const useProfiles = (options: UseProfilesOptions = {}) => {
         throw error;
       }
       
-      return (data as unknown as Profile[]) || [];
+      return (data as unknown as PublicProfile[]) || [];
     },
   });
 

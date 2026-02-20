@@ -9,7 +9,6 @@ import UserProfileHeader from "@/components/profile/UserProfileHeader";
 import UserProfileTabs from "@/components/profile/UserProfileTabs";
 import UserProfileSkeleton from "@/components/profile/UserProfileSkeleton";
 import UserProfileError from "@/components/profile/UserProfileError";
-import { calculateAge } from "@/utils/profileUtils";
 
 const UserProfile = () => {
   const { userId } = useParams<{ userId: string }>();
@@ -40,7 +39,8 @@ const UserProfile = () => {
     );
   }
 
-  const age = calculateAge(profile.birthday);
+  // birthday não existe em PublicProfile — sempre null para perfis públicos
+  const age = null;
   const displayName = profile.name || "Usuário";
   const avatarUrl = profile.avatar_url 
     ? `${profile.avatar_url}?t=${Date.now()}`
@@ -90,21 +90,6 @@ const UserProfile = () => {
                 <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
                   <span className="text-sm text-muted-foreground shrink-0">@</span>
                   <span className="text-sm text-foreground truncate">{profile.username}</span>
-                </div>
-              )}
-
-              {/* Instagram */}
-              {profile.instagram && (
-                <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
-                  <Instagram className="w-4 h-4 text-muted-foreground shrink-0" />
-                  <a 
-                    href={`https://instagram.com/${profile.instagram.replace('@', '')}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-foreground truncate hover:text-primary transition-colors"
-                  >
-                    @{profile.instagram.replace('@', '')}
-                  </a>
                 </div>
               )}
             </div>
