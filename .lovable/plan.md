@@ -1,148 +1,62 @@
 
-# Remover Casts `as any` Restantes — Auditoria Completa
+# Corrigir 404 dos Preloads de Fontes Playfair Display
 
-## Inventário dos 24 Arquivos com `as any`
+## Diagnóstico Confirmado
 
-Após leitura de todos os arquivos relevantes, os casts foram classificados em três grupos:
+Dois erros 404 são gerados ao carregar a página:
 
-### Grupo 1 — Acionáveis (Corrigíveis sem risco) — FOCO DESTA TAREFA
-
-| Arquivo | Cast | Correção |
-|---|---|---|
-| `useBusinessRating.tsx` | `ratings as any` | `as unknown as BusinessRatings` |
-| `useBusinessProfile.tsx` | `data.ratings as any` | `as unknown as BusinessRatings` |
-| `BusinessSection.tsx` | `business.ratings as any` | `as unknown as BusinessRatings` |
-| `AllBusinesses.tsx` | `business.ratings as any` + `} as any` no return | Tipar `ratings` + remover cast do objeto |
-| `DriverRatingSection.tsx` | `(supabase.rpc as any)('add_driver_rating')` e `('delete_driver_rating')` | Ambos estão tipados em `types.ts` → `supabase.rpc(...)` direto |
-| `useDriverData.ts` | `(data as any).vehicle_plate`, `(data as any).cover_image`, `(data as any).ratings` | `drivers_public` tem todos esses campos em `types.ts` → acesso direto |
-
-### Grupo 2 — Justificados (Manter com comentário, não há alternativa limpa)
-
-| Arquivo | Cast | Motivo para manter |
-|---|---|---|
-| `useManageStore.ts` linha 213 | `info as any` em `updateStoreInfo` | `StoreBusiness` tem campos extras que o tipo `Update` do Supabase não inclui; necessário para desestruturação parcial |
-| `useManageStore.ts` linha 340 | `{...data} as any` em `createBusiness` | `StoreBusiness.products` é `StoreProduct[]` mas o DB aceita `Json`; spread parcial necessita cast |
-| `useManageStore.ts` linha 187 | `Infinity as any` em `duration` | `toast()` do shadcn não aceita `Infinity` no tipo; workaround documentado |
-| `useManageStore.ts` linhas 137, 283, 302 | `products as any`, `newPhotos as any` | Tipo `Json` do Supabase não é compatível com arrays tipados sem cast; cast é necessário |
-| `StickHeroGame.tsx` | `'game_advertisements' as any` | Tabela não está no schema gerado; cast intencional para tabela sem tipo |
-| `MySellItems.tsx` | `sell_item_data as any` | Campo `Json` com estrutura variável; cast intencional |
-| `PendingPaymentCard.tsx` | `payment.sell_item_data as any` | Mesmo caso — `Json` com estrutura variável |
-| `CreateSellItem.tsx` | `location.state as any`, `sell_item_data as any` | State do React Router não é tipado; `Json` para DB update |
-| `SellItemCard.tsx` | `item as any).seller_whatsapp` | Campo extra não no tipo base; acesso defensivo |
-| `useReviewLikes.tsx` | `payload.new as any`, `payload.old as any` | Payload do Realtime é `Record<string,unknown>` — cast necessário |
-| `useInstallPrompt.ts` | `window as any`, `navigator as any` | APIs de PWA não estão no `lib.dom.d.ts`; cast de API de plataforma |
-| `useCartSound.ts` | `window as any).webkitAudioContext` | Prefixo webkit não está no DOM types; cast de API de plataforma |
-| `main.tsx` | `window as any).requestIdleCallback` | Não está em todos os ambientes no DOM types |
-| `AuthContext.tsx` | `{ ip_rede: ip } as any` | Campo `ip_rede` existe no DB mas não é aceito no tipo `Update<profiles>` do Supabase |
-| `UserProfileByUsername.tsx` | `profile as any` | Adapter entre dois tipos de perfil; aceitável |
-| `AdminDriverForm.tsx`, `DriverEditProfile.tsx` | `(data as any).cover_image` | Buscam de `drivers` (tabela privada), cujo tipo difere do `drivers_public` |
-| `useSellItemReport.ts` | cast no select e no insert | Limitação de tipos gerados para `.select('*')` com RLS |
-
----
-
-## Mudanças Técnicas por Arquivo
-
-### 1. `src/hooks/useBusinessRating.tsx`
-
-Substituir `ratings as any` por `as unknown as BusinessRatings`:
-
-```ts
-import type { BusinessRatings } from '@/types/business';
-
-const ratings = businessData.ratings as unknown as BusinessRatings;
-setAverageRating(ratings.average ?? 0);
-setRatingsCount(ratings.count ?? 0);
-
-if (user && ratings.reviews) {
-  const userReview = ratings.reviews.find(review => review.user_id === user.id);
-  // ...
-}
+```
+Failed to load resource: 404
+  https://fonts.gstatic.com/s/playfairdisplay/v37/nuFvD-vYSZviVYUb_rj3ij__anPXJzDwcbmjWBN2PKdFvXDXbtXK-F2qC0s.woff2
+  https://fonts.gstatic.com/s/playfairdisplay/v37/nuFiD-vYSZviVYUb_rj3ij__anPXDTnCjmHKM4nYO7KN_qiTXtXA3w.woff2
 ```
 
-O callback do `find` também perde seu `review: any` porque `BusinessReview` já tem `user_id: string`.
+Causa: as linhas 28–29 do `index.html` contêm `<link rel="preload">` apontando para arquivos `.woff2` da versão `v37` do Playfair Display. O Google Fonts atualizou a fonte para `v40` e os hashes dos arquivos mudaram. A versão `v37` simplesmente não existe mais no CDN.
 
-### 2. `src/hooks/useBusinessProfile.tsx` linha 68
+## Por Que Os Preloads São Arriscados
 
-```ts
-// Antes:
-const averageRating = (data.ratings as any)?.average || 0;
+O preload manual de `.woff2` hardcoded exige que o hash do arquivo seja mantido em sincronismo com o Google Fonts CDN — que pode mudar a qualquer momento sem aviso. O próprio comentário no CSS já diz: "Fonts are loaded from index.html with display=swap for performance". A tag `<link href="fonts.googleapis.com/css2?family=Playfair+Display...">` presente na linha 32 já cuida do carregamento correto e sempre resolve para a versão atual.
 
-// Depois:
-import type { BusinessRatings } from '@/types/business';
-const ratings = data.ratings as unknown as BusinessRatings | null;
-const averageRating = ratings?.average ?? 0;
+## Solução
+
+Remover as duas linhas de `<link rel="preload">` hardcoded (linhas 28–29). O carregamento da fonte continua funcionando normalmente pela tag `<link>` do Google Fonts já existente na linha 32, que usa `media="print" onload="this.media='all'"` — técnica equivalente de carregamento assíncrono com fallback `<noscript>`.
+
+Se for desejável manter o preload para otimização de LCP, as URLs corretas da versão `v40` (latin) obtidas diretamente do Google Fonts são:
+
+- `https://fonts.gstatic.com/s/playfairdisplay/v40/nuFiD-vYSZviVYUb_rj3ij__anPXDTzYgA.woff2` (latin, pesos regulares)
+
+Porém, manter URLs hardcoded é frágil por natureza. A abordagem mais robusta e recomendada é simplesmente remover os preloads manuais.
+
+## Mudança no Arquivo
+
+**Arquivo: `index.html`**
+
+Remover as linhas 28–29:
+
+```html
+<!-- REMOVER ESTAS DUAS LINHAS: -->
+<link rel="preload" href="https://fonts.gstatic.com/s/playfairdisplay/v37/nuFvD-vYSZviVYUb_rj3ij__anPXJzDwcbmjWBN2PKdFvXDXbtXK-F2qC0s.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="https://fonts.gstatic.com/s/playfairdisplay/v37/nuFiD-vYSZviVYUb_rj3ij__anPXDTnCjmHKM4nYO7KN_qiTXtXA3w.woff2" as="font" type="font/woff2" crossorigin />
 ```
 
-### 3. `src/components/home/BusinessSection.tsx` linha 62
+O comentário "Critical Font Preload" na linha 27 também será removido, pois fica órfão.
 
-```ts
-// Antes:
-rating: (business.ratings as any)?.average || 0,
+A tag de carregamento da fonte na linha 32 é mantida intacta:
 
-// Depois:
-import type { BusinessRatings } from '@/types/business';
-rating: (business.ratings as unknown as BusinessRatings | null)?.average ?? 0,
+```html
+<!-- MANTER: carregamento correto via Google Fonts API -->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" /></noscript>
 ```
 
-### 4. `src/pages/AllBusinesses.tsx` linha 68 e 75
+## Resultado Esperado
 
-```ts
-// Antes:
-rating: (business.ratings as any)?.average || 0,
-...
-} as any;
+- 0 erros 404 no console relacionados a fontes
+- A fonte Playfair Display continua carregando normalmente via Google Fonts
+- Sem regressão visual — a fonte é usada apenas para o logo/título da plataforma
 
-// Depois:
-import type { BusinessRatings } from '@/types/business';
-rating: (business.ratings as unknown as BusinessRatings | null)?.average ?? 0,
-...
-} satisfies HomeBusinessItem;
-// ou simplesmente remover o `as any` do objeto — os campos já correspondem a HomeBusinessItem
-```
+## Arquivo Modificado
 
-### 5. `src/components/drivers/profile/DriverRatingSection.tsx` linhas 63 e 87
-
-Ambos os RPCs estão tipados em `types.ts`:
-
-```ts
-// Antes:
-const { error } = await (supabase.rpc as any)('add_driver_rating', { ... });
-const { error } = await (supabase.rpc as any)('delete_driver_rating', { ... });
-
-// Depois:
-const { error } = await supabase.rpc('add_driver_rating', { ... });
-const { error } = await supabase.rpc('delete_driver_rating', { ... });
-```
-
-### 6. `src/hooks/useDriverData.ts` linhas 139, 143, 154
-
-`drivers_public` em `types.ts` **já contém** `vehicle_plate`, `cover_image` e `ratings` — os casts são desnecessários:
-
-```ts
-// Antes:
-vehicle_plate: (data as any).vehicle_plate,
-cover_image: (data as any).cover_image,
-ratings: (data as any).ratings as DriverRatings | null,
-
-// Depois:
-vehicle_plate: data.vehicle_plate,
-cover_image: data.cover_image,
-ratings: data.ratings as unknown as DriverRatings | null,
-```
-
----
-
-## Arquivos Modificados
-
-| Arquivo | Casts removidos |
+| Arquivo | Mudança |
 |---|---|
-| `src/hooks/useBusinessRating.tsx` | 1 cast `as any` + 1 `review: any` |
-| `src/hooks/useBusinessProfile.tsx` | 1 cast `as any` |
-| `src/components/home/BusinessSection.tsx` | 1 cast `as any` |
-| `src/pages/AllBusinesses.tsx` | 2 casts `as any` |
-| `src/components/drivers/profile/DriverRatingSection.tsx` | 2 casts `(supabase.rpc as any)` |
-| `src/hooks/useDriverData.ts` | 3 casts `as any` |
-
-Total: **10 casts removidos** nos 6 arquivos de maior impacto.
-
-Os demais casts do Grupo 2 são mantidos pois refletem limitações reais dos tipos gerados (campos `Json`, APIs de plataforma sem tipos no DOM, tabelas sem schema).
+| `index.html` | Remover 3 linhas: comentário "Critical Font Preload" + 2 tags `<link rel="preload">` com URLs v37 quebradas |
