@@ -6,6 +6,7 @@ import { uploadImageToSupabase } from '@/utils/imageUpload';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { logger } from '@/utils/logger';
+import { deleteStorageImages } from '@/utils/storageHelpers';
 
 export interface StoreProduct {
   id: string;
@@ -300,6 +301,7 @@ export const useManageStore = () => {
       const newPhotos = currentPhotos.filter((p: string) => p !== photoUrl);
       const { error } = await supabase.from('business_profiles').update({ fotos: newPhotos as any }).eq('business_id', business.business_id);
       if (error) throw error;
+      await deleteStorageImages(photoUrl);
       setBusiness(prev => prev ? { ...prev, fotos: newPhotos } : null);
       toast({ title: 'Foto removida!' });
       return true;
