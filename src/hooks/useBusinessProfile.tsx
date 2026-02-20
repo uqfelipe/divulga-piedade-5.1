@@ -8,6 +8,7 @@ import { Product } from '@/contexts/CartContext';
 import { isBusinessOpen } from '@/lib/utils';
 import { useBusinessAnalytics } from '@/hooks/useBusinessAnalytics';
 import { logger } from '@/utils/logger';
+import type { BusinessRatings } from '@/types/business';
 
 export function useBusinessProfile(id: string | undefined) {
   const [business, setBusiness] = useState<any>(null);
@@ -65,7 +66,7 @@ export function useBusinessProfile(id: string | undefined) {
         
         if (data) {
           // Get average rating from JSONB field
-          const averageRating = (data.ratings as any)?.average || 0;
+          const averageRating = (data.ratings as unknown as BusinessRatings | null)?.average ?? 0;
           
           // Compute open status based on opening hours and manual toggle
           const isOpenByHours = data.opening_hours ? isBusinessOpen(data.opening_hours) : true;

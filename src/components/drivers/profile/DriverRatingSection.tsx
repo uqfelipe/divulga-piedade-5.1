@@ -60,7 +60,7 @@ const DriverRatingSection: React.FC<DriverRatingSectionProps> = ({
 
     setIsSubmitting(true);
     try {
-      const { error } = await (supabase.rpc as any)('add_driver_rating', {
+      const { error } = await supabase.rpc('add_driver_rating', {
         p_driver_id: driverId,
         p_user_id: user.id,
         p_rating: selectedRating,
@@ -84,7 +84,7 @@ const DriverRatingSection: React.FC<DriverRatingSectionProps> = ({
     if (!user) return;
     setIsDeleting(true);
     try {
-      const { error } = await (supabase.rpc as any)('delete_driver_rating', {
+      const { error } = await supabase.rpc('delete_driver_rating', {
         p_driver_id: driverId,
         p_user_id: user.id,
       });

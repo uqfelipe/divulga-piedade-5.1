@@ -12,6 +12,7 @@ import { HomeBusinessItem } from '@/hooks/useHomeData';
 import { isBusinessOpen } from '@/lib/utils';
 import { useSEO } from '@/hooks/useSEO';
 import { logger } from '@/utils/logger';
+import type { BusinessRatings } from '@/types/business';
 
 // Função para aleatorizar array (Fisher-Yates shuffle)
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -65,14 +66,14 @@ const AllBusinesses: React.FC = () => {
               name: business.name,
               category: business.category,
               categoryLabel: business.category,
-              rating: (business.ratings as any)?.average || 0,
-                image: business.cover_image || 
-                  "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=2070&auto=format&fit=crop",
-                avatar_url: business.avatar_url,
-                cover_image: business.cover_image,
-                is_open: computedIsOpen,
-                slug: business.slug
-              } as any;
+            rating: (business.ratings as unknown as BusinessRatings | null)?.average ?? 0,
+            image: business.cover_image ||
+              "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=2070&auto=format&fit=crop",
+            avatar_url: business.avatar_url,
+            cover_image: business.cover_image,
+            is_open: computedIsOpen,
+            slug: business.slug
+          } as HomeBusinessItem;
             });
           
           // Separar favoritos e não-favoritos, depois aleatorizar não-favoritos
