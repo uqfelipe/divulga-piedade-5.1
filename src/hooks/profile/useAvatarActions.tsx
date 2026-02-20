@@ -89,6 +89,34 @@ export const useAvatarActions = () => {
       if (avatarFile) {
         const uploadedUrl = await uploadAvatar();
         if (uploadedUrl) {
+          // Moderação de IA antes de salvar no perfil
+          try {
+            const { data: modResult, error: modError } = await supabase.functions.invoke('moderate-content', {
+              body: {
+                imageUrls: [uploadedUrl],
+                title: 'Foto de perfil',
+                description: '',
+                userId: user.id,
+              },
+            });
+
+            if (!modError && modResult && modResult.safe === false) {
+              // Remover imagem do storage pois foi reprovada
+              const filePath = uploadedUrl.split('/avatars/')[1]?.split('?')[0];
+              if (filePath) {
+                await supabase.storage.from('avatars').remove([filePath]);
+              }
+              toast({
+                title: "Imagem reprovada",
+                description: modResult.reason || "Sua foto de perfil foi reprovada por conter conteúdo inapropriado.",
+                variant: "destructive",
+              });
+              return;
+            }
+          } catch (modErr) {
+            logger.error("Moderação falhou (permitindo):", modErr);
+          }
+
           newAvatarUrl = uploadedUrl;
           
           // Update avatar URL ONLY in profiles table
