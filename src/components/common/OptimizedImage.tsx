@@ -115,7 +115,8 @@ const OptimizedImage: React.FC<OptimizedImageProps> = memo(({
             onError={handleError}
             loading={priority ? 'eager' : 'lazy'}
             decoding="async"
-            fetchPriority={priority ? 'high' : 'auto'}
+            // eslint-disable-next-line react/no-unknown-property
+            {...{ fetchpriority: priority ? 'high' : 'auto' } as React.ImgHTMLAttributes<HTMLImageElement>}
           />
         ) : (
           <div className="absolute inset-0 image-skeleton" />
