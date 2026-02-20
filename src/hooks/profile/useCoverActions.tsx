@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { logger } from "@/utils/logger";
+import { uploadImagem } from "@/services/uploadImage";
 
 export const useCoverActions = () => {
   const { user } = useAuth();
@@ -59,23 +60,8 @@ export const useCoverActions = () => {
     setCoverLoading(true);
 
     try {
-      // Upload da imagem
-      const fileExt = coverFile.name.split('.').pop();
-      const fileName = `${user.id}/cover-${Date.now()}.${fileExt}`;
-      
-      const { error: uploadError } = await supabase.storage
-        .from('profile-covers')
-        .upload(fileName, coverFile, {
-          cacheControl: '3600',
-          upsert: true
-        });
-
-      if (uploadError) throw uploadError;
-
-      // Obter URL pública
-      const { data: { publicUrl } } = supabase.storage
-        .from('profile-covers')
-        .getPublicUrl(fileName);
+      // Upload inteligente: ImgBB <= 30MB, Supabase > 30MB
+      const { url: publicUrl } = await uploadImagem(coverFile, 'profile-covers', user.id);
 
       // Moderação de IA antes de salvar no perfil
       try {

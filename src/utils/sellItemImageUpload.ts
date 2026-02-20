@@ -1,48 +1,32 @@
-import { supabase } from '@/integrations/supabase/client';
 import { compressImage, compressionPresets, supportsWebP } from './imageCompression';
 import { logger } from '@/utils/logger';
+import { uploadImagem } from '@/services/uploadImage';
 
-// Função para fazer upload de múltiplas imagens usando Supabase Storage com compressão
+/**
+ * Faz upload de múltiplas imagens de anúncios de venda.
+ * Usa ImgBB para arquivos <= 30MB, Supabase Storage para arquivos maiores.
+ * Fallback automático para Supabase caso o ImgBB falhe.
+ */
 export const uploadSellItemImages = async (files: File[], userId?: string): Promise<string[]> => {
   try {
     const uploadPromises = files.map(async (file) => {
       try {
         // Comprimir imagem antes do upload
-        const options = supportsWebP() 
+        const options = supportsWebP()
           ? compressionPresets.product
           : { ...compressionPresets.product, outputFormat: 'jpeg' as const };
-        
+
         const compressedFile = await compressImage(file, options);
-        
-        // Gera um nome único para o arquivo
-        const fileExt = compressedFile.name.split('.').pop();
-        const fileName = `${userId || 'public'}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-        
-        // Faz o upload para o Supabase Storage com cache headers
-        const { error: uploadError } = await supabase.storage
-          .from('posts-images')
-          .upload(fileName, compressedFile, {
-            contentType: compressedFile.type,
-            cacheControl: '31536000', // Cache por 1 ano
-          });
-        
-        if (uploadError) {
-          throw uploadError;
-        }
-        
-        // Obtém a URL pública da imagem
-        const { data } = supabase.storage
-          .from('posts-images')
-          .getPublicUrl(fileName);
-        
-        return data.publicUrl;
+
+        // Usar o serviço inteligente (ImgBB ou Supabase)
+        const { url } = await uploadImagem(compressedFile, 'posts-images', userId);
+        return url;
       } catch (error) {
         logger.error('Erro ao fazer upload de imagem:', error);
         throw error;
       }
     });
-    
-    // Aguardar todos os uploads terminarem
+
     const uploadedUrls = await Promise.all(uploadPromises);
     return uploadedUrls;
   } catch (error) {

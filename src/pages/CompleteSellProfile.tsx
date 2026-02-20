@@ -16,6 +16,7 @@ import {
   unformatPhoneNumber, 
   validateWhatsApp 
 } from "@/utils/phoneValidator";
+import { uploadImagem } from "@/services/uploadImage";
 
 
 export default function CompleteSellProfile() {
@@ -73,40 +74,21 @@ export default function CompleteSellProfile() {
 
   const uploadAvatarToStorage = async (): Promise<string | null> => {
     if (!avatarFile) return null;
-    
+
     try {
-      const fileExt = avatarFile.name.split('.').pop();
-      const fileName = `${user!.id}/avatar-${Date.now()}.${fileExt}`;
-      
-      // Remove arquivo antigo se existir
+      // Remove arquivos antigos do bucket
       const { data: existingFiles } = await supabase.storage
         .from('avatars')
         .list(user!.id);
-      
+
       if (existingFiles && existingFiles.length > 0) {
-        const filesToDelete = existingFiles.map(file => `${user!.id}/${file.name}`);
-        await supabase.storage
-          .from('avatars')
-          .remove(filesToDelete);
+        const filesToDelete = existingFiles.map(f => `${user!.id}/${f.name}`);
+        await supabase.storage.from('avatars').remove(filesToDelete);
       }
-      
-      // Faz upload do novo arquivo
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, avatarFile, {
-          upsert: true
-        });
-        
-      if (uploadError) {
-        throw uploadError;
-      }
-      
-      // Obtém a URL pública
-      const { data } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(fileName);
-        
-      return data.publicUrl;
+
+      // Upload inteligente: ImgBB <= 30MB, Supabase > 30MB
+      const { url } = await uploadImagem(avatarFile, 'avatars', user!.id);
+      return url;
     } catch (error) {
       logger.error("Error uploading avatar:", error);
       return null;

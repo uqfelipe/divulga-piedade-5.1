@@ -19,6 +19,7 @@ import {
   validateWhatsApp 
 } from "@/utils/phoneValidator";
 import { formatCPF, unformatCPF, validateCPF } from "@/utils/cpfValidator";
+import { uploadImagem } from "@/services/uploadImage";
 
 export default function CompleteProfile() {
   const navigate = useNavigate();
@@ -135,37 +136,21 @@ export default function CompleteProfile() {
 
   const uploadAvatar = async (): Promise<string | null> => {
     if (!avatarFile || !user) return null;
-    
+
     try {
-      const fileExt = avatarFile.name.split('.').pop();
-      const fileName = `${user.id}/avatar-${Date.now()}.${fileExt}`;
-      
+      // Remove arquivos antigos
       const { data: existingFiles } = await supabase.storage
         .from('avatars')
         .list(user.id);
-      
+
       if (existingFiles && existingFiles.length > 0) {
-        const filesToDelete = existingFiles.map(file => `${user.id}/${file.name}`);
-        await supabase.storage
-          .from('avatars')
-          .remove(filesToDelete);
+        const filesToDelete = existingFiles.map(f => `${user.id}/${f.name}`);
+        await supabase.storage.from('avatars').remove(filesToDelete);
       }
-      
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, avatarFile, {
-          upsert: true
-        });
-        
-      if (uploadError) {
-        throw uploadError;
-      }
-      
-      const { data } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(fileName);
-        
-      return `${data.publicUrl}?t=${Date.now()}`;
+
+      // Upload inteligente: ImgBB <= 30MB, Supabase > 30MB
+      const { url } = await uploadImagem(avatarFile, 'avatars', user.id);
+      return `${url}?t=${Date.now()}`;
     } catch (error) {
       logger.error("Error uploading avatar:", error);
       toast({

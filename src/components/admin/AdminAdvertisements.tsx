@@ -17,6 +17,7 @@ import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails';
 import 'yet-another-react-lightbox/styles.css';
 import 'yet-another-react-lightbox/plugins/thumbnails.css';
+import { uploadImagem } from '@/services/uploadImage';
 
 interface Advertisement {
   id: number;
@@ -77,14 +78,9 @@ const AdFormPage: React.FC<AdFormPageProps> = ({ editingAd, form, setForm, onSav
     if (!file.type.startsWith('image/')) { toast.error('Selecione uma imagem válida'); return; }
     setUploadingImage(true);
     try {
-      const ext = file.name.split('.').pop();
-      const fileName = `ad_${Date.now()}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from('advertisement-images')
-        .upload(fileName, file, { upsert: true });
-      if (uploadError) throw uploadError;
-      const { data: urlData } = supabase.storage.from('advertisement-images').getPublicUrl(fileName);
-      setForm(f => ({ ...f, image_url: urlData.publicUrl }));
+      // Upload inteligente: ImgBB <= 30MB, Supabase > 30MB
+      const { url } = await uploadImagem(file, 'advertisement-images');
+      setForm(f => ({ ...f, image_url: url }));
       toast.success('Imagem enviada com sucesso');
     } catch {
       toast.error('Erro ao enviar imagem');
