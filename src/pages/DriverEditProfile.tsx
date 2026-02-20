@@ -7,10 +7,15 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Save, Loader2, Camera, Car, Image as ImageIcon, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Save, Loader2, Camera, Car, Image as ImageIcon, AlertCircle, Eye, Bike, Truck, Bus, Star, CheckCircle, XCircle, MapPin, Phone, MessageCircle, ChevronDown, X } from 'lucide-react';
 import { toast } from 'sonner';
 import LoadingScreen from '@/components/common/LoadingScreen';
 import { uploadImageToSupabase } from '@/utils/imageUpload';
+import { Drawer, DrawerContent } from '@/components/ui/drawer';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 interface DriverForm {
   name: string;
@@ -48,6 +53,8 @@ const DriverEditProfile: React.FC = () => {
   const [uploading, setUploading] = useState<Record<UploadField, boolean>>({
     avatar_url: false, vehicle_photo: false, cover_image: false,
   });
+  const [showPreview, setShowPreview] = useState(false);
+  const [bioOpen, setBioOpen] = useState(false);
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const vehicleInputRef = useRef<HTMLInputElement>(null);
@@ -171,6 +178,21 @@ const DriverEditProfile: React.FC = () => {
     setSaving(false);
   };
 
+  const vehicleTypeMap: Record<string, { label: string; icon: React.ElementType }> = {
+    car: { label: 'Carro', icon: Car },
+    carro: { label: 'Carro', icon: Car },
+    motorcycle: { label: 'Moto', icon: Bike },
+    moto: { label: 'Moto', icon: Bike },
+    truck: { label: 'Caminhão', icon: Truck },
+    van: { label: 'Van', icon: Bus },
+  };
+
+  const defaultCover = "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1200&h=400&fit=crop";
+  const previewVehicle = vehicleTypeMap[form.vehicle_type?.toLowerCase() || ''] || { label: form.vehicle_type || 'Veículo', icon: Car };
+  const PreviewVehicleIcon = previewVehicle.icon;
+  const previewAvatar = form.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(form.name || 'M')}&background=random`;
+  const previewCover = form.cover_image || defaultCover;
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -179,7 +201,11 @@ const DriverEditProfile: React.FC = () => {
           <Button variant="ghost" size="icon" onClick={() => navigate(`/driver/${driverId}`)}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="text-lg font-semibold">Editar meu perfil</h1>
+          <h1 className="text-lg font-semibold flex-1">Editar meu perfil</h1>
+          <Button variant="outline" size="sm" onClick={() => setShowPreview(true)} className="gap-1.5">
+            <Eye className="h-4 w-4" />
+            Prévia
+          </Button>
         </div>
       </div>
 
@@ -370,8 +396,17 @@ const DriverEditProfile: React.FC = () => {
           </div>
         </div>
 
-        {/* Botão Salvar */}
-        <div className="pb-8">
+        {/* Botão Prévia + Salvar */}
+        <div className="pb-8 space-y-3">
+          <Button
+            variant="outline"
+            onClick={() => setShowPreview(true)}
+            className="w-full gap-2"
+            size="lg"
+          >
+            <Eye className="h-4 w-4" />
+            Pré-visualizar perfil
+          </Button>
           <Button
             onClick={handleSave}
             disabled={saving || !driverUserId}
@@ -386,6 +421,150 @@ const DriverEditProfile: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {/* Preview Drawer */}
+      <Drawer open={showPreview} onOpenChange={setShowPreview}>
+        <DrawerContent className="h-[92vh] flex flex-col">
+          {/* Drawer Handle + Title */}
+          <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
+            <div className="flex items-center gap-2">
+              <Eye className="h-4 w-4 text-muted-foreground" />
+              <span className="font-semibold text-sm">Pré-visualização do perfil</span>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => setShowPreview(false)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {/* Warning banner */}
+          <div className="mx-4 mt-3 shrink-0 flex items-center gap-2 px-3 py-2 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-700 dark:text-yellow-400 text-xs">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>Prévia — os dados só serão publicados após salvar.</span>
+          </div>
+
+          {/* Scrollable preview content */}
+          <div className="flex-1 overflow-y-auto">
+            {/* Banner */}
+            <div className="relative w-full h-48 overflow-hidden">
+              <div
+                className="absolute inset-0 bg-cover bg-center"
+                style={{ backgroundImage: `url(${previewCover})` }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-background" />
+            </div>
+
+            {/* Avatar + Name */}
+            <div className="relative flex items-end gap-4 -mt-16 px-4">
+              <Avatar className="w-28 h-28 border-4 border-background rounded-full shadow-lg shrink-0">
+                <AvatarImage src={previewAvatar} alt={form.name} />
+                <AvatarFallback>{(form.name || 'M').charAt(0)}</AvatarFallback>
+              </Avatar>
+              <div className="flex flex-col pb-1">
+                <h1 className="text-xl font-bold leading-tight">{form.name || 'Seu nome'}</h1>
+                <div className="flex items-center gap-1 mt-1">
+                  <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                  <span className="text-sm text-muted-foreground">Sem avaliações ainda</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Contact buttons (disabled) */}
+            <div className="px-4 mt-3 flex gap-2">
+              <Button variant="default" size="sm" disabled className="flex-1 gap-1.5 opacity-60 cursor-not-allowed">
+                <MessageCircle className="h-4 w-4" /> WhatsApp
+              </Button>
+              <Button variant="outline" size="sm" disabled className="flex-1 gap-1.5 opacity-60 cursor-not-allowed">
+                <Phone className="h-4 w-4" /> Ligar
+              </Button>
+            </div>
+            <p className="px-4 mt-1 text-[11px] text-muted-foreground">Botões desativados na prévia — salve para ativar</p>
+
+            {/* Bio + badges */}
+            <div className="px-4 mt-4 space-y-3">
+              {form.bio && (
+                <Collapsible open={bioOpen} onOpenChange={setBioOpen}>
+                  <div className="rounded-lg border border-border bg-card p-4 shadow-sm">
+                    <p className={`text-sm text-muted-foreground leading-relaxed ${!bioOpen ? 'line-clamp-2' : ''}`}>
+                      {form.bio}
+                    </p>
+                    {form.bio.length > 100 && (
+                      <CollapsibleTrigger className="mt-2 flex items-center gap-1 text-xs font-medium text-primary hover:underline">
+                        {bioOpen ? 'Ver menos' : 'Ler mais'}
+                        <ChevronDown className={`w-3 h-3 transition-transform ${bioOpen ? 'rotate-180' : ''}`} />
+                      </CollapsibleTrigger>
+                    )}
+                  </div>
+                </Collapsible>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="default" className="gap-1">
+                  <CheckCircle className="w-3 h-3" /> Disponível
+                </Badge>
+                {(form.neighborhood || form.city) && (
+                  <Badge variant="outline" className="gap-1">
+                    <MapPin className="w-3 h-3" />
+                    {[form.neighborhood, form.city].filter(Boolean).join(', ')}
+                  </Badge>
+                )}
+              </div>
+
+              {/* Vehicle info */}
+              {(form.vehicle_type || form.vehicle_brand || form.vehicle_model) && (
+                <Card className="shadow-sm border-border">
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-lg font-bold flex items-center gap-2">
+                      <PreviewVehicleIcon className="w-5 h-5" />
+                      Informações do Veículo
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    {form.vehicle_photo && (
+                      <div className="mb-4 rounded-lg overflow-hidden">
+                        <img src={form.vehicle_photo} alt="Foto do veículo" className="w-full h-48 object-cover" />
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-4">
+                      {form.vehicle_type && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Tipo</p>
+                          <p className="font-medium">{previewVehicle.label}</p>
+                        </div>
+                      )}
+                      {form.vehicle_brand && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Marca</p>
+                          <p className="font-medium">{form.vehicle_brand}</p>
+                        </div>
+                      )}
+                      {form.vehicle_model && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Modelo</p>
+                          <p className="font-medium">{form.vehicle_model}</p>
+                        </div>
+                      )}
+                      {form.vehicle_year && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Ano</p>
+                          <p className="font-medium">{form.vehicle_year}</p>
+                        </div>
+                      )}
+                      {form.vehicle_color && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Cor</p>
+                          <p className="font-medium">{form.vehicle_color}</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <div className="pb-8" />
+            </div>
+          </div>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 };
