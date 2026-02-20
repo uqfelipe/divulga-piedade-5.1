@@ -268,6 +268,7 @@ const CreateSellItem: React.FC = () => {
             title: "Conteúdo reprovado pela IA",
             description: modResponse.data.reason || "Seu anúncio contém conteúdo impróprio e não pode ser publicado.",
             variant: "destructive",
+            duration: Infinity,
           });
           setIsSubmitting(false);
           setModeratingContent(false);
