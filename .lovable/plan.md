@@ -1,64 +1,99 @@
 
-# Correção: Denúncias não aparecem no painel admin
+# Edição de Perfil pelo Motorista
 
-## Causa raiz identificada
+## Situação atual
 
-A query da aba "Denúncias" usa sintaxe de join do PostgREST (`sell_items!inner(...)`), que **exige uma foreign key declarada** entre as tabelas. A tabela `sell_item_reports` não possui nenhuma FK para `sell_items` — confirmado pela consulta ao banco que retornou zero constraints.
+O motorista hoje só consegue:
+- Ligar/desligar disponibilidade (toggle no próprio perfil público)
+- Nada mais — toda edição de dados, fotos e veículo é feita exclusivamente pelo admin em `/admin/drivers/edit/:id`
 
-Erro retornado pela API:
-```
-"Could not find a relationship between 'sell_item_reports' and 'sell_items' in the schema cache"
-```
+A permissão de "dono" já existe (`isOwner` em `DriverProfileHeader.tsx`): verifica se `user.id === driver.user_id` OU se o email do usuário coincide com `acesso_email` do motorista.
 
-## Duas correções simultâneas
+## Objetivo
 
-### 1. Migration SQL — adicionar foreign key
+Criar uma página `/driver/:driverId/edit` acessível apenas pelo motorista dono, com as mesmas capacidades do formulário admin mas sem campos sensíveis (placa, CNH). Adicionar um botão "Editar perfil" visível apenas para o dono na página pública do motorista.
 
-Adicionar a constraint que estava faltando:
-
-```sql
-ALTER TABLE public.sell_item_reports
-  ADD CONSTRAINT sell_item_reports_sell_item_id_fkey
-  FOREIGN KEY (sell_item_id)
-  REFERENCES public.sell_items(id)
-  ON DELETE CASCADE;
-```
-
-O `ON DELETE CASCADE` é importante: se um anúncio for deletado, suas denúncias somem automaticamente — sem denúncias órfãs no banco.
-
-### 2. Reescrever a query em `AdminSellItems.tsx`
-
-A query atual tenta buscar os dados de `sell_items` como sub-seleção via join PostgREST. Mesmo com a FK adicionada, existe um segundo problema: **a query não faz GROUP BY**, então retorna uma linha por denúncia individual ao invés de uma linha agrupada por item com contagem.
-
-A abordagem correta é fazer **duas queries separadas** e depois combinar os dados em memória no frontend:
-
-**Query 1** — buscar todas as denúncias de `sell_item_reports`:
-```ts
-supabase.from('sell_item_reports').select('sell_item_id, created_at')
-```
-
-**Query 2** — buscar os dados dos itens denunciados de `sell_items` com os IDs coletados:
-```ts
-supabase.from('sell_items')
-  .select('id, title, seller_name, seller_avatar, seller_id, is_active, images')
-  .in('id', uniqueItemIds)
-```
-
-Depois, agrupa-se em memória para calcular `report_count` e `last_reported_at` por `sell_item_id`.
-
-## Por que duas queries e não um join?
-
-- PostgREST join funciona quando há FK, mas o agrupamento (`COUNT`, `MAX`) **não é suportado via PostgREST** — precisaria de uma view SQL ou RPC. Duas queries simples são mais diretas e sem depender de SQL customizado adicional.
-- A query de `sell_item_reports` já tem RLS correta para admins (`SELECT` permitido).
-- A query de `sell_items` tem política `Admins can do everything` que inclui SELECT.
-
-## Arquivos alterados
+## Arquivos que serão criados/alterados
 
 | Arquivo | Ação |
 |---|---|
-| `supabase/migrations/[nova].sql` | Adiciona foreign key `sell_item_reports.sell_item_id → sell_items.id ON DELETE CASCADE` |
-| `src/components/admin/AdminSellItems.tsx` | Reescreve `fetchReports()` para usar duas queries separadas e agrupamento em memória |
+| `src/pages/DriverEditProfile.tsx` | Nova página de edição |
+| `src/components/drivers/profile/DriverProfileHeader.tsx` | Adicionar botão "Editar perfil" para o dono |
+| `src/routes/index.tsx` | Registrar a nova rota protegida |
 
-## Comportamento após a correção
+## Detalhes da nova página `/driver/:driverId/edit`
 
-A aba "Denúncias" exibirá corretamente todos os itens denunciados, agrupados por anúncio, com contagem de denúncias, status e ações de restaurar/excluir/limpar.
+### Proteção de acesso
+A página verifica se o usuário logado é dono do perfil (mesma lógica do `isOwner` já existente). Se não for, redireciona para `/driver/:id`.
+
+### Campos disponíveis para o motorista editar
+
+**Fotos (upload para bucket `driver-documents`):**
+- Banner/Capa (`cover_image`) — preset `cover`
+- Foto de perfil (`avatar_url`) — preset `avatar`
+- Foto do veículo (`vehicle_photo`) — preset `post`
+
+**Informações pessoais:**
+- Nome (`name`)
+- WhatsApp (`whatsapp`)
+- Telefone (`phone`)
+- Bio (`bio`)
+- Bairro (`neighborhood`)
+- Cidade (`city`)
+
+**Informações do veículo:**
+- Tipo (`vehicle_type`) — select: Carro / Moto / Caminhão / Van
+- Marca (`vehicle_brand`)
+- Modelo (`vehicle_model`)
+- Cor (`vehicle_color`)
+- Ano (`vehicle_year`)
+
+**Campos que o motorista NÃO pode editar** (apenas admin): placa (`vehicle_plate`), CPF, CNH, email de acesso (`acesso_email`), expiração.
+
+### UX da página
+- Header com botão Voltar e título "Editar meu perfil"
+- Preview visual do banner e avatar durante edição
+- Botão "Salvar alterações" que faz UPDATE na tabela `drivers` via `.eq('id', driverId)` — a RLS `Users can update their own driver profile` já permite (`user_id = auth.uid()`)
+- Toast de sucesso → navega de volta para `/driver/:driverId`
+
+### Botão no perfil público
+Em `DriverProfileHeader.tsx`, quando `isOwner === true`, adicionar após o toggle de disponibilidade um botão:
+```
+<Button variant="outline" size="sm" onClick={() => navigate(`/driver/${driver.id}/edit`)}>
+  <Settings className="w-4 h-4 mr-2" /> Editar perfil
+</Button>
+```
+
+### Rota registrada
+```tsx
+<Route path="/driver/:driverId/edit" element={
+  <ProtectedRoute>
+    <Suspense fallback={<LoadingScreen />}>
+      <DriverEditProfile />
+    </Suspense>
+  </ProtectedRoute>
+} />
+```
+
+## Fluxo completo
+
+```text
+Motorista acessa /driver/2
+  → isOwner = true
+  → Vê toggle de disponibilidade
+  → Vê botão "Editar perfil"
+  → Clica no botão
+  → Vai para /driver/2/edit
+    → Carrega dados atuais do banco
+    → Edita fotos, bio, veículo
+    → Clica "Salvar"
+    → UPDATE na tabela drivers (RLS permite)
+    → Toast "Perfil atualizado"
+    → Volta para /driver/2 com dados atualizados
+```
+
+## Segurança
+
+- A RLS `Users can update their own driver profile` já garante que só `user_id = auth.uid()` pode fazer UPDATE — sem necessidade de migração.
+- Motoristas com `acesso_email` (sem `user_id` vinculado) podem ver o botão mas ao salvar o UPDATE falharia pela RLS. Para cobrir esse caso, a página verificará se o usuário tem `user_id` vinculado e, se não tiver, exibirá uma mensagem orientando a entrar em contato com o admin.
+- Campos sensíveis (placa, CNH, email de acesso, expiração) não são expostos na interface do motorista.
