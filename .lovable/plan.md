@@ -1,54 +1,101 @@
 
-# Corrigir Título e Descrição Saindo do Container no SellItemCard
+# Upload de Imagens via ImgBB (< 32MB) com fallback para Supabase Storage
 
-## Diagnóstico
+## Contexto
 
-No arquivo `src/components/sellItems/SellItemCard.tsx`, linhas 406–413:
+O projeto usa dois utilitários principais de upload:
+1. `src/utils/imageUpload.ts` — `uploadImageToSupabase()` — usado em quase tudo (perfil, loja, notícias, motoristas)
+2. `src/utils/sellItemImageUpload.ts` — `uploadSellItemImages()` — usado especificamente nos anúncios
 
-```tsx
-<div className="flex justify-between items-start mb-2">
-  <h3 className="text-lg font-semibold">{item.title}</h3>
-  <Badge className={`${itemTypeColors[item.item_type]} text-white whitespace-nowrap`}>
-    {itemTypeLabels[item.item_type]}
-  </Badge>
-</div>
+Ambos fazem upload direto para o Supabase Storage. A proposta é: **antes do upload, verificar o tamanho do arquivo original. Se for menor que 32MB, usar a API ImgBB; se for maior, manter o Supabase Storage**.
 
-<p className="text-muted-foreground mb-2 line-clamp-3">{item.description}</p>
-```
+## Sobre a API ImgBB
 
-**Problemas identificados:**
+A ImgBB é um serviço gratuito de hospedagem de imagens. Ela retorna uma URL pública permanente e estável após o upload. O limite da API é 32MB por imagem.
 
-1. **Título (`h3`)** — sem `min-w-0` nem `truncate`/`line-clamp`. Quando o texto é uma string sem espaços (ex: "ssssssssssssss..."), o elemento cresce além da largura disponível, empurrando o badge.
-2. **Descrição (`p`)** — já tem `line-clamp-3`, mas sem `break-words` a descrição com texto contínuo também transborda horizontalmente.
+- Endpoint: `https://api.imgbb.com/1/upload`
+- Autenticação: `?key=SUA_CHAVE_API`
+- Body: `FormData` com campo `image` (base64 ou binário)
+- Resposta: `{ data: { url: "https://i.ibb.co/..." } }`
 
-## Solução
+**Será necessário fornecer uma chave de API ImgBB**, disponível em: https://api.imgbb.com/ (login gratuito).
 
-### Arquivo: `src/components/sellItems/SellItemCard.tsx` — linhas 406–413
+## Estratégia
 
-**Mudanças:**
-
-- **Container do título**: adicionar `gap-2` para espaçamento consistente entre título e badge.
-- **Título `h3`**: adicionar `min-w-0 flex-1 break-words line-clamp-2` — `min-w-0` e `flex-1` garantem que o título não cresça além do espaço disponível; `line-clamp-2` limita a 2 linhas (seguindo o padrão já estabelecido no projeto para cards de listagem); `break-words` quebra strings longas sem espaço.
-- **Badge**: já tem `whitespace-nowrap`, então ele vai sempre ocupar seu tamanho fixo no lado direito.
-- **Descrição `p`**: adicionar `break-words` para garantir quebra de strings longas sem espaço, mantendo o `line-clamp-3` já existente.
-
-### Resultado visual esperado:
+A lógica de decisão ficará centralizada em `src/utils/imageUpload.ts`, como uma função auxiliar interna:
 
 ```
-┌─────────────────────────────────┐
-│ sssssssss...     [À Venda]      │
-│ ssssssssss... (linha 2)         │  ← max 2 linhas, quebra normal
-├─────────────────────────────────┤
-│ ssssssssssssssssssssssssssss... │  ← max 3 linhas, quebra
-│ ssssssssssssssss...             │
-│ R$ 33,00                        │
-└─────────────────────────────────┘
+uploadWithImgBB(file) ← se file.size < 32MB
+uploadToSupabase(file, bucket, ...) ← se file.size >= 32MB
 ```
 
-## Arquivo Modificado
+A função pública `uploadImageToSupabase` manterá a mesma assinatura — **zero mudanças** em todos os chamadores (hooks, páginas, componentes).
 
-| Arquivo | Linhas | Mudança |
-|---|---|---|
-| `src/components/sellItems/SellItemCard.tsx` | 406–413 | Adicionar `min-w-0 flex-1 break-words line-clamp-2` no `h3`; `gap-2` no container; `break-words` na descrição |
+## Fluxo de Upload
 
-Zero mudanças em outros arquivos ou lógica de negócio.
+```
+arquivo recebido
+     │
+     ├─ tamanho < 32MB? ──► comprime ──► ImgBB API ──► retorna URL pública ibb.co
+     │
+     └─ tamanho >= 32MB? ─► comprime ──► Supabase Storage ──► retorna URL pública
+```
+
+## Arquivos Modificados
+
+| Arquivo | Mudança |
+|---|---|
+| `src/utils/imageUpload.ts` | Adicionar `uploadToImgBB()` interno + condicional de 32MB na `uploadImageToSupabase` |
+| `src/utils/sellItemImageUpload.ts` | Mesma lógica de roteamento por tamanho |
+
+## Detalhes Técnicos
+
+### `uploadToImgBB(file: File): Promise<string>`
+
+```typescript
+const IMGBB_LIMIT_BYTES = 32 * 1024 * 1024; // 32MB
+
+const uploadToImgBB = async (file: File): Promise<string> => {
+  const formData = new FormData();
+  formData.append('image', file);
+  
+  const res = await fetch(
+    `https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`,
+    { method: 'POST', body: formData }
+  );
+  
+  if (!res.ok) throw new Error('ImgBB upload falhou');
+  
+  const json = await res.json();
+  return json.data.url; // URL pública permanente
+};
+```
+
+A chave da API ImgBB será armazenada como variável de ambiente pública no frontend (`VITE_IMGBB_API_KEY`), pois é uma chave de upload público — análoga à chave anon do Supabase.
+
+### `uploadImageToSupabase` atualizado
+
+```typescript
+export const uploadImageToSupabase = async (file, bucket, userId, preset) => {
+  // 1. Comprimir
+  const processedFile = await compressImage(file, ...);
+  
+  // 2. Decidir destino pelo tamanho do arquivo ORIGINAL (antes da compressão)
+  if (file.size < IMGBB_LIMIT_BYTES) {
+    return await uploadToImgBB(processedFile);
+  }
+  
+  // 3. Fallback: Supabase Storage para arquivos >= 32MB
+  return await uploadToSupabaseStorage(processedFile, bucket, userId);
+};
+```
+
+> Nota: a comparação usa `file.size` (original), pois a compressão já reduzirá o tamanho. Se o original tem menos de 32MB, com certeza caberá no ImgBB.
+
+## O que preciso de você
+
+Para prosseguir, precisarei da **chave de API ImgBB**. Após a aprovação, solicitarei a chave antes de implementar.
+
+## Zero Breaking Changes
+
+Todos os chamadores existentes (`useManageStore`, `useBusinessImageUpload`, `useAvatarActions`, `useNews`, `DriverEditProfile`, `AdminDriverForm`, `CreateSellItem`, etc.) continuarão funcionando **sem nenhuma alteração** — apenas o comportamento interno muda.
