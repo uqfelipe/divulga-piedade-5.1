@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, BellDot, User, Settings, LogOut, HelpCircle, Store, Shield } from 'lucide-react';
+import { ArrowLeft, BellDot, User, LogOut, HelpCircle, Store, Shield, Trash2 } from 'lucide-react';
 import { useUserRole } from '@/hooks/useUserRole';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '@/contexts/AuthContext';
@@ -51,7 +51,7 @@ const Header: React.FC<HeaderProps> = ({
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const { theme } = useTheme();
-  const { notifications, unreadCount } = useNotifications();
+  const { notifications, unreadCount, deleteNotification } = useNotifications();
   const { avatarUrl: profileAvatar } = useUserAvatar(user?.id);
   const { isAdmin } = useUserRole();
   
@@ -134,11 +134,11 @@ const Header: React.FC<HeaderProps> = ({
             <div className="py-2">
               {latestNotifications.length > 0 ? (
                 latestNotifications.map((notification) => (
-                  <div key={notification.id} className="px-4 py-2 hover:bg-accent transition-colors cursor-pointer flex gap-3 items-start" onClick={navigateToNotifications}>
+                  <div key={notification.id} className="group px-4 py-2 hover:bg-accent transition-colors cursor-pointer flex gap-3 items-start relative" onClick={navigateToNotifications}>
                     <div className="mt-1 bg-primary/10 p-2 rounded-full">
                       <BellDot className="h-4 w-4 text-primary" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 pr-6">
                       <p className="text-sm font-medium">{notification.title}</p>
                       <p className="text-xs text-muted-foreground mt-1">{notification.message}</p>
                       <p className="text-xs text-muted-foreground mt-1">
@@ -146,6 +146,15 @@ const Header: React.FC<HeaderProps> = ({
                       </p>
                       {!notification.read && <div className="mt-1 w-2 h-2 bg-primary rounded-full" />}
                     </div>
+                    {notification.can_delete !== false && (
+                      <button
+                        className="absolute top-2 right-2 p-1 rounded opacity-0 group-hover:opacity-100 hover:bg-destructive/10 text-destructive transition-opacity"
+                        onClick={(e) => { e.stopPropagation(); deleteNotification(notification.id); }}
+                        title="Remover notificação"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    )}
                   </div>
                 ))
               ) : (
