@@ -104,9 +104,8 @@ const AllDrivers: React.FC = () => {
         setLoading(true);
         
         let query = supabase
-          .from('drivers')
+          .from('drivers_public')
           .select('*')
-          .or('expirado.is.null,expirado.gte.' + new Date().toISOString().split('T')[0])
           .order('available', { ascending: false, nullsFirst: false })
           .order('rating', { ascending: false });
         

@@ -53,9 +53,8 @@ const DriversSection: React.FC<DriversSectionProps> = ({
         setLoading(true);
         
         let query = supabase
-          .from('drivers')
+          .from('drivers_public')
           .select('*')
-          .or('expirado.is.null,expirado.gte.' + new Date().toISOString().split('T')[0])
           .eq('available', true);
         
         if (vehicleFilter !== 'all') {
