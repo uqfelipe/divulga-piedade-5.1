@@ -1,102 +1,79 @@
 
-# Preview do Perfil Público na Página de Edição do Motorista
+# Problema: Motorista sem `user_id` Vinculado
 
-## O que será feito
+## Diagnóstico
 
-Adicionar um botão "Pré-visualizar perfil" na página `/driver/:driverId/edit` que abre um drawer (painel deslizante de baixo para cima) mostrando exatamente como o perfil público aparecerá para os clientes — usando os dados do formulário atual, em tempo real, sem precisar salvar antes.
+O motorista do ID 2 (`Roberto Santos Oliveira`) tem `user_id = null` no banco. O perfil foi criado pelo admin com apenas `acesso_email = daniel@gmail.com`. A RLS da tabela `drivers` para UPDATE exige `auth.uid() = user_id`, mas como `user_id` é nulo, a condição nunca é satisfeita — por isso o erro aparece.
 
-## Por que drawer e não modal ou nova aba
+O sistema atualmente:
+- Identifica o dono corretamente via `acesso_email` (o botão "Editar perfil" aparece)
+- Mas bloqueia o save porque a RLS só permite `user_id = auth.uid()`
 
-- O conteúdo do perfil (banner, avatar, bio, veículo) é vertical e longo — um drawer de altura total é o formato mais natural no mobile
-- O motorista pode fechar e continuar editando sem perder o estado do formulário
-- Evita abrir nova aba (que mostraria os dados salvos, não os dados sendo editados)
+## Solução: Auto-vinculação do `user_id` + Nova RLS Policy
 
-## Componente de Preview
+### Parte 1 — Nova RLS Policy para `acesso_email`
 
-Será criado um componente interno `DriverProfilePreview` dentro de `DriverEditProfile.tsx` (sem criar arquivo novo, para manter tudo coeso). Ele renderiza os mesmos elementos visuais do perfil público:
+Criar uma nova policy de UPDATE que também permite salvar quando o email do usuário logado coincide com `acesso_email`:
 
-**Seção 1 — Header (espelho do `DriverProfileHeader`):**
-- Banner com overlay de gradiente
-- Avatar sobreposto ao banner (estilo idêntico)
-- Nome do motorista
-- Estrelas (nota fixa como "Seu perfil — sem avaliações ainda" se ainda não tiver nota)
-
-**Seção 2 — Bio (espelho do `DriverVehicleInfo`):**
-- Caixa de bio com texto colapsável (se houver bio)
-- Badges: disponibilidade e localização (bairro/cidade)
-
-**Seção 3 — Veículo (espelho do `DriverVehicleInfo`):**
-- Foto do veículo (se houver)
-- Grid com tipo, marca, modelo, cor e ano
-
-**Nota de rodapé:**
-- Banner informativo cinza: "Esta é uma prévia. Os dados só serão publicados após salvar."
-
-## Onde fica o botão
-
-No header sticky da página de edição, ao lado do botão voltar:
-
-```
-← Editar meu perfil          [👁 Prévia]
+```sql
+CREATE POLICY "Users can update driver profile via acesso_email"
+ON public.drivers
+FOR UPDATE
+USING (
+  acesso_email IS NOT NULL AND
+  acesso_email = (SELECT email FROM auth.users WHERE id = auth.uid())
+)
+WITH CHECK (
+  acesso_email IS NOT NULL AND
+  acesso_email = (SELECT email FROM auth.users WHERE id = auth.uid())
+);
 ```
 
-Ou, alternativamente, antes do botão "Salvar Alterações" no final da página — ambos são boas posições. Será colocado **nos dois lugares**: um ícone pequeno no header e um botão outline completo logo acima do botão salvar.
+Isso resolve o problema imediatamente para qualquer motorista cujo perfil foi criado apenas com `acesso_email`.
 
-## Mapeamento de dados do formulário para o preview
+### Parte 2 — Auto-vincular `user_id` ao salvar
 
-| Campo no formulário | Exibido no preview como |
-|---|---|
-| `form.cover_image` | Banner de capa |
-| `form.avatar_url` | Avatar circular |
-| `form.name` | Nome do motorista |
-| `form.bio` | Caixa de bio |
-| `form.neighborhood` + `form.city` | Linha de localização |
-| `form.vehicle_type` | Tipo de veículo com ícone |
-| `form.vehicle_brand` | Marca |
-| `form.vehicle_model` | Modelo |
-| `form.vehicle_color` | Cor |
-| `form.vehicle_year` | Ano |
-| `form.vehicle_photo` | Foto do veículo |
-| `form.whatsapp` | Botão WhatsApp (desativado no preview) |
-| `form.phone` | Botão Ligar (desativado no preview) |
-
-## Arquivo alterado
-
-Apenas **`src/pages/DriverEditProfile.tsx`** — nenhum outro arquivo precisa ser tocado.
-
-## Detalhes de implementação
+No `handleSave` do `DriverEditProfile.tsx`, quando o motorista acessa via `acesso_email` (sem `user_id`), incluir `user_id: user.id` no payload do UPDATE. Isso vincula permanentemente o `user_id` ao salvar pela primeira vez, resolvendo para sempre as próximas edições.
 
 ```tsx
-// Estado adicionado
-const [showPreview, setShowPreview] = useState(false);
-
-// Componente de preview (dentro do mesmo arquivo)
-const vehicleTypeMap = {
-  car: { label: 'Carro', icon: Car },
-  motorcycle: { label: 'Moto', icon: Bike },
-  truck: { label: 'Caminhão', icon: Truck },
-  van: { label: 'Van', icon: Bus },
+// Adicionar user_id ao payload de save quando ainda não está vinculado
+const updatePayload = {
+  name: form.name,
+  // ... outros campos ...
+  // Auto-vincula user_id se ainda não estiver vinculado
+  ...(driverUserId ? {} : { user_id: user.id }),
 };
-
-// Drawer usando Vaul (já instalado no projeto)
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 ```
 
-O `Vaul` (drawer) já está instalado como dependência e disponível via `@/components/ui/drawer`. Será usado com `snapPoints` para abrir em tela quase-cheia (90% da altura) no mobile.
+Após o save, o `user_id` fica populado no banco e nas próximas vezes a RLS original (`user_id = auth.uid()`) já funciona normalmente.
 
-## Ícones novos necessários
+### Parte 3 — Remover o bloqueio na UI
 
-Serão importados do `lucide-react` (já instalado):
-- `Eye` — botão de pré-visualizar
-- `Bike`, `Truck`, `Bus` — ícones de veículos (mesmos usados em `DriverVehicleInfo`)
-- `MapPin`, `CheckCircle`, `Phone`, `MessageCircle` — detalhes do perfil
-- `Star` — avaliação
+Atualmente o botão "Salvar" está desabilitado (`disabled={!driverUserId}`) e o `handleSave` retorna erro imediatamente quando `driverUserId` é nulo. Com a nova RLS, isso não é mais necessário — o save funciona via `acesso_email`. Remover essa restrição.
 
-## UX final
+## Arquivos alterados
 
-1. Motorista edita nome, troca foto, preenche bio
-2. Clica em "Prévia" (header ou botão acima do salvar)
-3. Drawer desliza de baixo para cima mostrando o perfil exatamente como os clientes vão ver
-4. Banner amarelo no topo do drawer: "Prévia — dados não salvos ainda"
-5. Botões de contato aparecem mas estão desabilitados com tooltip "Salve para ativar"
-6. Fecha o drawer → continua editando → salva quando satisfeito
+| Arquivo | Mudança |
+|---|---|
+| Migration SQL | Nova RLS policy `acesso_email` para UPDATE em `drivers` |
+| `src/pages/DriverEditProfile.tsx` | Remover bloqueio de save sem `user_id`, adicionar `user_id` no payload quando não vinculado |
+
+## Fluxo após a correção
+
+```text
+Motorista acessa /driver/2/edit via acesso_email
+  → isOwner = true (via acesso_email)
+  → Formulário carrega normalmente
+  → Edita dados e clica "Salvar Alterações"
+  → UPDATE executado: nova RLS permite via acesso_email
+  → user_id: user.id é incluído no payload → perfil vinculado permanentemente
+  → Toast "Perfil atualizado com sucesso!"
+  → Redireciona para /driver/2
+  → Na próxima edição, user_id já está preenchido → RLS original funciona
+```
+
+## Por que é seguro
+
+- A policy verifica o email via `auth.users` (server-side, não cliente) — não pode ser manipulada
+- O `acesso_email` só é definido pelo admin, então apenas o admin controla quem tem acesso
+- A auto-vinculação do `user_id` é feita dentro da mesma transação da RLS, então só funciona se o email realmente coincidir
