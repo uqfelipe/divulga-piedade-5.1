@@ -1,6 +1,8 @@
 
+
 import React, { useState, useEffect } from 'react';
-import { Star } from 'lucide-react';
+import { Star, Settings } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { DriverData } from '@/hooks/useDriverData';
 import DriverContactButtons from './DriverContactButtons';
@@ -10,6 +12,7 @@ import { useUserRoleById } from '@/hooks/useUserRoleById';
 import { useAuth } from '@/contexts/AuthContext';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
@@ -21,6 +24,7 @@ interface DriverProfileHeaderProps {
 const defaultCover = "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1200&h=400&fit=crop";
 
 const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver, onRefresh }) => {
+  const navigate = useNavigate();
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
@@ -98,30 +102,41 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver, onRef
         />
 
         {isOwner && (
-          <div className="flex items-center gap-3 mt-3 p-3 rounded-lg bg-muted/50">
-            <Switch
-              className="data-[state=checked]:bg-green-500"
-              id="driver-available"
-              checked={driver.available !== false}
-              disabled={isToggling}
-              onCheckedChange={async (checked) => {
-                setIsToggling(true);
-                const { error } = await supabase
-                  .from('drivers')
-                  .update({ available: checked })
-                  .eq('id', driver.id);
-                if (error) {
-                  toast.error('Erro ao atualizar disponibilidade');
-                } else {
-                  toast.success(checked ? 'Você está disponível!' : 'Você está indisponível');
-                  onRefresh?.();
-                }
-                setIsToggling(false);
-              }}
-            />
-            <Label htmlFor="driver-available" className="text-sm font-medium cursor-pointer">
-              {driver.available !== false ? 'Disponível' : 'Indisponível'}
-            </Label>
+          <div className="space-y-2 mt-3">
+            <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
+              <Switch
+                className="data-[state=checked]:bg-green-500"
+                id="driver-available"
+                checked={driver.available !== false}
+                disabled={isToggling}
+                onCheckedChange={async (checked) => {
+                  setIsToggling(true);
+                  const { error } = await supabase
+                    .from('drivers')
+                    .update({ available: checked })
+                    .eq('id', driver.id);
+                  if (error) {
+                    toast.error('Erro ao atualizar disponibilidade');
+                  } else {
+                    toast.success(checked ? 'Você está disponível!' : 'Você está indisponível');
+                    onRefresh?.();
+                  }
+                  setIsToggling(false);
+                }}
+              />
+              <Label htmlFor="driver-available" className="text-sm font-medium cursor-pointer">
+                {driver.available !== false ? 'Disponível' : 'Indisponível'}
+              </Label>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full gap-2"
+              onClick={() => navigate(`/driver/${driver.id}/edit`)}
+            >
+              <Settings className="w-4 h-4" />
+              Editar perfil
+            </Button>
           </div>
         )}
       </div>
