@@ -1,114 +1,110 @@
 
-# Moderação de Conteúdo com IA (Gemini) nos Anúncios
+# Auto-banimento por Conteúdo Impróprio via IA
 
 ## Objetivo
 
-Antes de publicar um anúncio (`sell_item`), verificar automaticamente se as imagens enviadas e o texto (título + descrição) contêm conteúdo adulto (+18), pornográfico ou impróprio, usando o Gemini via Lovable AI Gateway.
+Quando o Gemini reprovar um anúncio por conteúdo pornográfico ou +18, o usuário será automaticamente banido da plataforma, receberá uma notificação no sistema e será redirecionado para a página `/banido`.
 
-## Fluxo de Moderação
+## Como funciona o sistema de banimento atual
 
-```text
-Usuário clica em "Publicar"
-  → Frontend faz upload das imagens para o Storage
-  → Frontend chama Edge Function `moderate-content`
-      → Edge Function envia imagens (URLs) + texto para Gemini
-      → Gemini analisa e retorna: { safe: boolean, reason?: string }
-  → Se reprovado: bloqueia publicação e exibe motivo ao usuário
-  → Se aprovado: prossegue com insert/redirect de pagamento
-```
+O sistema já possui toda a infraestrutura necessária:
+- Coluna `is_banned` e `ban_reason` na tabela `profiles`
+- Página `/banido` (`src/pages/Banned.tsx`)
+- O router verifica `is_banned` e redireciona automaticamente para `/banido`
+- `SUPABASE_SERVICE_ROLE_KEY` já está configurado como secret
 
-## Arquivos a criar/modificar
+## O que será alterado
 
-### 1. Nova Edge Function: `supabase/functions/moderate-content/index.ts`
+### 1. Edge Function `moderate-content/index.ts`
 
-Recebe do frontend:
-- `imageUrls`: array de URLs públicas das imagens já no Storage
-- `title`: título do anúncio
-- `description`: descrição do anúncio
+A função receberá um campo adicional `userId` no body. Quando `safe = false`, ela usará o **Service Role Key** para:
 
-Envia para Gemini (`google/gemini-2.5-flash`) via `https://ai.gateway.lovable.dev/v1/chat/completions` com:
-- Mensagem de sistema: instruindo o modelo a verificar conteúdo adulto/pornográfico
-- Conteúdo: as imagens (via URL) e o texto combinado
-- Tool calling para extrair resultado estruturado: `{ safe: boolean, reason: string }`
+1. Atualizar `profiles` SET `is_banned = true`, `ban_reason = "Tentativa de publicar conteúdo impróprio/pornográfico detectada pela IA"`
+2. Inserir uma notificação na tabela `notifications` informando o motivo do banimento
 
-Retorna:
-```json
-{ "safe": true }
-// ou
-{ "safe": false, "reason": "Imagem contém nudez." }
-```
+A resposta continuará retornando `{ safe: false, reason: "..." }` para o frontend, que já trata esse caso. O banimento acontece **dentro da Edge Function** com privilégios de service role, impossibilitando que o frontend contorne.
 
-### 2. `supabase/config.toml`
+### 2. `src/pages/CreateSellItem.tsx`
 
-Adicionar entrada para a nova função:
-```toml
-[functions.moderate-content]
-verify_jwt = false
-```
-
-### 3. `src/pages/CreateSellItem.tsx`
-
-Na função `onSubmit`, após o upload das imagens e antes de qualquer insert ou redirect:
+Adicionar o `user?.id` ao body da chamada da edge function `moderate-content`:
 
 ```typescript
-// Chamar moderação de conteúdo
 const modResponse = await supabase.functions.invoke('moderate-content', {
   body: {
     imageUrls,
     title: data.title,
     description: data.description,
+    userId: user?.id,  // <-- novo campo
   },
 });
+```
 
-if (!modResponse.data?.safe) {
-  toast({
-    title: "Conteúdo reprovado",
-    description: modResponse.data?.reason || "Conteúdo impróprio detectado.",
-    variant: "destructive",
+Após a resposta de reprovação, o frontend não precisa fazer mais nada — o router já detecta `is_banned = true` e redireciona automaticamente para `/banido` na próxima verificação de rota.
+
+## Fluxo completo
+
+```text
+Usuário tenta publicar conteúdo +18
+  → Upload de imagens feito
+  → Frontend chama moderate-content com userId
+      → Gemini analisa e retorna safe: false
+      → Edge Function bane o usuário via service role:
+          UPDATE profiles SET is_banned = true, ban_reason = "..." WHERE id = userId
+          INSERT INTO notifications (...)
+      → Retorna { safe: false, reason: "..." }
+  → Frontend exibe toast de reprovação (duração infinita)
+  → Router detecta is_banned = true na próxima verificação
+  → Usuário é redirecionado para /banido automaticamente
+```
+
+## Detalhes técnicos da Edge Function
+
+```typescript
+// Após confirmar safe = false:
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+if (userId && SUPABASE_URL && SERVICE_ROLE_KEY) {
+  // Banir o usuário
+  await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
+    method: 'PATCH',
+    headers: {
+      'apikey': SERVICE_ROLE_KEY,
+      'Authorization': `Bearer ${SERVICE_ROLE_KEY}`,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=minimal',
+    },
+    body: JSON.stringify({
+      is_banned: true,
+      ban_reason: `Banido automaticamente pela IA: ${result.reason}`,
+      banned_at: new Date().toISOString(),
+    }),
   });
-  setIsSubmitting(false);
-  return;
+
+  // Criar notificação
+  await fetch(`${SUPABASE_URL}/rest/v1/notifications`, {
+    method: 'POST',
+    headers: { ... },
+    body: JSON.stringify({
+      user_id: userId,
+      title: 'Conta suspensa',
+      message: `Sua conta foi suspensa automaticamente por tentativa de publicar conteúdo impróprio: ${result.reason}`,
+      type: 'warning',
+      action_url: '/banido',
+    }),
+  });
 }
 ```
 
-O usuário verá um estado de carregamento com "Verificando conteúdo..." durante a análise, e a imagem fica retida no Storage (ou pode ser deletada se reprovada).
+## Arquivos modificados
 
-## Detalhes Técnicos da Edge Function
-
-O prompt do sistema instrui o Gemini a:
-1. Analisar as imagens recebidas como URLs para detectar nudez, pornografia, ou conteúdo sexual explícito
-2. Analisar o texto para detectar linguagem sexual explícita, termos proibidos (+18)
-3. Retornar via tool calling um objeto `{ safe: boolean, reason: string }`
-
-O modelo recebe as imagens como `image_url` dentro do array `content` da mensagem (multimodal).
-
-### Exemplo do payload para Gemini:
-```json
-{
-  "model": "google/gemini-2.5-flash",
-  "messages": [
-    { "role": "system", "content": "Você é um moderador de conteúdo..." },
-    { "role": "user", "content": [
-      { "type": "text", "text": "Título: ...\nDescrição: ..." },
-      { "type": "image_url", "image_url": { "url": "https://..." } }
-    ]}
-  ],
-  "tools": [{ "type": "function", "function": { "name": "moderate_result", ... }}],
-  "tool_choice": { "type": "function", "function": { "name": "moderate_result" }}
-}
-```
-
-## Experiência do Usuário
-
-- Durante a análise: botão de publicar mostra "Verificando conteúdo..." (spinner)
-- Se aprovado: fluxo normal continua sem interrupção visível
-- Se reprovado: toast de erro vermelho com o motivo específico detectado pela IA
-- Imagens já enviadas ao Storage são deletadas caso o conteúdo seja reprovado (evitar acúmulo de arquivos proibidos)
-
-## Resumo dos Arquivos
-
-| Arquivo | Ação |
+| Arquivo | Alteração |
 |---|---|
-| `supabase/functions/moderate-content/index.ts` | Criar (nova edge function) |
-| `supabase/config.toml` | Editar (adicionar entrada da função) |
-| `src/pages/CreateSellItem.tsx` | Editar (chamar moderação antes de publicar) |
+| `supabase/functions/moderate-content/index.ts` | Adicionar lógica de auto-banimento via service role quando `safe = false` |
+| `src/pages/CreateSellItem.tsx` | Passar `userId` no body da chamada à edge function |
+
+## Segurança
+
+- O banimento é feito **server-side** com service role key, não pode ser contornado pelo cliente
+- Admins e moderadores não serão banidos (a checagem de `isAdmin/isModerator` já impede que cheguem à moderação — mas podemos adicionar uma guarda na edge function para não banir quem tem papel admin/moderator)
+- O sistema já redireciona automaticamente usuários banidos via o router
