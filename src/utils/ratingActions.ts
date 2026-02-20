@@ -1,5 +1,5 @@
-
 import { supabase } from '@/integrations/supabase/client';
+import type { BusinessRatings } from '@/types/business';
 
 export interface SubmitRatingParams {
   businessId: number;
@@ -15,8 +15,7 @@ export async function submitRating({
   rating,
   comment,
 }: SubmitRatingParams) {
-  // Use the new RPC function to add rating to JSONB
-  const { error } = await (supabase.rpc as any)('add_business_rating', {
+  const { error } = await supabase.rpc('add_business_rating', {
     p_business_id: businessId,
     p_user_id: userId,
     p_rating: rating,
@@ -28,7 +27,7 @@ export async function submitRating({
 }
 
 export async function deleteRating(businessId: number, userId: string) {
-  const { error } = await (supabase.rpc as any)('delete_business_rating', {
+  const { error } = await supabase.rpc('delete_business_rating', {
     p_business_id: businessId,
     p_user_id: userId
   });
@@ -37,7 +36,6 @@ export async function deleteRating(businessId: number, userId: string) {
 }
 
 export async function getBusinessAverageRating(businessId: number) {
-  // Fetch directly from JSONB field
   const { data, error } = await supabase
     .from('business_profiles')
     .select('ratings')
@@ -46,6 +44,6 @@ export async function getBusinessAverageRating(businessId: number) {
   
   if (error) throw error;
   
-  const ratings = data?.ratings as any;
-  return ratings?.average || 0;
+  const ratings = data?.ratings as unknown as BusinessRatings | null;
+  return ratings?.average ?? 0;
 }
