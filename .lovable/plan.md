@@ -1,79 +1,86 @@
 
-# Problema: Motorista sem `user_id` Vinculado
+# Correção: "permission denied for table users"
 
-## Diagnóstico
+## Causa raiz
 
-O motorista do ID 2 (`Roberto Santos Oliveira`) tem `user_id = null` no banco. O perfil foi criado pelo admin com apenas `acesso_email = daniel@gmail.com`. A RLS da tabela `drivers` para UPDATE exige `auth.uid() = user_id`, mas como `user_id` é nulo, a condição nunca é satisfeita — por isso o erro aparece.
-
-O sistema atualmente:
-- Identifica o dono corretamente via `acesso_email` (o botão "Editar perfil" aparece)
-- Mas bloqueia o save porque a RLS só permite `user_id = auth.uid()`
-
-## Solução: Auto-vinculação do `user_id` + Nova RLS Policy
-
-### Parte 1 — Nova RLS Policy para `acesso_email`
-
-Criar uma nova policy de UPDATE que também permite salvar quando o email do usuário logado coincide com `acesso_email`:
+A RLS policy criada executa uma subquery em `auth.users`:
 
 ```sql
+acesso_email = (SELECT email FROM auth.users WHERE id = auth.uid())
+```
+
+O cliente Supabase com a chave anônima (anon key) **não tem acesso à tabela `auth.users`** — ela é restrita ao service role. Portanto, quando a RLS tenta executar essa subquery para validar o UPDATE, o Postgres retorna `permission denied for table users`.
+
+Este é exatamente o mesmo problema que o projeto já resolveu em outros lugares (como `can_edit_business`) usando funções `SECURITY DEFINER`.
+
+## Solução
+
+### Passo 1 — Criar função `can_edit_driver` com SECURITY DEFINER
+
+Criar uma função que roda com privilégios elevados (como o service role) e faz a verificação de forma segura:
+
+```sql
+CREATE OR REPLACE FUNCTION public.can_edit_driver(p_driver_id integer)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.drivers d
+    JOIN auth.users u ON u.id = auth.uid()
+    WHERE d.id = p_driver_id
+      AND (
+        d.user_id = auth.uid()
+        OR (
+          d.acesso_email IS NOT NULL
+          AND LOWER(TRIM(d.acesso_email)) = LOWER(TRIM(u.email))
+        )
+      )
+  )
+$$;
+```
+
+Como a função é `SECURITY DEFINER`, ela acessa `auth.users` com os privilégios do seu criador (superuser/postgres), não do usuário anônimo. É o mesmo padrão de `can_edit_business` já existente no projeto.
+
+### Passo 2 — Substituir a RLS policy problemática
+
+Remover a policy atual que causa o erro e criar uma nova usando a função:
+
+```sql
+-- Remove a policy problemática
+DROP POLICY IF EXISTS "Users can update driver profile via acesso_email" ON public.drivers;
+
+-- Cria nova policy usando a função segura
 CREATE POLICY "Users can update driver profile via acesso_email"
 ON public.drivers
 FOR UPDATE
-USING (
-  acesso_email IS NOT NULL AND
-  acesso_email = (SELECT email FROM auth.users WHERE id = auth.uid())
-)
-WITH CHECK (
-  acesso_email IS NOT NULL AND
-  acesso_email = (SELECT email FROM auth.users WHERE id = auth.uid())
-);
-```
-
-Isso resolve o problema imediatamente para qualquer motorista cujo perfil foi criado apenas com `acesso_email`.
-
-### Parte 2 — Auto-vincular `user_id` ao salvar
-
-No `handleSave` do `DriverEditProfile.tsx`, quando o motorista acessa via `acesso_email` (sem `user_id`), incluir `user_id: user.id` no payload do UPDATE. Isso vincula permanentemente o `user_id` ao salvar pela primeira vez, resolvendo para sempre as próximas edições.
-
-```tsx
-// Adicionar user_id ao payload de save quando ainda não está vinculado
-const updatePayload = {
-  name: form.name,
-  // ... outros campos ...
-  // Auto-vincula user_id se ainda não estiver vinculado
-  ...(driverUserId ? {} : { user_id: user.id }),
-};
-```
-
-Após o save, o `user_id` fica populado no banco e nas próximas vezes a RLS original (`user_id = auth.uid()`) já funciona normalmente.
-
-### Parte 3 — Remover o bloqueio na UI
-
-Atualmente o botão "Salvar" está desabilitado (`disabled={!driverUserId}`) e o `handleSave` retorna erro imediatamente quando `driverUserId` é nulo. Com a nova RLS, isso não é mais necessário — o save funciona via `acesso_email`. Remover essa restrição.
-
-## Arquivos alterados
-
-| Arquivo | Mudança |
-|---|---|
-| Migration SQL | Nova RLS policy `acesso_email` para UPDATE em `drivers` |
-| `src/pages/DriverEditProfile.tsx` | Remover bloqueio de save sem `user_id`, adicionar `user_id` no payload quando não vinculado |
-
-## Fluxo após a correção
-
-```text
-Motorista acessa /driver/2/edit via acesso_email
-  → isOwner = true (via acesso_email)
-  → Formulário carrega normalmente
-  → Edita dados e clica "Salvar Alterações"
-  → UPDATE executado: nova RLS permite via acesso_email
-  → user_id: user.id é incluído no payload → perfil vinculado permanentemente
-  → Toast "Perfil atualizado com sucesso!"
-  → Redireciona para /driver/2
-  → Na próxima edição, user_id já está preenchido → RLS original funciona
+USING (can_edit_driver(id))
+WITH CHECK (can_edit_driver(id));
 ```
 
 ## Por que é seguro
 
-- A policy verifica o email via `auth.users` (server-side, não cliente) — não pode ser manipulada
-- O `acesso_email` só é definido pelo admin, então apenas o admin controla quem tem acesso
-- A auto-vinculação do `user_id` é feita dentro da mesma transação da RLS, então só funciona se o email realmente coincidir
+- A função `SECURITY DEFINER` é o padrão já adotado no projeto (ver `can_edit_business`, `has_role`, `is_admin`, etc.)
+- O acesso ao `auth.users` acontece dentro da função controlada, não no cliente
+- O `search_path = public` previne ataques de injeção via schema
+- A lógica verifica tanto `user_id` quanto `acesso_email`, cobrindo ambos os casos
+
+## Arquivo alterado
+
+Apenas uma nova migration SQL — nenhum arquivo de código precisa mudar.
+
+## Fluxo após a correção
+
+```text
+Motorista clica "Salvar Alterações"
+  → Supabase executa UPDATE na tabela drivers
+  → RLS chama can_edit_driver(id) — função SECURITY DEFINER
+  → Função acessa auth.users internamente (com privilégios elevados)
+  → Verifica: user_id = auth.uid() OU acesso_email = email do usuário
+  → Retorna true → UPDATE permitido
+  → user_id vinculado automaticamente no payload
+  → Toast "Perfil atualizado com sucesso!"
+```
