@@ -1,52 +1,63 @@
 
-# Adicionar Opção de Exclusão de Notificação no Popover do Header
+# Limpezas de Prioridade Média — Estado Atual e Ação Pendente
 
-## Contexto
+## Diagnóstico: O Que Já Foi Feito
 
-A imagem enviada mostra o popover de notificações do `Header.tsx` (o painel que aparece ao clicar no ícone de sino). Atualmente, cada item do popover exibe título, mensagem e tempo, mas **não tem botão de exclusão individual**.
+As limpezas anteriores já resolveram dois dos três itens:
 
-A página `/notifications` já possui a opção de excluir (com botão de lixeira que aparece no hover via `NotificationCard`), mas o popover rápido do header não tem.
+- `useUserAvatar.ts` — canal Realtime duplicado já removido. O arquivo contém apenas o `fetchAvatar` simples, sem nenhuma chamada a `supabase.channel`.
+- `UserProfileTabs.tsx` — interface já limpa. A `UserProfileTabsProps` contém apenas `sellItems: SellItem[]`, e os dois chamadores (`UserProfile.tsx` e `UserProfileByUsername.tsx`) já passam somente esse campo.
 
-## O Que Mudar
+## O Que Ainda Falta Fazer
 
-### Arquivo: `src/components/Header.tsx`
+### `useManageStore.ts` — `removeGalleryPhoto` não apaga o arquivo do Storage
 
-**Mudanças necessárias:**
+A função local `deleteFromStorage` foi removida corretamente, mas isso deixou `removeGalleryPhoto` com um vazamento de storage: ela remove a URL do array `fotos` no banco de dados, mas **não apaga o arquivo físico do bucket `business-images`**. O espaço em disco continua ocupado indefinidamente.
 
-1. Importar `deleteNotification` do hook `useNotifications` (já importado na linha 24).
-2. Importar os ícones `Trash2` e `X` de `lucide-react`.
-3. Em cada item da lista `latestNotifications.map(...)`, adicionar um botão de lixeira que:
-   - Aparece ao passar o mouse (via `group` + `group-hover:flex`)
-   - Chama `deleteNotification(notification.id)` ao clicar
-   - Usa `e.stopPropagation()` para não navegar para `/notifications` ao deletar
-
-**Exemplo da mudança no item da lista:**
-
-```tsx
-// Antes — sem controles individuais
-<div className="px-4 py-2 hover:bg-accent cursor-pointer flex gap-3 items-start"
-     onClick={navigateToNotifications}>
-  ...conteúdo...
-</div>
-
-// Depois — com botão de exclusão no hover
-<div className="group px-4 py-2 hover:bg-accent cursor-pointer flex gap-3 items-start relative"
-     onClick={navigateToNotifications}>
-  ...conteúdo...
-  <button
-    className="absolute top-2 right-2 p-1 rounded opacity-0 group-hover:opacity-100 hover:bg-destructive/10 text-destructive transition-opacity"
-    onClick={(e) => { e.stopPropagation(); deleteNotification(notification.id); }}
-    title="Remover notificação"
-  >
-    <Trash2 className="h-3 w-3" />
-  </button>
-</div>
+**Fluxo atual (incorreto):**
+```
+removeGalleryPhoto(url)
+  → filtra o array local
+  → UPDATE business_profiles SET fotos = [...]  ✅
+  → arquivo permanece no bucket ❌ (vazamento)
 ```
 
-4. Também verificar se a notificação tem `can_delete` (por consistência com a página `/notifications`) — só mostrar o botão se `can_delete !== false`.
+**Fluxo esperado (correto):**
+```
+removeGalleryPhoto(url)
+  → filtra o array local
+  → UPDATE business_profiles SET fotos = [...]  ✅
+  → deleteStorageImages(url)                     ✅ (apaga do bucket)
+```
+
+## Mudança Técnica
+
+### Arquivo: `src/hooks/useManageStore.ts`
+
+1. Adicionar import de `deleteStorageImages` de `@/utils/storageHelpers`
+2. Dentro de `removeGalleryPhoto`, após o `UPDATE` no banco ser bem-sucedido, chamar `await deleteStorageImages(photoUrl)`
+
+```ts
+// Adicionar import:
+import { deleteStorageImages } from '@/utils/storageHelpers';
+
+// Dentro de removeGalleryPhoto, após o update:
+const { error } = await supabase.from('business_profiles')
+  .update({ fotos: newPhotos as any })
+  .eq('business_id', business.business_id);
+if (error) throw error;
+
+// NOVO: apagar o arquivo do bucket
+await deleteStorageImages(photoUrl);
+
+setBusiness(prev => prev ? { ...prev, fotos: newPhotos } : null);
+toast({ title: 'Foto removida!' });
+```
+
+A função `deleteStorageImages` já é robusta: usa `extractStoragePath` para extrair bucket e caminho da URL, agrupa por bucket e chama `supabase.storage.from(bucket).remove(paths)`. Não lança exceção se falhar — apenas loga o erro — então não compromete o fluxo do usuário.
 
 ## Arquivo Modificado
 
 | Arquivo | Alteração |
 |---|---|
-| `src/components/Header.tsx` | Adicionar botão de exclusão por notificação no popover, com ícone Trash2, visível no hover, chamando `deleteNotification` |
+| `src/hooks/useManageStore.ts` | Adicionar import de `deleteStorageImages` e chamá-la em `removeGalleryPhoto` após update bem-sucedido no banco |
