@@ -171,6 +171,7 @@ Use a função moderate_result para retornar sua decisão. Seja justo e não rep
 
         if (!isPrivileged) {
           // Ban the user
+          const banImageUrl = Array.isArray(imageUrls) && imageUrls.length > 0 ? imageUrls[0] : null;
           await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
             method: 'PATCH',
             headers: serviceHeaders,
@@ -178,6 +179,7 @@ Use a função moderate_result para retornar sua decisão. Seja justo e não rep
               is_banned: true,
               ban_reason: `Banido automaticamente pela IA: ${result.reason}`,
               banned_at: new Date().toISOString(),
+              ban_image_url: banImageUrl,
             }),
           });
 
