@@ -51,6 +51,8 @@ serve(async (req) => {
             content: `Você é um moderador de conteúdo para uma plataforma social brasileira. 
 Sua tarefa é analisar imagens e texto e determinar se o conteúdo é apropriado para o público geral.
 
+As imagens são enviadas em ordem: a primeira imagem corresponde ao índice 0, a segunda ao índice 1, e assim por diante.
+
 REPROVAR se detectar:
 - Nudez, pornografia ou conteúdo sexual explícito nas imagens
 - Conteúdo erótico ou +18 nas imagens
@@ -65,7 +67,7 @@ APROVAR:
 - Imagens de itens à venda mesmo que sejam peças íntimas normais (ex: lingerie em embalagem, como produto comum)
 - Texto descritivo normal de produtos
 
-Use a função moderate_result para retornar sua decisão. Seja justo e não reprove conteúdo legítimo.`,
+Use a função moderate_result para retornar sua decisão. Quando safe=false e a causa for uma imagem específica, retorne o índice dela em image_index (0-based). Se o problema for apenas no texto, retorne image_index: -1. Seja justo e não reprove conteúdo legítimo.`,
           },
           {
             role: 'user',
@@ -88,6 +90,10 @@ Use a função moderate_result para retornar sua decisão. Seja justo e não rep
                   reason: {
                     type: 'string',
                     description: 'Motivo da reprovação (apenas quando safe=false). Seja específico e claro.',
+                  },
+                  image_index: {
+                    type: 'number',
+                    description: 'Índice (0-based) da imagem problemática quando safe=false. Use -1 se o problema for apenas no texto e não em uma imagem específica.',
                   },
                 },
                 required: ['safe'],
@@ -137,7 +143,7 @@ Use a função moderate_result para retornar sua decisão. Seja justo e não rep
       });
     }
 
-    let result: { safe: boolean; reason?: string };
+    let result: { safe: boolean; reason?: string; image_index?: number };
     try {
       result = JSON.parse(toolCall.function.arguments);
     } catch {
@@ -174,7 +180,12 @@ Use a função moderate_result para retornar sua decisão. Seja justo e não rep
 
         if (!isPrivileged) {
           // Ban the user
-          const banImageUrl = Array.isArray(imageUrls) && imageUrls.length > 0 ? imageUrls[0] : null;
+          const imageIndex = typeof result.image_index === 'number' && result.image_index >= 0
+            ? result.image_index
+            : 0;
+          const banImageUrl = Array.isArray(imageUrls) && imageUrls.length > imageIndex
+            ? imageUrls[imageIndex]
+            : (imageUrls?.[0] ?? null);
           await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
             method: 'PATCH',
             headers: serviceHeaders,
