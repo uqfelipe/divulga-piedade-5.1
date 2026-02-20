@@ -1505,6 +1505,7 @@ export type Database = {
         Returns: undefined
       }
       can_edit_business: { Args: { p_business_id: number }; Returns: boolean }
+      can_edit_driver: { Args: { p_driver_id: number }; Returns: boolean }
       check_user_vote: {
         Args: { post_id_param: string; user_id_param: string }
         Returns: number
