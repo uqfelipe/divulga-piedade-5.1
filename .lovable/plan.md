@@ -1,62 +1,114 @@
 
-# Restrição dos campos editáveis pelo motorista
+# Moderação de Conteúdo com IA (Gemini) nos Anúncios
 
 ## Objetivo
 
-Limitar o formulário de edição (`/driver/:id/edit`) apenas aos campos que o motorista tem permissão de alterar:
+Antes de publicar um anúncio (`sell_item`), verificar automaticamente se as imagens enviadas e o texto (título + descrição) contêm conteúdo adulto (+18), pornográfico ou impróprio, usando o Gemini via Lovable AI Gateway.
 
-- Nome
-- Bio
-- WhatsApp
-- Telefone
-- Banner / Capa (foto)
-- Foto de Perfil (avatar)
-- Foto do Veículo
+## Fluxo de Moderação
 
-## Campos a serem removidos do formulário
-
-Os seguintes campos serão **removidos da interface de edição** (continuam existindo no banco, apenas o admin pode alterar via painel):
-
-- Bairro
-- Cidade
-- Tipo de Veículo
-- Marca do Veículo
-- Modelo do Veículo
-- Cor do Veículo
-- Ano do Veículo
-- Placa do Veículo
-
-## Mudanças técnicas
-
-### `src/pages/DriverEditProfile.tsx`
-
-1. **Interface `DriverForm`**: remover os campos `vehicle_type`, `vehicle_brand`, `vehicle_model`, `vehicle_color`, `vehicle_year`, `vehicle_plate`, `neighborhood` e `city` da interface.
-
-2. **Estado inicial (`useState`)**: remover os valores iniciais dos campos excluídos.
-
-3. **Carregamento dos dados (`fetchDriver`)**: remover o mapeamento dos campos excluídos ao preencher o formulário.
-
-4. **Função `handleSave`**: remover os campos excluídos do payload enviado ao Supabase (para não sobrescrever dados que o admin cadastrou).
-
-5. **UI — seção "Informações Pessoais"**: remover os inputs de bairro e cidade.
-
-6. **UI — seção "Informações do Veículo"**: remover inteiramente a seção com os inputs de tipo, marca, modelo, cor, ano e placa.
-
-7. **Preview Drawer**: remover a exibição de bairro/cidade e dados de veículo (ou simplificar para mostrar apenas o que foi editado).
-
-8. **Imports**: remover ícones e componentes que não serão mais utilizados (`Select`, `MapPin`, `Bike`, `Truck`, `Bus`, `Badge`, `Card`, etc.) para manter o código limpo.
-
-## Resultado esperado
-
-O formulário ficará mais simples e focado, exibindo apenas:
-
-```
-[ Banner / Capa ]
-[ Foto de Perfil ]     [ Foto do Veículo ]
-[ Nome * ]
-[ WhatsApp ]  [ Telefone ]
-[ Bio ]
-[ Salvar Alterações ]
+```text
+Usuário clica em "Publicar"
+  → Frontend faz upload das imagens para o Storage
+  → Frontend chama Edge Function `moderate-content`
+      → Edge Function envia imagens (URLs) + texto para Gemini
+      → Gemini analisa e retorna: { safe: boolean, reason?: string }
+  → Se reprovado: bloqueia publicação e exibe motivo ao usuário
+  → Se aprovado: prossegue com insert/redirect de pagamento
 ```
 
-Nenhuma alteração de banco de dados é necessária — apenas a interface é restringida.
+## Arquivos a criar/modificar
+
+### 1. Nova Edge Function: `supabase/functions/moderate-content/index.ts`
+
+Recebe do frontend:
+- `imageUrls`: array de URLs públicas das imagens já no Storage
+- `title`: título do anúncio
+- `description`: descrição do anúncio
+
+Envia para Gemini (`google/gemini-2.5-flash`) via `https://ai.gateway.lovable.dev/v1/chat/completions` com:
+- Mensagem de sistema: instruindo o modelo a verificar conteúdo adulto/pornográfico
+- Conteúdo: as imagens (via URL) e o texto combinado
+- Tool calling para extrair resultado estruturado: `{ safe: boolean, reason: string }`
+
+Retorna:
+```json
+{ "safe": true }
+// ou
+{ "safe": false, "reason": "Imagem contém nudez." }
+```
+
+### 2. `supabase/config.toml`
+
+Adicionar entrada para a nova função:
+```toml
+[functions.moderate-content]
+verify_jwt = false
+```
+
+### 3. `src/pages/CreateSellItem.tsx`
+
+Na função `onSubmit`, após o upload das imagens e antes de qualquer insert ou redirect:
+
+```typescript
+// Chamar moderação de conteúdo
+const modResponse = await supabase.functions.invoke('moderate-content', {
+  body: {
+    imageUrls,
+    title: data.title,
+    description: data.description,
+  },
+});
+
+if (!modResponse.data?.safe) {
+  toast({
+    title: "Conteúdo reprovado",
+    description: modResponse.data?.reason || "Conteúdo impróprio detectado.",
+    variant: "destructive",
+  });
+  setIsSubmitting(false);
+  return;
+}
+```
+
+O usuário verá um estado de carregamento com "Verificando conteúdo..." durante a análise, e a imagem fica retida no Storage (ou pode ser deletada se reprovada).
+
+## Detalhes Técnicos da Edge Function
+
+O prompt do sistema instrui o Gemini a:
+1. Analisar as imagens recebidas como URLs para detectar nudez, pornografia, ou conteúdo sexual explícito
+2. Analisar o texto para detectar linguagem sexual explícita, termos proibidos (+18)
+3. Retornar via tool calling um objeto `{ safe: boolean, reason: string }`
+
+O modelo recebe as imagens como `image_url` dentro do array `content` da mensagem (multimodal).
+
+### Exemplo do payload para Gemini:
+```json
+{
+  "model": "google/gemini-2.5-flash",
+  "messages": [
+    { "role": "system", "content": "Você é um moderador de conteúdo..." },
+    { "role": "user", "content": [
+      { "type": "text", "text": "Título: ...\nDescrição: ..." },
+      { "type": "image_url", "image_url": { "url": "https://..." } }
+    ]}
+  ],
+  "tools": [{ "type": "function", "function": { "name": "moderate_result", ... }}],
+  "tool_choice": { "type": "function", "function": { "name": "moderate_result" }}
+}
+```
+
+## Experiência do Usuário
+
+- Durante a análise: botão de publicar mostra "Verificando conteúdo..." (spinner)
+- Se aprovado: fluxo normal continua sem interrupção visível
+- Se reprovado: toast de erro vermelho com o motivo específico detectado pela IA
+- Imagens já enviadas ao Storage são deletadas caso o conteúdo seja reprovado (evitar acúmulo de arquivos proibidos)
+
+## Resumo dos Arquivos
+
+| Arquivo | Ação |
+|---|---|
+| `supabase/functions/moderate-content/index.ts` | Criar (nova edge function) |
+| `supabase/config.toml` | Editar (adicionar entrada da função) |
+| `src/pages/CreateSellItem.tsx` | Editar (chamar moderação antes de publicar) |
