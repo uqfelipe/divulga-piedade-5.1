@@ -403,14 +403,14 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         )}
         
         <div className="p-4">
-          <div className="flex justify-between items-start mb-2">
-            <h3 className="text-lg font-semibold">{item.title}</h3>
+          <div className="flex justify-between items-start gap-2 mb-2">
+            <h3 className="text-lg font-semibold min-w-0 flex-1 break-words line-clamp-2">{item.title}</h3>
             <Badge className={`${itemTypeColors[item.item_type]} text-white whitespace-nowrap`}>
               {itemTypeLabels[item.item_type]}
             </Badge>
           </div>
           
-          <p className="text-muted-foreground mb-2 line-clamp-3">{item.description}</p>
+          <p className="text-muted-foreground mb-2 line-clamp-3 break-words">{item.description}</p>
           
           {item.item_type !== 'donate' && (
             <p className="text-xl font-bold text-green-600 mt-3">
