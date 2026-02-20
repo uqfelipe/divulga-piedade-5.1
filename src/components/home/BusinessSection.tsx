@@ -8,6 +8,7 @@ import { isBusinessOpen } from '@/lib/utils';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { logger } from '@/utils/logger';
 import { HomeBusinessItem } from '@/hooks/useHomeData';
+import type { BusinessRatings } from '@/types/business';
 
 // Fisher-Yates shuffle function
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -59,7 +60,7 @@ const BusinessSection: React.FC<BusinessSectionProps> = ({
               name: business.name as string,
               category: business.category as string,
               categoryLabel: business.category as string,
-              rating: (business.ratings as any)?.average || 0,
+              rating: (business.ratings as unknown as BusinessRatings | null)?.average ?? 0,
               image: business.cover_image || 
                 "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=2070&auto=format&fit=crop",
               is_open: computedIsOpen,

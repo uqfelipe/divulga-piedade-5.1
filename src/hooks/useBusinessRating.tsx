@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
+import type { BusinessRatings } from '@/types/business';
 
 interface UserRating {
   id: string;
@@ -36,15 +37,15 @@ export function useBusinessRating(businessId: number) {
         }
 
         if (businessData?.ratings) {
-          const ratings = businessData.ratings as any;
+          const ratings = businessData.ratings as unknown as BusinessRatings;
           
           // Set average rating and count
-          setAverageRating(ratings.average || 0);
-          setRatingsCount(ratings.count || 0);
+          setAverageRating(ratings.average ?? 0);
+          setRatingsCount(ratings.count ?? 0);
 
           // Find user's rating if logged in
           if (user && ratings.reviews) {
-            const userReview = ratings.reviews.find((review: any) => review.user_id === user.id);
+            const userReview = ratings.reviews.find(review => review.user_id === user.id);
             if (userReview) {
               setUserRating({
                 id: userReview.id,

@@ -136,11 +136,11 @@ export const useDriverData = (driverId: string | undefined): UseDriverDataReturn
             vehicle_model: data.vehicle_model,
             vehicle_year: data.vehicle_year,
             vehicle_color: data.vehicle_color,
-            vehicle_plate: (data as any).vehicle_plate,
+            vehicle_plate: data.vehicle_plate,
             rating: data.rating || 5,
             avatar_url: data.avatar_url,
             vehicle_photo: data.vehicle_photo,
-            cover_image: (data as any).cover_image,
+            cover_image: data.cover_image,
             phone: data.phone,
             whatsapp: data.whatsapp,
             bio: data.bio,
@@ -151,7 +151,7 @@ export const useDriverData = (driverId: string | undefined): UseDriverDataReturn
             city: data.city,
             user_id: data.user_id,
             created_at: data.created_at,
-            ratings: (data as any).ratings as DriverRatings | null,
+            ratings: data.ratings as unknown as DriverRatings | null,
           };
           
           setDriver(driverData);
