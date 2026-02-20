@@ -2,9 +2,25 @@ import React from 'react';
 import { Ban, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 const Banned: React.FC = () => {
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
+
+  const { data: banReason } = useQuery({
+    queryKey: ['ban-reason', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data } = await supabase
+        .from('profiles')
+        .select('ban_reason')
+        .eq('id', user.id)
+        .single();
+      return data?.ban_reason ?? null;
+    },
+    enabled: !!user,
+  });
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -13,12 +29,17 @@ const Banned: React.FC = () => {
           <Ban className="h-10 w-10 text-destructive" />
         </div>
         
-        <div className="space-y-2">
+        <div className="space-y-3">
           <h1 className="text-2xl font-bold text-foreground">Conta Suspensa</h1>
           <p className="text-muted-foreground">
             Sua conta foi suspensa por violar os termos de uso da plataforma. 
             Se você acredita que isso foi um erro, entre em contato com o suporte.
           </p>
+          {banReason && (
+            <div className="mt-3 rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive text-left">
+              <span className="font-semibold">Motivo:</span> {banReason}
+            </div>
+          )}
         </div>
 
         <div className="space-y-3">
