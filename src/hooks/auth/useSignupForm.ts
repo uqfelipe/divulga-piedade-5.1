@@ -3,6 +3,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { validatePhone } from "@/utils/phoneValidator";
 import { logger } from "@/utils/logger";
+import { uploadImagem } from "@/services/uploadImage";
 
 // Função para codificar a senha no formato XXXX+senha-XXXXX
 const encodePassword = (password: string): string => {
@@ -142,22 +143,9 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
     if (!avatarFile) return null;
 
     try {
-      const fileExt = avatarFile.name.split('.').pop();
-      const fileName = `${userId}/${Date.now()}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(fileName, avatarFile);
-
-      if (uploadError) {
-        throw uploadError;
-      }
-
-      const { data } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(fileName);
-
-      return data.publicUrl;
+      // Upload inteligente: ImgBB <= 30MB, Supabase > 30MB
+      const { url } = await uploadImagem(avatarFile, 'avatars', userId);
+      return url;
     } catch (error) {
       logger.error('Erro ao fazer upload do avatar:', error);
       return null;
