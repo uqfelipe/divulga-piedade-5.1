@@ -142,12 +142,6 @@ const DriverEditProfile: React.FC = () => {
   const handleSave = async () => {
     if (!form.name.trim()) { toast.error('Nome é obrigatório'); return; }
 
-    // Motoristas via acesso_email sem user_id vinculado não conseguem salvar pela RLS
-    if (!driverUserId) {
-      toast.error('Seu perfil não está vinculado a uma conta de usuário. Entre em contato com o administrador para editar seus dados.');
-      return;
-    }
-
     setSaving(true);
     const { error } = await supabase
       .from('drivers')
@@ -166,6 +160,8 @@ const DriverEditProfile: React.FC = () => {
         bio: form.bio || null,
         neighborhood: form.neighborhood || null,
         city: form.city || null,
+        // Auto-vincula user_id na primeira vez que salva via acesso_email
+        ...(!driverUserId && user ? { user_id: user.id } : {}),
       })
       .eq('id', parseInt(driverId!));
 
@@ -211,13 +207,6 @@ const DriverEditProfile: React.FC = () => {
 
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
 
-        {/* Aviso para usuários sem user_id */}
-        {!driverUserId && (
-          <div className="flex items-start gap-3 p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-700 dark:text-yellow-400">
-            <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
-            <p className="text-sm">Seu perfil não está vinculado a uma conta de usuário. Para salvar alterações, entre em contato com o administrador.</p>
-          </div>
-        )}
 
         {/* Banner / Capa */}
         <div>
@@ -409,7 +398,7 @@ const DriverEditProfile: React.FC = () => {
           </Button>
           <Button
             onClick={handleSave}
-            disabled={saving || !driverUserId}
+            disabled={saving}
             className="w-full"
             size="lg"
           >
