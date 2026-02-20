@@ -1,101 +1,129 @@
 
-# Upload de Imagens via ImgBB (< 32MB) com fallback para Supabase Storage
+# Sistema Inteligente de Upload de Imagens (ImgBB + Supabase Fallback)
 
-## Contexto
+## Mapeamento Completo dos Pontos de Upload
 
-O projeto usa dois utilitários principais de upload:
-1. `src/utils/imageUpload.ts` — `uploadImageToSupabase()` — usado em quase tudo (perfil, loja, notícias, motoristas)
-2. `src/utils/sellItemImageUpload.ts` — `uploadSellItemImages()` — usado especificamente nos anúncios
+Foram identificados **10 pontos de upload** no projeto, divididos em dois grupos:
 
-Ambos fazem upload direto para o Supabase Storage. A proposta é: **antes do upload, verificar o tamanho do arquivo original. Se for menor que 32MB, usar a API ImgBB; se for maior, manter o Supabase Storage**.
+**Grupo A — Já passam por funções centralizadas (serão atualizados via refatoração do utilitário):**
+| # | Arquivo | Bucket | Função atual |
+|---|---|---|---|
+| 1 | `src/utils/imageUpload.ts` | variável | `uploadImageToSupabase()` ← função central |
+| 2 | `src/utils/sellItemImageUpload.ts` | `posts-images` | `uploadSellItemImages()` |
+| 3 | `src/utils/businessImageUpload.ts` | `business-images` | `uploadBusinessImageFromAsset()` |
 
-## Sobre a API ImgBB
+**Chamadores do Grupo A (automaticamente cobertos):**
+- `src/hooks/useBusinessImageUpload.tsx` → avatar/capa de loja
+- `src/hooks/useManageStore.ts` → produto, logo, capa, galeria de loja
+- `src/hooks/useNews.tsx` → imagens/vídeos de notícias
+- `src/pages/DriverEditProfile.tsx` → avatar, capa, foto do veículo
+- `src/pages/AdminDriverForm.tsx` → avatar, capa, foto do veículo
 
-A ImgBB é um serviço gratuito de hospedagem de imagens. Ela retorna uma URL pública permanente e estável após o upload. O limite da API é 32MB por imagem.
+**Grupo B — Upload direto no Supabase (precisam de refatoração individual):**
+| # | Arquivo | Bucket | Descrição |
+|---|---|---|---|
+| 4 | `src/hooks/profile/useAvatarActions.tsx` | `avatars` | Upload de foto de perfil |
+| 5 | `src/hooks/profile/useCoverActions.tsx` | `profile-covers` | Upload de capa de perfil |
+| 6 | `src/hooks/auth/useSignupForm.ts` | `avatars` | Avatar no cadastro |
+| 7 | `src/pages/CompleteProfile.tsx` | `avatars` | Avatar no completar perfil |
+| 8 | `src/pages/CompleteSellProfile.tsx` | `avatars` | Avatar em perfil de vendedor |
+| 9 | `src/components/admin/AdminAdvertisements.tsx` | `advertisement-images` | Upload de imagem de anúncio |
+| 10 | `src/pages/CreateSellItem.tsx` → via `uploadSellItemImages` | `posts-images` | Imagens de anúncio de venda |
 
-- Endpoint: `https://api.imgbb.com/1/upload`
-- Autenticação: `?key=SUA_CHAVE_API`
-- Body: `FormData` com campo `image` (base64 ou binário)
-- Resposta: `{ data: { url: "https://i.ibb.co/..." } }`
+---
 
-**Será necessário fornecer uma chave de API ImgBB**, disponível em: https://api.imgbb.com/ (login gratuito).
+## Estratégia de Implementação
 
-## Estratégia
+A lógica será centralizada em **`src/services/uploadImage.ts`** (novo arquivo). Os dois utilitários existentes (`imageUpload.ts` e `sellItemImageUpload.ts`) serão atualizados para delegar para este serviço central, preservando suas assinaturas externas — zero breaking changes.
 
-A lógica de decisão ficará centralizada em `src/utils/imageUpload.ts`, como uma função auxiliar interna:
+Para o Grupo B (uploads diretos), cada arquivo será atualizado para chamar o novo serviço.
 
+A compressão de imagem existente (`imageCompression.ts`) será preservada e aplicada **antes** da decisão de rota (ImgBB ou Supabase), pois já reduz o tamanho dos arquivos.
+
+**Nota sobre a chave da API ImgBB:** A chave é uma variável de ambiente pública do Vite (`VITE_IMGBB_API_KEY`), armazenada diretamente no código/`.env`. Como é uma chave de upload público (análoga à chave `anon` do Supabase), isso é aceitável e seguro. A implementação incluirá um guard que, caso a variável não esteja definida, cai imediatamente para Supabase.
+
+---
+
+## Fluxo de Decisão
+
+```text
+File recebido pelo serviço
+       │
+       ▼
+Compressão (imageCompression.ts)
+       │
+       ▼
+tamanho original > 30MB?
+  ├─ SIM → Supabase Storage direto
+  └─ NÃO → Tenta ImgBB
+               ├─ Sucesso → retorna URL ibb.co
+               └─ Falha → Supabase Storage (fallback silencioso)
 ```
-uploadWithImgBB(file) ← se file.size < 32MB
-uploadToSupabase(file, bucket, ...) ← se file.size >= 32MB
-```
 
-A função pública `uploadImageToSupabase` manterá a mesma assinatura — **zero mudanças** em todos os chamadores (hooks, páginas, componentes).
+---
 
-## Fluxo de Upload
+## Arquivos a Criar/Modificar
 
-```
-arquivo recebido
-     │
-     ├─ tamanho < 32MB? ──► comprime ──► ImgBB API ──► retorna URL pública ibb.co
-     │
-     └─ tamanho >= 32MB? ─► comprime ──► Supabase Storage ──► retorna URL pública
-```
+### NOVO: `src/services/uploadImage.ts`
+Serviço central com:
+- `validarImagem(file)` — valida tipo e tamanho máximo (100MB)
+- `uploadParaImgBB(file)` — interna, usa `VITE_IMGBB_API_KEY`
+- `uploadParaSupabase(file, bucket, userId)` — interna, usa Supabase Storage
+- `uploadImagem(file, bucket, userId, preset)` — função pública principal
 
-## Arquivos Modificados
+### ATUALIZADO: `src/utils/imageUpload.ts`
+- `uploadImageToSupabase()` passa a usar `uploadImagem()` internamente
+- Assinatura pública preservada (sem breaking changes)
 
-| Arquivo | Mudança |
+### ATUALIZADO: `src/utils/sellItemImageUpload.ts`
+- `uploadSellItemImages()` passa a usar `uploadImagem()` internamente
+- Assinatura pública preservada
+
+### ATUALIZADO: `src/utils/businessImageUpload.ts`
+- `uploadBusinessImageFromAsset()` passa a usar `uploadImagem()` internamente
+
+### ATUALIZADO: `src/hooks/profile/useAvatarActions.tsx`
+- Upload direto substituído por `uploadImagem(file, 'avatars', user.id)`
+
+### ATUALIZADO: `src/hooks/profile/useCoverActions.tsx`
+- Upload direto substituído por `uploadImagem(file, 'profile-covers', user.id)`
+
+### ATUALIZADO: `src/hooks/auth/useSignupForm.ts`
+- Upload direto substituído por `uploadImagem(file, 'avatars', userId)`
+
+### ATUALIZADO: `src/pages/CompleteProfile.tsx`
+- Upload direto substituído por `uploadImagem(file, 'avatars', user.id)`
+
+### ATUALIZADO: `src/pages/CompleteSellProfile.tsx`
+- Upload direto substituído por `uploadImagem(file, 'avatars', user.id)`
+
+### ATUALIZADO: `src/components/admin/AdminAdvertisements.tsx`
+- Upload direto substituído por `uploadImagem(file, 'advertisement-images')`
+
+---
+
+## Sobre a Chave ImgBB
+
+Para a implementação funcionar, você precisará:
+1. Criar conta gratuita em **https://imgbb.com**
+2. Acessar **https://api.imgbb.com** e gerar sua API Key
+3. Adicioná-la ao `.env` como `VITE_IMGBB_API_KEY=sua_chave_aqui`
+
+Após aprovação deste plano, solicitarei a chave via interface segura.
+
+Se a chave não estiver configurada (`undefined`), o serviço cai automaticamente para Supabase — nenhum upload será bloqueado.
+
+---
+
+## Resumo Técnico
+
+| Item | Detalhe |
 |---|---|
-| `src/utils/imageUpload.ts` | Adicionar `uploadToImgBB()` interno + condicional de 32MB na `uploadImageToSupabase` |
-| `src/utils/sellItemImageUpload.ts` | Mesma lógica de roteamento por tamanho |
-
-## Detalhes Técnicos
-
-### `uploadToImgBB(file: File): Promise<string>`
-
-```typescript
-const IMGBB_LIMIT_BYTES = 32 * 1024 * 1024; // 32MB
-
-const uploadToImgBB = async (file: File): Promise<string> => {
-  const formData = new FormData();
-  formData.append('image', file);
-  
-  const res = await fetch(
-    `https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`,
-    { method: 'POST', body: formData }
-  );
-  
-  if (!res.ok) throw new Error('ImgBB upload falhou');
-  
-  const json = await res.json();
-  return json.data.url; // URL pública permanente
-};
-```
-
-A chave da API ImgBB será armazenada como variável de ambiente pública no frontend (`VITE_IMGBB_API_KEY`), pois é uma chave de upload público — análoga à chave anon do Supabase.
-
-### `uploadImageToSupabase` atualizado
-
-```typescript
-export const uploadImageToSupabase = async (file, bucket, userId, preset) => {
-  // 1. Comprimir
-  const processedFile = await compressImage(file, ...);
-  
-  // 2. Decidir destino pelo tamanho do arquivo ORIGINAL (antes da compressão)
-  if (file.size < IMGBB_LIMIT_BYTES) {
-    return await uploadToImgBB(processedFile);
-  }
-  
-  // 3. Fallback: Supabase Storage para arquivos >= 32MB
-  return await uploadToSupabaseStorage(processedFile, bucket, userId);
-};
-```
-
-> Nota: a comparação usa `file.size` (original), pois a compressão já reduzirá o tamanho. Se o original tem menos de 32MB, com certeza caberá no ImgBB.
-
-## O que preciso de você
-
-Para prosseguir, precisarei da **chave de API ImgBB**. Após a aprovação, solicitarei a chave antes de implementar.
-
-## Zero Breaking Changes
-
-Todos os chamadores existentes (`useManageStore`, `useBusinessImageUpload`, `useAvatarActions`, `useNews`, `DriverEditProfile`, `AdminDriverForm`, `CreateSellItem`, etc.) continuarão funcionando **sem nenhuma alteração** — apenas o comportamento interno muda.
+| Novo arquivo | `src/services/uploadImage.ts` |
+| Arquivos modificados | 9 arquivos |
+| Breaking changes | Nenhum |
+| Fallback automático | Sim (ImgBB → Supabase) |
+| Compressão | Mantida (antes da decisão de rota) |
+| Validação de tipo | JPG, PNG, GIF, WEBP, SVG, AVIF |
+| Limite máximo absoluto | 100MB (Supabase) |
+| Limite ImgBB | 30MB |
