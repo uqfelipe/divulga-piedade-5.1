@@ -49,6 +49,7 @@ const UserProfile = lazyWithRetry(() => import('../pages/UserProfile'));
 const UserProfileByUsername = lazyWithRetry(() => import('../pages/UserProfileByUsername'));
 const AllDrivers = lazyWithRetry(() => import('../pages/AllDrivers'));
 const DriverProfile = lazyWithRetry(() => import('../pages/DriverProfile'));
+const DriverEditProfile = lazyWithRetry(() => import('../pages/DriverEditProfile'));
 const News = lazyWithRetry(() => import('../pages/News'));
 const NewsDetail = lazyWithRetry(() => import('../pages/NewsDetail'));
 const CreateNews = lazyWithRetry(() => import('../pages/CreateNews'));
@@ -166,6 +167,7 @@ export default function Router() {
         <Route path="/drivers/:filter" element={<Suspense fallback={<LoadingScreen />}><AllDrivers /></Suspense>} />
         <Route path="/drivers" element={<Navigate to="/drivers/all" replace />} />
         <Route path="/driver/:driverId" element={<Suspense fallback={<LoadingScreen />}><DriverProfile /></Suspense>} />
+        <Route path="/driver/:driverId/edit" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><DriverEditProfile /></Suspense></ProtectedRoute>} />
         <Route path="/news" element={<Suspense fallback={<LoadingScreen />}><News /></Suspense>} />
         <Route path="/n/:id" element={<Suspense fallback={<LoadingScreen />}><NewsDetail /></Suspense>} />
         <Route path="/create-news" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><CreateNews /></Suspense></ProtectedRoute>} />
