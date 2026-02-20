@@ -6,7 +6,6 @@ if (location.protocol === 'http:' && location.hostname !== 'localhost' && !locat
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
-import { periodicCleanup } from './utils/cleanLogout';
 
 // Function to report web vitals
 const reportWebVitals = (metric: any) => {
@@ -14,17 +13,6 @@ const reportWebVitals = (metric: any) => {
     console.log(metric);
   }
 };
-
-
-// Configurar limpeza periódica de armazenamento
-setInterval(async () => {
-  await periodicCleanup();
-}, 60 * 60 * 1000); // A cada 1 hora
-
-// Executar limpeza ao carregar
-window.addEventListener('load', async () => {
-  await periodicCleanup();
-});
 
 // Usar uma função para iniciar a aplicação no momento certo
 const startApp = () => {

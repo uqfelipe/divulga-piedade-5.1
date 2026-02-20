@@ -5,25 +5,7 @@ import SellItemCard from "@/components/sellItems/SellItemCard";
 import { ShoppingBag, PackageOpen } from "lucide-react";
 
 interface UserProfileTabsProps {
-  userId: string;
-  displayProfile: {
-    name: string;
-    email: string;
-    cpf: string;
-    whatsapp: string;
-    city: string;
-    neighborhood: string;
-    street: string;
-    number: string;
-    bio: string;
-    instagram: string;
-    relationshipStatus: string;
-    birthday: string;
-    religion: string;
-    gender: string;
-  };
   sellItems: SellItem[];
-  isProfileComplete: boolean;
 }
 
 const UserProfileTabs: React.FC<UserProfileTabsProps> = ({

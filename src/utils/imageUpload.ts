@@ -63,5 +63,3 @@ export const uploadImageToSupabase = async (
   }
 };
 
-// Mantém compatibilidade com código antigo
-export const uploadImageToImgBB = uploadImageToSupabase;
