@@ -1,61 +1,97 @@
 
-# Corrigir Posicionamento de Todos os Modais do Perfil e Loja
+# Adicionar Moderação de IA nas Imagens da Loja
 
-## Problema
+## Escopo
 
-O mesmo problema identificado no painel admin ocorre nos modais do perfil do usuário: o `DialogContent` padrão usa `translate-x-[-50%] translate-y-[-50%]` para centralizar, mas quando um ancestral no DOM tem `position: relative`, `overflow: hidden`, ou `transform` ativo (muito comum com framer-motion), o `position: fixed` passa a ser relativo a esse ancestral, deslocando o modal para baixo e para a direita — exatamente como mostrado na imagem.
+Adicionar verificação automática de conteúdo impróprio em todos os pontos de upload de imagens da loja do usuário:
 
-## Solução Global
+- Logo / Avatar da loja
+- Foto de capa da loja
+- Fotos da galeria
+- Imagens de produtos (na página `/gerenciar-loja/produto`)
 
-A abordagem mais robusta é atualizar o próprio componente `DialogContent` em `src/components/ui/dialog.tsx` para usar `flex items-center justify-center` na overlay e posicionamento via flexbox no conteúdo, em vez de depender de `translate`. Isso resolve **todos os modais do projeto de uma vez**, sem precisar corrigir arquivo por arquivo.
+## Decisão de Design
 
-Alternativamente (abordagem conservadora), podemos adicionar `className` de centralização em cada `DialogContent` individualmente — seguindo o padrão já aplicado nos modais admin.
+Para imagens da **loja** (diferente do perfil pessoal), a moderação irá:
 
-## Abordagem Escolhida: Corrigir na raiz — `dialog.tsx`
+1. **Bloquear** o upload e remover o arquivo do Storage se reprovado
+2. **Não banir** o usuário automaticamente — apenas impedir o upload com mensagem clara
+3. O banimento automático continua exclusivo de fotos de perfil/capa pessoal
 
-Modificar o `DialogOverlay` para usar `flex` e `items-center justify-center`, e o `DialogContent` para remover o `translate` e usar posicionamento relativo dentro do flex overlay. Isso é o padrão correto do Radix UI e resolve todos os modais sem tocar em cada arquivo individual.
-
-### `src/components/ui/dialog.tsx`
-
-**DialogOverlay** — adicionar `flex items-center justify-center`:
-```tsx
-<DialogPrimitive.Overlay
-  className={cn(
-    "fixed inset-0 z-50 bg-black/80 flex items-center justify-center ...",
-    className
-  )}
-/>
-```
-
-**DialogContent** — remover `left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%]`, trocar por posicionamento simples `relative`:
-```tsx
-<DialogPrimitive.Content
-  className={cn(
-    "relative z-50 grid w-[calc(100%-2rem)] max-w-sm sm:max-w-lg gap-4 border bg-background p-4 sm:p-6 shadow-lg ...",
-    className
-  )}
-/>
-```
+Isso evita que um comerciante seja banido por engano ao subir, por exemplo, uma foto de produto de lingerie (que a IA pode interpretar de forma errada).
 
 ## Arquivos a Modificar
 
-| Arquivo | Alteração |
+### 1. `src/hooks/useManageStore.ts`
+
+Adicionar uma função auxiliar `moderateImage` dentro do hook e chamá-la em 4 funções:
+
+**`uploadAvatar`** — após obter a URL:
+```ts
+const modResult = await moderateStoreImage(url, 'Logo da loja');
+if (!modResult) {
+  // remove arquivo do storage e retorna null
+  return null;
+}
+// continua salvando no banco
+```
+
+**`uploadCover`** — mesma lógica após obter a URL.
+
+**`addGalleryPhoto`** — mesma lógica após obter a URL.
+
+**`uploadProductImage`** — atualmente delega para `uploadImageToSupabase`. Criar uma versão com moderação: faz o upload, modera, e se reprovado apaga do Storage e retorna `''`.
+
+### Função auxiliar `moderateStoreImage`:
+```ts
+const moderateStoreImage = async (url: string, label: string): Promise<boolean> => {
+  try {
+    const { data: modResult, error } = await supabase.functions.invoke('moderate-content', {
+      body: { imageUrls: [url], title: label, description: '', userId: user?.id },
+    });
+    if (!error && modResult && modResult.safe === false) {
+      toast({
+        title: 'Imagem reprovada',
+        description: modResult.reason || 'A imagem contém conteúdo inapropriado.',
+        variant: 'destructive',
+        duration: Infinity,
+      });
+      return false;
+    }
+  } catch (e) {
+    // falha aberta: permitir upload se a moderação falhar
+  }
+  return true;
+};
+```
+
+### 2. `src/pages/ManageStoreProduct.tsx`
+
+A função `handleImageUpload` chama `uploadProductImage` do hook. Como a moderação será embutida no hook, o resultado já será controlado — se `url` for `''` (reprovada), não adiciona à lista de imagens.
+
+Adicionar feedback visual: enquanto modera, o estado `uploading` já está ativo, então o spinner já aparece.
+
+## Fluxo Completo
+
+```text
+Usuário seleciona imagem
+        ↓
+Upload para Storage (bucket)
+        ↓
+Chama moderate-content com a URL pública
+        ↓
+    ┌─────────────────┐
+    │  safe === true  │──→ Salva URL no banco → Toast de sucesso
+    └─────────────────┘
+    ┌─────────────────┐
+    │  safe === false │──→ Remove do Storage → Toast de erro → Retorna null/''
+    └─────────────────┘
+```
+
+## Arquivo Modificado
+
+| Arquivo | Mudança |
 |---|---|
-| `src/components/ui/dialog.tsx` | Mudar overlay para flex centering; remover translate do content |
+| `src/hooks/useManageStore.ts` | Adicionar `moderateStoreImage` e chamar em `uploadAvatar`, `uploadCover`, `addGalleryPhoto`, `uploadProductImage` |
 
-## Arquivos Beneficiados (sem precisar alterar)
-
-Todos os seguintes arquivos serão corrigidos automaticamente:
-
-- `src/components/profile/CoverUploadDialog.tsx` ✓
-- `src/components/profile/AvatarUploadDialog.tsx` ✓
-- `src/components/profile/PasswordChangeDialog.tsx` ✓
-- `src/components/profile/EditProfileDialog.tsx` ✓
-- `src/components/manage-store/ProductFormDialog.tsx` ✓
-- `src/components/businesses/BusinessImageUploadDialog.tsx` ✓
-- `src/components/businesses/ProductDetailsModal.tsx` ✓
-- Qualquer outro modal que use `DialogContent`
-
-## Detalhe Técnico
-
-O Radix UI's `DialogPortal` já renderiza o conteúdo diretamente no `document.body`, então o portal não é afetado por ancestrais com `transform`. O problema é apenas no método de centralização via `translate`. Ao usar flexbox na overlay (`fixed inset-0 flex items-center justify-center`), o conteúdo fica centralizado independente de qualquer contexto CSS externo — esta é a técnica mais confiável e é a recomendada pela documentação do Radix UI.
+O `ManageStoreProduct.tsx` não precisa de alteração — o controle já acontece na camada do hook.
