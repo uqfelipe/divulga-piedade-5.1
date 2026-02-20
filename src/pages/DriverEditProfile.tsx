@@ -26,6 +26,7 @@ interface DriverForm {
   vehicle_model: string;
   vehicle_color: string;
   vehicle_year: number | null;
+  vehicle_plate: string;
   avatar_url: string;
   vehicle_photo: string;
   cover_image: string;
@@ -43,7 +44,7 @@ const DriverEditProfile: React.FC = () => {
 
   const [form, setForm] = useState<DriverForm>({
     name: '', whatsapp: '', phone: '', vehicle_type: 'car', vehicle_brand: '',
-    vehicle_model: '', vehicle_color: '', vehicle_year: null,
+    vehicle_model: '', vehicle_color: '', vehicle_year: null, vehicle_plate: '',
     avatar_url: '', vehicle_photo: '', cover_image: '', bio: '', neighborhood: '', city: '',
   });
   const [loading, setLoading] = useState(true);
@@ -97,6 +98,7 @@ const DriverEditProfile: React.FC = () => {
           vehicle_model: data.vehicle_model || '',
           vehicle_color: data.vehicle_color || '',
           vehicle_year: data.vehicle_year || null,
+          vehicle_plate: data.vehicle_plate || '',
           avatar_url: data.avatar_url || '',
           vehicle_photo: data.vehicle_photo || '',
           cover_image: (data as any).cover_image || '',
@@ -154,6 +156,7 @@ const DriverEditProfile: React.FC = () => {
         vehicle_model: form.vehicle_model || null,
         vehicle_color: form.vehicle_color || null,
         vehicle_year: form.vehicle_year || null,
+        vehicle_plate: form.vehicle_plate || null,
         avatar_url: form.avatar_url || null,
         vehicle_photo: form.vehicle_photo || null,
         cover_image: form.cover_image || null,
@@ -383,6 +386,18 @@ const DriverEditProfile: React.FC = () => {
               className="mt-1"
             />
           </div>
+        </div>
+
+        <div>
+          <Label htmlFor="vehicle_plate">Placa do Veículo</Label>
+          <Input
+            id="vehicle_plate"
+            value={form.vehicle_plate}
+            onChange={e => updateField('vehicle_plate', e.target.value.toUpperCase())}
+            placeholder="ex: ABC-1D23"
+            className="mt-1"
+            maxLength={8}
+          />
         </div>
 
         {/* Botão Prévia + Salvar */}
