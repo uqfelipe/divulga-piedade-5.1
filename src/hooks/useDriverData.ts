@@ -68,6 +68,7 @@ export interface DriverData {
   vehicle_model?: string | null;
   vehicle_year?: number | null;
   vehicle_color?: string | null;
+  vehicle_plate?: string | null;
   rating: number;
   avatar_url?: string | null;
   vehicle_photo?: string | null;
@@ -135,6 +136,7 @@ export const useDriverData = (driverId: string | undefined): UseDriverDataReturn
             vehicle_model: data.vehicle_model,
             vehicle_year: data.vehicle_year,
             vehicle_color: data.vehicle_color,
+            vehicle_plate: (data as any).vehicle_plate,
             rating: data.rating || 5,
             avatar_url: data.avatar_url,
             vehicle_photo: data.vehicle_photo,
