@@ -8,19 +8,22 @@ import { supabase } from '@/integrations/supabase/client';
 const Banned: React.FC = () => {
   const { signOut, user } = useAuth();
 
-  const { data: banReason } = useQuery({
-    queryKey: ['ban-reason', user?.id],
+  const { data: banData } = useQuery({
+    queryKey: ['ban-data', user?.id],
     queryFn: async () => {
       if (!user) return null;
       const { data } = await supabase
         .from('profiles')
-        .select('ban_reason')
+        .select('ban_reason, ban_image_url')
         .eq('id', user.id)
         .single();
-      return data?.ban_reason ?? null;
+      return data ?? null;
     },
     enabled: !!user,
   });
+
+  const banReason = banData?.ban_reason ?? null;
+  const banImageUrl = (banData as { ban_reason?: string; ban_image_url?: string } | null)?.ban_image_url ?? null;
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -35,6 +38,16 @@ const Banned: React.FC = () => {
             Sua conta foi suspensa por violar os termos de uso da plataforma. 
             Se você acredita que isso foi um erro, entre em contato com o suporte.
           </p>
+          {banImageUrl && (
+            <div className="mt-3 space-y-2">
+              <p className="text-xs text-muted-foreground uppercase font-semibold tracking-wide">Conteúdo reprovado</p>
+              <img
+                src={banImageUrl}
+                alt="Conteúdo que causou o banimento"
+                className="w-full max-h-48 object-cover rounded-lg border border-destructive/30 opacity-60 grayscale"
+              />
+            </div>
+          )}
           {banReason && (
             <div className="mt-3 rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive text-left">
               <span className="font-semibold">Motivo:</span> {banReason}
