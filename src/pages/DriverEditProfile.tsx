@@ -5,34 +5,23 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Save, Loader2, Camera, Car, Image as ImageIcon, AlertCircle, Eye, Bike, Truck, Bus, Star, CheckCircle, XCircle, MapPin, Phone, MessageCircle, ChevronDown, X } from 'lucide-react';
+import { ArrowLeft, Save, Loader2, Camera, Car, Image as ImageIcon, AlertCircle, Eye, Star, Phone, MessageCircle, ChevronDown, X } from 'lucide-react';
 import { toast } from 'sonner';
 import LoadingScreen from '@/components/common/LoadingScreen';
 import { uploadImageToSupabase } from '@/utils/imageUpload';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 interface DriverForm {
   name: string;
   whatsapp: string;
   phone: string;
-  vehicle_type: string;
-  vehicle_brand: string;
-  vehicle_model: string;
-  vehicle_color: string;
-  vehicle_year: number | null;
-  vehicle_plate: string;
   avatar_url: string;
   vehicle_photo: string;
   cover_image: string;
   bio: string;
-  neighborhood: string;
-  city: string;
 }
 
 type UploadField = 'avatar_url' | 'vehicle_photo' | 'cover_image';
@@ -43,9 +32,8 @@ const DriverEditProfile: React.FC = () => {
   const { user } = useAuth();
 
   const [form, setForm] = useState<DriverForm>({
-    name: '', whatsapp: '', phone: '', vehicle_type: 'car', vehicle_brand: '',
-    vehicle_model: '', vehicle_color: '', vehicle_year: null, vehicle_plate: '',
-    avatar_url: '', vehicle_photo: '', cover_image: '', bio: '', neighborhood: '', city: '',
+    name: '', whatsapp: '', phone: '',
+    avatar_url: '', vehicle_photo: '', cover_image: '', bio: '',
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -77,7 +65,6 @@ const DriverEditProfile: React.FC = () => {
         return;
       }
 
-      // Verificar se é dono: user_id vinculado ou email correspondente
       let owner = false;
       if (data.user_id && data.user_id === user.id) {
         owner = true;
@@ -93,18 +80,10 @@ const DriverEditProfile: React.FC = () => {
           name: data.name || '',
           whatsapp: data.whatsapp || '',
           phone: data.phone || '',
-          vehicle_type: data.vehicle_type || 'car',
-          vehicle_brand: data.vehicle_brand || '',
-          vehicle_model: data.vehicle_model || '',
-          vehicle_color: data.vehicle_color || '',
-          vehicle_year: data.vehicle_year || null,
-          vehicle_plate: data.vehicle_plate || '',
           avatar_url: data.avatar_url || '',
           vehicle_photo: data.vehicle_photo || '',
           cover_image: (data as any).cover_image || '',
           bio: data.bio || '',
-          neighborhood: data.neighborhood || '',
-          city: data.city || '',
         });
       }
       setLoading(false);
@@ -151,19 +130,10 @@ const DriverEditProfile: React.FC = () => {
         name: form.name,
         whatsapp: form.whatsapp || null,
         phone: form.phone || null,
-        vehicle_type: form.vehicle_type,
-        vehicle_brand: form.vehicle_brand || null,
-        vehicle_model: form.vehicle_model || null,
-        vehicle_color: form.vehicle_color || null,
-        vehicle_year: form.vehicle_year || null,
-        vehicle_plate: form.vehicle_plate || null,
         avatar_url: form.avatar_url || null,
         vehicle_photo: form.vehicle_photo || null,
         cover_image: form.cover_image || null,
         bio: form.bio || null,
-        neighborhood: form.neighborhood || null,
-        city: form.city || null,
-        // Auto-vincula user_id na primeira vez que salva via acesso_email
         ...(!driverUserId && user ? { user_id: user.id } : {}),
       })
       .eq('id', parseInt(driverId!));
@@ -177,18 +147,7 @@ const DriverEditProfile: React.FC = () => {
     setSaving(false);
   };
 
-  const vehicleTypeMap: Record<string, { label: string; icon: React.ElementType }> = {
-    car: { label: 'Carro', icon: Car },
-    carro: { label: 'Carro', icon: Car },
-    motorcycle: { label: 'Moto', icon: Bike },
-    moto: { label: 'Moto', icon: Bike },
-    truck: { label: 'Caminhão', icon: Truck },
-    van: { label: 'Van', icon: Bus },
-  };
-
   const defaultCover = "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1200&h=400&fit=crop";
-  const previewVehicle = vehicleTypeMap[form.vehicle_type?.toLowerCase() || ''] || { label: form.vehicle_type || 'Veículo', icon: Car };
-  const PreviewVehicleIcon = previewVehicle.icon;
   const previewAvatar = form.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(form.name || 'M')}&background=random`;
   const previewCover = form.cover_image || defaultCover;
 
@@ -209,7 +168,6 @@ const DriverEditProfile: React.FC = () => {
       </div>
 
       <div className="max-w-2xl mx-auto px-4 py-6 space-y-6">
-
 
         {/* Banner / Capa */}
         <div>
@@ -242,23 +200,24 @@ const DriverEditProfile: React.FC = () => {
           </button>
         </div>
 
-        {/* Foto de Perfil */}
-        <div>
-          <Label className="mb-2 block font-medium">Foto de Perfil</Label>
-          <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={e => onFileChange(e, 'avatar_url', 'avatar')} />
-          <div className="flex items-center gap-4">
+        {/* Foto de Perfil + Foto do Veículo lado a lado */}
+        <div className="grid grid-cols-2 gap-4">
+          {/* Foto de Perfil */}
+          <div>
+            <Label className="mb-2 block font-medium">Foto de Perfil</Label>
+            <input ref={avatarInputRef} type="file" accept="image/*" className="hidden" onChange={e => onFileChange(e, 'avatar_url', 'avatar')} />
             <button
               type="button"
               onClick={() => avatarInputRef.current?.click()}
-              className="relative w-24 h-24 rounded-full border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 transition-colors overflow-hidden flex items-center justify-center bg-muted/30 shrink-0"
+              className="relative w-full h-36 rounded-xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 transition-colors overflow-hidden flex items-center justify-center bg-muted/30"
               disabled={uploading.avatar_url}
             >
               {form.avatar_url ? (
                 <img src={form.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
               ) : (
                 <div className="flex flex-col items-center gap-1 text-muted-foreground">
-                  <Camera className="h-6 w-6" />
-                  <span className="text-[10px]">Foto</span>
+                  <Camera className="h-8 w-8" />
+                  <span className="text-xs text-center">Clique para adicionar foto</span>
                 </div>
               )}
               {uploading.avatar_url && (
@@ -266,40 +225,44 @@ const DriverEditProfile: React.FC = () => {
                   <Loader2 className="h-5 w-5 animate-spin text-primary" />
                 </div>
               )}
+              {form.avatar_url && (
+                <div className="absolute bottom-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded-md">
+                  Trocar
+                </div>
+              )}
             </button>
-            <p className="text-sm text-muted-foreground">Clique na foto para alterar sua foto de perfil</p>
           </div>
-        </div>
 
-        {/* Foto do Veículo */}
-        <div>
-          <Label className="mb-2 block font-medium">Foto do Veículo</Label>
-          <input ref={vehicleInputRef} type="file" accept="image/*" className="hidden" onChange={e => onFileChange(e, 'vehicle_photo', 'post')} />
-          <button
-            type="button"
-            onClick={() => vehicleInputRef.current?.click()}
-            className="relative w-full h-44 rounded-xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 transition-colors overflow-hidden flex items-center justify-center bg-muted/30"
-            disabled={uploading.vehicle_photo}
-          >
-            {form.vehicle_photo ? (
-              <img src={form.vehicle_photo} alt="Veículo" className="w-full h-full object-cover" />
-            ) : (
-              <div className="flex flex-col items-center gap-1 text-muted-foreground">
-                <Car className="h-8 w-8" />
-                <span className="text-xs">Clique para adicionar foto do veículo</span>
-              </div>
-            )}
-            {uploading.vehicle_photo && (
-              <div className="absolute inset-0 bg-background/60 flex items-center justify-center">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              </div>
-            )}
-            {form.vehicle_photo && (
-              <div className="absolute bottom-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded-md">
-                Clique para trocar
-              </div>
-            )}
-          </button>
+          {/* Foto do Veículo */}
+          <div>
+            <Label className="mb-2 block font-medium">Foto do Veículo</Label>
+            <input ref={vehicleInputRef} type="file" accept="image/*" className="hidden" onChange={e => onFileChange(e, 'vehicle_photo', 'post')} />
+            <button
+              type="button"
+              onClick={() => vehicleInputRef.current?.click()}
+              className="relative w-full h-36 rounded-xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 transition-colors overflow-hidden flex items-center justify-center bg-muted/30"
+              disabled={uploading.vehicle_photo}
+            >
+              {form.vehicle_photo ? (
+                <img src={form.vehicle_photo} alt="Veículo" className="w-full h-full object-cover" />
+              ) : (
+                <div className="flex flex-col items-center gap-1 text-muted-foreground">
+                  <Car className="h-8 w-8" />
+                  <span className="text-xs text-center">Clique para adicionar foto</span>
+                </div>
+              )}
+              {uploading.vehicle_photo && (
+                <div className="absolute inset-0 bg-background/60 flex items-center justify-center">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                </div>
+              )}
+              {form.vehicle_photo && (
+                <div className="absolute bottom-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded-md">
+                  Trocar
+                </div>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Separador */}
@@ -326,78 +289,6 @@ const DriverEditProfile: React.FC = () => {
         <div>
           <Label htmlFor="bio">Bio</Label>
           <Textarea id="bio" value={form.bio} onChange={e => updateField('bio', e.target.value)} rows={3} placeholder="Conte um pouco sobre você..." className="mt-1" />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="neighborhood">Bairro</Label>
-            <Input id="neighborhood" value={form.neighborhood} onChange={e => updateField('neighborhood', e.target.value)} className="mt-1" />
-          </div>
-          <div>
-            <Label htmlFor="city">Cidade</Label>
-            <Input id="city" value={form.city} onChange={e => updateField('city', e.target.value)} className="mt-1" />
-          </div>
-        </div>
-
-        {/* Separador */}
-        <div className="border-t pt-2">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">Informações do Veículo</h2>
-        </div>
-
-        <div>
-          <Label>Tipo de Veículo</Label>
-          <Select value={form.vehicle_type} onValueChange={v => updateField('vehicle_type', v)}>
-            <SelectTrigger className="mt-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="car">Carro</SelectItem>
-              <SelectItem value="motorcycle">Moto</SelectItem>
-              <SelectItem value="truck">Caminhão</SelectItem>
-              <SelectItem value="van">Van</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="vehicle_brand">Marca</Label>
-            <Input id="vehicle_brand" value={form.vehicle_brand} onChange={e => updateField('vehicle_brand', e.target.value)} placeholder="ex: Toyota" className="mt-1" />
-          </div>
-          <div>
-            <Label htmlFor="vehicle_model">Modelo</Label>
-            <Input id="vehicle_model" value={form.vehicle_model} onChange={e => updateField('vehicle_model', e.target.value)} placeholder="ex: Corolla" className="mt-1" />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="vehicle_color">Cor</Label>
-            <Input id="vehicle_color" value={form.vehicle_color} onChange={e => updateField('vehicle_color', e.target.value)} placeholder="ex: Prata" className="mt-1" />
-          </div>
-          <div>
-            <Label htmlFor="vehicle_year">Ano</Label>
-            <Input
-              id="vehicle_year"
-              type="number"
-              value={form.vehicle_year || ''}
-              onChange={e => updateField('vehicle_year', e.target.value ? parseInt(e.target.value) : null)}
-              placeholder="ex: 2020"
-              className="mt-1"
-            />
-          </div>
-        </div>
-
-        <div>
-          <Label htmlFor="vehicle_plate">Placa do Veículo</Label>
-          <Input
-            id="vehicle_plate"
-            value={form.vehicle_plate}
-            onChange={e => updateField('vehicle_plate', e.target.value.toUpperCase())}
-            placeholder="ex: ABC-1D23"
-            className="mt-1"
-            maxLength={8}
-          />
         </div>
 
         {/* Botão Prévia + Salvar */}
@@ -429,7 +320,6 @@ const DriverEditProfile: React.FC = () => {
       {/* Preview Drawer */}
       <Drawer open={showPreview} onOpenChange={setShowPreview}>
         <DrawerContent className="h-[92vh] flex flex-col">
-          {/* Drawer Handle + Title */}
           <div className="flex items-center justify-between px-4 py-3 border-b shrink-0">
             <div className="flex items-center gap-2">
               <Eye className="h-4 w-4 text-muted-foreground" />
@@ -440,13 +330,11 @@ const DriverEditProfile: React.FC = () => {
             </Button>
           </div>
 
-          {/* Warning banner */}
           <div className="mx-4 mt-3 shrink-0 flex items-center gap-2 px-3 py-2 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-700 dark:text-yellow-400 text-xs">
             <AlertCircle className="h-3.5 w-3.5 shrink-0" />
             <span>Prévia — os dados só serão publicados após salvar.</span>
           </div>
 
-          {/* Scrollable preview content */}
           <div className="flex-1 overflow-y-auto">
             {/* Banner */}
             <div className="relative w-full h-48 overflow-hidden">
@@ -483,7 +371,7 @@ const DriverEditProfile: React.FC = () => {
             </div>
             <p className="px-4 mt-1 text-[11px] text-muted-foreground">Botões desativados na prévia — salve para ativar</p>
 
-            {/* Bio + badges */}
+            {/* Bio */}
             <div className="px-4 mt-4 space-y-3">
               {form.bio && (
                 <Collapsible open={bioOpen} onOpenChange={setBioOpen}>
@@ -501,67 +389,11 @@ const DriverEditProfile: React.FC = () => {
                 </Collapsible>
               )}
 
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="default" className="gap-1">
-                  <CheckCircle className="w-3 h-3" /> Disponível
-                </Badge>
-                {(form.neighborhood || form.city) && (
-                  <Badge variant="outline" className="gap-1">
-                    <MapPin className="w-3 h-3" />
-                    {[form.neighborhood, form.city].filter(Boolean).join(', ')}
-                  </Badge>
-                )}
-              </div>
-
-              {/* Vehicle info */}
-              {(form.vehicle_type || form.vehicle_brand || form.vehicle_model) && (
-                <Card className="shadow-sm border-border">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-lg font-bold flex items-center gap-2">
-                      <PreviewVehicleIcon className="w-5 h-5" />
-                      Informações do Veículo
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    {form.vehicle_photo && (
-                      <div className="mb-4 rounded-lg overflow-hidden">
-                        <img src={form.vehicle_photo} alt="Foto do veículo" className="w-full h-48 object-cover" />
-                      </div>
-                    )}
-                    <div className="grid grid-cols-2 gap-4">
-                      {form.vehicle_type && (
-                        <div>
-                          <p className="text-sm text-muted-foreground">Tipo</p>
-                          <p className="font-medium">{previewVehicle.label}</p>
-                        </div>
-                      )}
-                      {form.vehicle_brand && (
-                        <div>
-                          <p className="text-sm text-muted-foreground">Marca</p>
-                          <p className="font-medium">{form.vehicle_brand}</p>
-                        </div>
-                      )}
-                      {form.vehicle_model && (
-                        <div>
-                          <p className="text-sm text-muted-foreground">Modelo</p>
-                          <p className="font-medium">{form.vehicle_model}</p>
-                        </div>
-                      )}
-                      {form.vehicle_year && (
-                        <div>
-                          <p className="text-sm text-muted-foreground">Ano</p>
-                          <p className="font-medium">{form.vehicle_year}</p>
-                        </div>
-                      )}
-                      {form.vehicle_color && (
-                        <div>
-                          <p className="text-sm text-muted-foreground">Cor</p>
-                          <p className="font-medium">{form.vehicle_color}</p>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
+              {/* Vehicle photo preview */}
+              {form.vehicle_photo && (
+                <div className="rounded-lg overflow-hidden border border-border">
+                  <img src={form.vehicle_photo} alt="Foto do veículo" className="w-full h-48 object-cover" />
+                </div>
               )}
 
               <div className="pb-8" />
