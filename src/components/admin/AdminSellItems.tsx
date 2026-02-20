@@ -590,7 +590,7 @@ const ReportsTab: React.FC<TabProps> = ({ openLightbox }) => {
 
       {/* Clear reports dialog */}
       <AlertDialog open={clearDialog.open} onOpenChange={(open) => { if (!open) setClearDialog({ open: false, item: null }); }}>
-        <AlertDialogContent className="max-w-md p-0 overflow-hidden gap-0">
+        <AlertDialogContent className="max-w-md p-0 overflow-hidden gap-0 fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           {/* Header colorido */}
           <div className="bg-orange-500/10 border-b border-orange-500/20 px-6 py-5 flex items-start gap-4">
             <div className="p-2.5 rounded-full bg-orange-500/20 shrink-0 mt-0.5">
@@ -674,7 +674,7 @@ const ReportsTab: React.FC<TabProps> = ({ openLightbox }) => {
 
       {/* Delete item dialog */}
       <AlertDialog open={deleteDialog.open} onOpenChange={(open) => { if (!open) setDeleteDialog({ open: false, item: null }); }}>
-        <AlertDialogContent className="max-w-md p-0 overflow-hidden gap-0">
+        <AlertDialogContent className="max-w-md p-0 overflow-hidden gap-0 fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
           {/* Header */}
           <div className="bg-destructive/10 border-b border-destructive/20 px-6 py-5 flex items-start gap-4">
             <div className="p-2.5 rounded-full bg-destructive/20 shrink-0 mt-0.5">
