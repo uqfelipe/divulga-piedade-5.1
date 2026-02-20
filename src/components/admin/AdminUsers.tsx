@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { Search, Ban, CheckCircle, Eye, Newspaper, CalendarIcon, Trash2 } from 'lucide-react';
+import { Search, Ban, CheckCircle, Eye, Newspaper, CalendarIcon, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import ImageLightbox from '@/components/common/ImageLightbox';
@@ -15,7 +16,6 @@ import ElegantAlert from '@/components/common/ElegantAlert';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 
 
@@ -326,58 +326,67 @@ const AdminUsers: React.FC = () => {
         isLoading={isDeleting}
       />
 
-      {/* Ban detail dialog */}
-      <Dialog open={!!banDetailUser} onOpenChange={open => !open && setBanDetailUser(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive">
-              <Ban className="h-5 w-5" />
-              Detalhes do Banimento
-            </DialogTitle>
-          </DialogHeader>
-          {banDetailUser && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <Avatar className="h-10 w-10">
-                  <AvatarImage src={banDetailUser.avatar_url || ''} />
-                  <AvatarFallback>{banDetailUser.name?.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-medium">{banDetailUser.name}</p>
-                  <p className="text-sm text-muted-foreground">{banDetailUser.email}</p>
-                </div>
+      {/* Ban detail modal - portal to body for guaranteed centering */}
+      {banDetailUser && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center"
+          onClick={(e) => e.target === e.currentTarget && setBanDetailUser(null)}
+        >
+          <div className="absolute inset-0 bg-black/80" onClick={() => setBanDetailUser(null)} />
+          <div className="relative z-10 w-[calc(100%-2rem)] max-w-md bg-background border rounded-lg shadow-lg p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-destructive font-semibold text-lg">
+                <Ban className="h-5 w-5" />
+                Detalhes do Banimento
               </div>
-              {banDetailUser.ban_image_url && (
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Conteúdo reprovado</p>
-                  <img
-                    src={banDetailUser.ban_image_url}
-                    alt="Conteúdo que causou o banimento"
-                    className="w-full max-h-52 object-cover rounded-lg border border-destructive/30 opacity-70 grayscale cursor-pointer hover:opacity-90 transition-opacity"
-                    onClick={() => { setBanDetailUser(null); openLightbox([banDetailUser.ban_image_url!]); }}
-                  />
-                  <p className="text-xs text-muted-foreground">Clique na imagem para ampliar</p>
-                </div>
-              )}
-              {banDetailUser.ban_reason && (
-                <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
-                  <span className="font-semibold">Motivo:</span> {banDetailUser.ban_reason}
-                </div>
-              )}
-              {!banDetailUser.ban_reason && !banDetailUser.ban_image_url && (
-                <p className="text-sm text-muted-foreground">Nenhum detalhe registrado para este banimento.</p>
-              )}
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => { handleBan(banDetailUser.id, false); setBanDetailUser(null); }}
+              <button
+                onClick={() => setBanDetailUser(null)}
+                className="rounded-sm opacity-70 hover:opacity-100 transition-opacity"
               >
-                Desbanir usuário
-              </Button>
+                <X className="h-4 w-4" />
+              </button>
             </div>
-          )}
-        </DialogContent>
-      </Dialog>
+            <div className="flex items-center gap-3">
+              <Avatar className="h-10 w-10">
+                <AvatarImage src={banDetailUser.avatar_url || ''} />
+                <AvatarFallback>{banDetailUser.name?.charAt(0)}</AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="font-medium">{banDetailUser.name}</p>
+                <p className="text-sm text-muted-foreground">{banDetailUser.email}</p>
+              </div>
+            </div>
+            {banDetailUser.ban_image_url && (
+              <div className="space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Conteúdo reprovado</p>
+                <img
+                  src={banDetailUser.ban_image_url}
+                  alt="Conteúdo que causou o banimento"
+                  className="w-full max-h-52 object-cover rounded-lg border border-destructive/30 opacity-70 grayscale cursor-pointer hover:opacity-90 transition-opacity"
+                  onClick={() => { setBanDetailUser(null); openLightbox([banDetailUser.ban_image_url!]); }}
+                />
+                <p className="text-xs text-muted-foreground">Clique na imagem para ampliar</p>
+              </div>
+            )}
+            {banDetailUser.ban_reason && (
+              <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
+                <span className="font-semibold">Motivo:</span> {banDetailUser.ban_reason}
+              </div>
+            )}
+            {!banDetailUser.ban_reason && !banDetailUser.ban_image_url && (
+              <p className="text-sm text-muted-foreground">Nenhum detalhe registrado para este banimento.</p>
+            )}
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => { handleBan(banDetailUser.id, false); setBanDetailUser(null); }}
+            >
+              Desbanir usuário
+            </Button>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };
