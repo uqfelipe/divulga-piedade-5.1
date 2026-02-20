@@ -131,6 +131,12 @@ const DriverVehicleInfo: React.FC<DriverVehicleInfoProps> = ({ driver, onRefresh
                 <p className="font-medium">{driver.vehicle_color}</p>
               </div>
             )}
+            {driver.vehicle_plate && (
+              <div>
+                <p className="text-sm text-muted-foreground">Placa</p>
+                <p className="font-medium font-mono tracking-wider">{driver.vehicle_plate}</p>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
