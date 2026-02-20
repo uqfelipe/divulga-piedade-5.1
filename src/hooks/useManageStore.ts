@@ -172,10 +172,50 @@ export const useManageStore = () => {
     return ok;
   };
 
+  // Helper: moderate store image via AI (does NOT ban user — only blocks upload)
+  const moderateStoreImage = async (url: string, label: string): Promise<boolean> => {
+    try {
+      const { data: modResult, error } = await supabase.functions.invoke('moderate-content', {
+        body: { imageUrls: [url], title: label, description: '', userId: user?.id },
+      });
+      if (!error && modResult && modResult.safe === false) {
+        toast({
+          title: 'Imagem reprovada pela IA',
+          description: modResult.reason || 'A imagem contém conteúdo inapropriado e não pode ser publicada.',
+          variant: 'destructive',
+          duration: Infinity as any,
+        });
+        return false;
+      }
+    } catch (e) {
+      // Fail open: if moderation fails, allow the upload
+    }
+    return true;
+  };
+
+  // Helper: delete file from storage by URL
+  const deleteFromStorage = async (url: string, bucket: string) => {
+    try {
+      const parts = url.split(`/${bucket}/`);
+      if (parts.length > 1) {
+        await supabase.storage.from(bucket).remove([parts[1]]);
+      }
+    } catch (e) {
+      logger.error('Error deleting file from storage:', e);
+    }
+  };
+
   // Upload product image
   const uploadProductImage = async (file: File) => {
     if (!business) return '';
-    return uploadImageToSupabase(file, 'product-images', `business-${business.business_id}`, 'product');
+    const url = await uploadImageToSupabase(file, 'product-images', `business-${business.business_id}`, 'product');
+    if (!url) return '';
+    const safe = await moderateStoreImage(url, 'Imagem de produto');
+    if (!safe) {
+      await deleteFromStorage(url, 'product-images');
+      return '';
+    }
+    return url;
   };
 
   // Update store info
@@ -207,6 +247,11 @@ export const useManageStore = () => {
     try {
       const url = await uploadImageToSupabase(file, 'business-images', `business-${business.business_id}`, 'avatar');
       if (!url) throw new Error('Falha no upload');
+      const safe = await moderateStoreImage(url, 'Logo da loja');
+      if (!safe) {
+        await deleteFromStorage(url, 'business-images');
+        return null;
+      }
       const { error } = await supabase.from('business_profiles').update({ avatar_url: url }).eq('business_id', business.business_id);
       if (error) throw error;
       setBusiness(prev => prev ? { ...prev, avatar_url: url } : null);
@@ -226,6 +271,11 @@ export const useManageStore = () => {
     try {
       const url = await uploadImageToSupabase(file, 'business-images', `business-${business.business_id}`, 'cover');
       if (!url) throw new Error('Falha no upload');
+      const safe = await moderateStoreImage(url, 'Foto de capa da loja');
+      if (!safe) {
+        await deleteFromStorage(url, 'business-images');
+        return null;
+      }
       const { error } = await supabase.from('business_profiles').update({ cover_image: url }).eq('business_id', business.business_id);
       if (error) throw error;
       setBusiness(prev => prev ? { ...prev, cover_image: url } : null);
@@ -245,6 +295,11 @@ export const useManageStore = () => {
     try {
       const url = await uploadImageToSupabase(file, 'business-images', `business-${business.business_id}`, 'post');
       if (!url) throw new Error('Falha no upload');
+      const safe = await moderateStoreImage(url, 'Foto da galeria');
+      if (!safe) {
+        await deleteFromStorage(url, 'business-images');
+        return null;
+      }
       const currentPhotos = Array.isArray(business.fotos) ? business.fotos : [];
       const newPhotos = [...currentPhotos, url];
       const { error } = await supabase.from('business_profiles').update({ fotos: newPhotos as any }).eq('business_id', business.business_id);
