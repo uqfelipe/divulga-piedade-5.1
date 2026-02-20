@@ -1,97 +1,65 @@
 
-# Adicionar Moderação de IA nas Imagens da Loja
+# Corrigir Exibição da Imagem de Banimento para Imagens de Produtos da Loja
 
-## Escopo
+## Problema Identificado
 
-Adicionar verificação automática de conteúdo impróprio em todos os pontos de upload de imagens da loja do usuário:
+O fluxo atual para imagens de produtos tem exatamente o mesmo problema que foi corrigido anteriormente para avatars e capas de perfil:
 
-- Logo / Avatar da loja
-- Foto de capa da loja
-- Fotos da galeria
-- Imagens de produtos (na página `/gerenciar-loja/produto`)
+1. Upload da imagem para o bucket `product-images` → URL pública obtida
+2. `moderate-content` edge function é invocada com a URL
+3. **Edge function (servidor)**: detecta conteúdo impróprio → bane o usuário → salva a URL em `ban_image_url`
+4. **Cliente** (`useManageStore.ts`): recebe `safe === false` → **chama `deleteFromStorage`** → apaga o arquivo do bucket
 
-## Decisão de Design
+Resultado: `ban_image_url` fica salva no banco apontando para um arquivo que não existe mais → imagem quebrada na página `/banido`.
 
-Para imagens da **loja** (diferente do perfil pessoal), a moderação irá:
+O mesmo problema existe para as imagens de **logo**, **capa** e **galeria da loja** — todas chamam `deleteFromStorage` quando a moderação falha.
 
-1. **Bloquear** o upload e remover o arquivo do Storage se reprovado
-2. **Não banir** o usuário automaticamente — apenas impedir o upload com mensagem clara
-3. O banimento automático continua exclusivo de fotos de perfil/capa pessoal
+## Causa Raiz
 
-Isso evita que um comerciante seja banido por engano ao subir, por exemplo, uma foto de produto de lingerie (que a IA pode interpretar de forma errada).
+A função `moderate-content` **sempre** bane o usuário e salva `ban_image_url` quando detecta conteúdo impróprio — não importa se é perfil ou produto. O cliente não deveria apagar o arquivo, pois ele é a evidência do banimento.
 
-## Arquivos a Modificar
+## Solução
 
-### 1. `src/hooks/useManageStore.ts`
+Remover **todas** as chamadas de `deleteFromStorage` dentro dos blocos `if (!safe)` em `useManageStore.ts`. O arquivo deve permanecer no Storage como evidência, assim como foi feito com `useAvatarActions.tsx` e `useCoverActions.tsx`.
 
-Adicionar uma função auxiliar `moderateImage` dentro do hook e chamá-la em 4 funções:
+### Blocos a modificar em `src/hooks/useManageStore.ts`
 
-**`uploadAvatar`** — após obter a URL:
+**1. `uploadProductImage`** — remover:
 ```ts
-const modResult = await moderateStoreImage(url, 'Logo da loja');
-if (!modResult) {
-  // remove arquivo do storage e retorna null
-  return null;
-}
-// continua salvando no banco
+// REMOVER:
+await deleteFromStorage(url, 'product-images');
 ```
 
-**`uploadCover`** — mesma lógica após obter a URL.
-
-**`addGalleryPhoto`** — mesma lógica após obter a URL.
-
-**`uploadProductImage`** — atualmente delega para `uploadImageToSupabase`. Criar uma versão com moderação: faz o upload, modera, e se reprovado apaga do Storage e retorna `''`.
-
-### Função auxiliar `moderateStoreImage`:
+**2. `uploadAvatar`** — remover:
 ```ts
-const moderateStoreImage = async (url: string, label: string): Promise<boolean> => {
-  try {
-    const { data: modResult, error } = await supabase.functions.invoke('moderate-content', {
-      body: { imageUrls: [url], title: label, description: '', userId: user?.id },
-    });
-    if (!error && modResult && modResult.safe === false) {
-      toast({
-        title: 'Imagem reprovada',
-        description: modResult.reason || 'A imagem contém conteúdo inapropriado.',
-        variant: 'destructive',
-        duration: Infinity,
-      });
-      return false;
-    }
-  } catch (e) {
-    // falha aberta: permitir upload se a moderação falhar
-  }
-  return true;
-};
+// REMOVER:
+await deleteFromStorage(url, 'business-images');
 ```
 
-### 2. `src/pages/ManageStoreProduct.tsx`
-
-A função `handleImageUpload` chama `uploadProductImage` do hook. Como a moderação será embutida no hook, o resultado já será controlado — se `url` for `''` (reprovada), não adiciona à lista de imagens.
-
-Adicionar feedback visual: enquanto modera, o estado `uploading` já está ativo, então o spinner já aparece.
-
-## Fluxo Completo
-
-```text
-Usuário seleciona imagem
-        ↓
-Upload para Storage (bucket)
-        ↓
-Chama moderate-content com a URL pública
-        ↓
-    ┌─────────────────┐
-    │  safe === true  │──→ Salva URL no banco → Toast de sucesso
-    └─────────────────┘
-    ┌─────────────────┐
-    │  safe === false │──→ Remove do Storage → Toast de erro → Retorna null/''
-    └─────────────────┘
+**3. `uploadCover`** — remover:
+```ts
+// REMOVER:
+await deleteFromStorage(url, 'business-images');
 ```
+
+**4. `addGalleryPhoto`** — remover:
+```ts
+// REMOVER:
+await deleteFromStorage(url, 'business-images');
+```
+
+A função auxiliar `deleteFromStorage` pode ser mantida no arquivo (pode ser útil em outros contextos), mas não deve ser chamada nos fluxos de moderação.
+
+## Resultado Esperado
+
+Quando um usuário tenta subir uma imagem de produto com conteúdo pornográfico:
+1. Imagem fica armazenada no bucket `product-images` (como evidência)
+2. Edge function bane o usuário e salva a URL corretamente em `ban_image_url`
+3. Página `/banido` exibe a imagem reprovada corretamente
+4. Painel admin exibe a imagem de evidência ao clicar no badge "Banido"
 
 ## Arquivo Modificado
 
-| Arquivo | Mudança |
+| Arquivo | Alteração |
 |---|---|
-| `src/hooks/useManageStore.ts` | Adicionar `moderateStoreImage` e chamar em `uploadAvatar`, `uploadCover`, `addGalleryPhoto`, `uploadProductImage` |
-
-O `ManageStoreProduct.tsx` não precisa de alteração — o controle já acontece na camada do hook.
+| `src/hooks/useManageStore.ts` | Remover `deleteFromStorage(...)` dos 4 fluxos de moderação reprovada |
