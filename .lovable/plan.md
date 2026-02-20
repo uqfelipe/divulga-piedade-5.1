@@ -1,110 +1,49 @@
 
-# Auto-banimento por Conteúdo Impróprio via IA
+# Corrigir Posicionamento do Modal de Detalhes do Banimento
 
-## Objetivo
+## Problema
 
-Quando o Gemini reprovar um anúncio por conteúdo pornográfico ou +18, o usuário será automaticamente banido da plataforma, receberá uma notificação no sistema e será redirecionado para a página `/banido`.
+O modal "Detalhes do Banimento" em `src/components/admin/AdminUsers.tsx` está sendo renderizado fora do centro da tela (deslocado para baixo), como mostrado na imagem. Isso ocorre porque o `DialogContent` padrão usa `fixed left-[50%] top-[50%] translate-x-[-50%] translate-y-[-50%]`, mas o contexto do painel admin pode ter um ancestral com `transform` ou `overflow` que interfere com o posicionamento `fixed`.
 
-## Como funciona o sistema de banimento atual
+## Solução
 
-O sistema já possui toda a infraestrutura necessária:
-- Coluna `is_banned` e `ban_reason` na tabela `profiles`
-- Página `/banido` (`src/pages/Banned.tsx`)
-- O router verifica `is_banned` e redireciona automaticamente para `/banido`
-- `SUPABASE_SERVICE_ROLE_KEY` já está configurado como secret
+Substituir o componente `Dialog` padrão do Radix UI por um modal customizado com posicionamento fixo explícito e garantido, seguindo o mesmo padrão já utilizado no projeto para modais administrativos (conforme memória `ui/admin/centered-modals`): `fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2`.
 
 ## O que será alterado
 
-### 1. Edge Function `moderate-content/index.ts`
+### `src/components/admin/AdminUsers.tsx`
 
-A função receberá um campo adicional `userId` no body. Quando `safe = false`, ela usará o **Service Role Key** para:
+Substituir o bloco do `<Dialog>` / `<DialogContent>` (linhas 330–380) por um modal renderizado diretamente com `AnimatePresence` e `motion.div` do framer-motion, ou por um `DialogContent` com a classe de posicionamento sobrescrita.
 
-1. Atualizar `profiles` SET `is_banned = true`, `ban_reason = "Tentativa de publicar conteúdo impróprio/pornográfico detectada pela IA"`
-2. Inserir uma notificação na tabela `notifications` informando o motivo do banimento
+A forma mais simples e segura é passar uma `className` customizada ao `DialogContent` que sobrescreva o `top-[50%]` e garanta centralização vertical explícita:
 
-A resposta continuará retornando `{ safe: false, reason: "..." }` para o frontend, que já trata esse caso. O banimento acontece **dentro da Edge Function** com privilégios de service role, impossibilitando que o frontend contorne.
-
-### 2. `src/pages/CreateSellItem.tsx`
-
-Adicionar o `user?.id` ao body da chamada da edge function `moderate-content`:
-
-```typescript
-const modResponse = await supabase.functions.invoke('moderate-content', {
-  body: {
-    imageUrls,
-    title: data.title,
-    description: data.description,
-    userId: user?.id,  // <-- novo campo
-  },
-});
+```tsx
+<DialogContent className="max-w-md fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
 ```
 
-Após a resposta de reprovação, o frontend não precisa fazer mais nada — o router já detecta `is_banned = true` e redireciona automaticamente para `/banido` na próxima verificação de rota.
+Porém, como o componente `DialogContent` em `src/components/ui/dialog.tsx` já aplica essas classes internamente via `cn()`, e o problema pode ser causado por um ancestral com `transform`, a solução mais robusta é **usar o portal diretamente** renderizando o modal como um elemento `fixed` com `z-[9999]` fora do fluxo do DOM do painel admin, sem depender do `DialogContent` padrão.
 
-## Fluxo completo
+### Abordagem escolhida
 
-```text
-Usuário tenta publicar conteúdo +18
-  → Upload de imagens feito
-  → Frontend chama moderate-content com userId
-      → Gemini analisa e retorna safe: false
-      → Edge Function bane o usuário via service role:
-          UPDATE profiles SET is_banned = true, ban_reason = "..." WHERE id = userId
-          INSERT INTO notifications (...)
-      → Retorna { safe: false, reason: "..." }
-  → Frontend exibe toast de reprovação (duração infinita)
-  → Router detecta is_banned = true na próxima verificação
-  → Usuário é redirecionado para /banido automaticamente
+Manter o `Dialog` do Radix (para garantir acessibilidade e fechar ao clicar fora), mas passar `className` ao `DialogContent` que force `top-1/2` e `-translate-y-1/2` com maior especificidade usando Tailwind:
+
+```tsx
+<DialogContent 
+  className="max-w-md !fixed !left-1/2 !top-1/2 !-translate-x-1/2 !-translate-y-1/2 !translate-y-[-50%]"
+>
 ```
 
-## Detalhes técnicos da Edge Function
+Se isso não resolver (por conta de um ancestral com `transform`), alternativamente usaremos um portal manual com `createPortal` do React renderizando um `div` com `position: fixed` diretamente no `document.body`, que ignora qualquer ancestral com `transform`.
 
-```typescript
-// Após confirmar safe = false:
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
-const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-
-if (userId && SUPABASE_URL && SERVICE_ROLE_KEY) {
-  // Banir o usuário
-  await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
-    method: 'PATCH',
-    headers: {
-      'apikey': SERVICE_ROLE_KEY,
-      'Authorization': `Bearer ${SERVICE_ROLE_KEY}`,
-      'Content-Type': 'application/json',
-      'Prefer': 'return=minimal',
-    },
-    body: JSON.stringify({
-      is_banned: true,
-      ban_reason: `Banido automaticamente pela IA: ${result.reason}`,
-      banned_at: new Date().toISOString(),
-    }),
-  });
-
-  // Criar notificação
-  await fetch(`${SUPABASE_URL}/rest/v1/notifications`, {
-    method: 'POST',
-    headers: { ... },
-    body: JSON.stringify({
-      user_id: userId,
-      title: 'Conta suspensa',
-      message: `Sua conta foi suspensa automaticamente por tentativa de publicar conteúdo impróprio: ${result.reason}`,
-      type: 'warning',
-      action_url: '/banido',
-    }),
-  });
-}
-```
-
-## Arquivos modificados
+## Arquivo modificado
 
 | Arquivo | Alteração |
 |---|---|
-| `supabase/functions/moderate-content/index.ts` | Adicionar lógica de auto-banimento via service role quando `safe = false` |
-| `src/pages/CreateSellItem.tsx` | Passar `userId` no body da chamada à edge function |
+| `src/components/admin/AdminUsers.tsx` | Sobrescrever o posicionamento do `DialogContent` do modal de banimento, garantindo centralização vertical e horizontal na viewport |
 
-## Segurança
+## Detalhes técnicos
 
-- O banimento é feito **server-side** com service role key, não pode ser contornado pelo cliente
-- Admins e moderadores não serão banidos (a checagem de `isAdmin/isModerator` já impede que cheguem à moderação — mas podemos adicionar uma guarda na edge function para não banir quem tem papel admin/moderator)
-- O sistema já redireciona automaticamente usuários banidos via o router
+- O `DialogPrimitive.Content` do Radix UI já usa `Portal` internamente, portanto o modal é renderizado fora da árvore DOM do componente pai
+- O problema real é que as classes Tailwind `top-[50%]` e `translate-y-[-50%]` estão sendo aplicadas, mas a classe personalizada do `DialogContent` em `dialog.tsx` inclui `fixed left-[50%] top-[50%]` — se um ancestral tiver um `transform` CSS aplicado (comum em animações framer-motion), o `position: fixed` passa a ser relativo a esse ancestral em vez de à viewport
+- A solução é adicionar `overflow: auto` no container ou garantir que nenhum ancestral do portal tenha `transform` ativo — mas como o portal já renderiza fora da árvore, o mais provável é que o próprio `DialogOverlay` ou alguma classe esteja com altura incorreta
+- Vamos também testar adicionando `align` via flex na overlay para forçar o centramento via flexbox em vez de `translate`, que é mais robusto
