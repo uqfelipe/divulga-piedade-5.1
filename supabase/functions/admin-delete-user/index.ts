@@ -194,7 +194,7 @@ Deno.serve(async (req) => {
     const { error: e18 } = await adminClient.from('account_recovery').delete().eq('user_id', targetUserId);
     if (e18) errors.push(`account_recovery: ${e18.message}`);
 
-    // 19. Delete storage files (avatars, profile-covers, posts-images)
+    // 19. Delete storage files for user buckets
     const buckets = ['avatars', 'profile-covers', 'posts-images'];
     for (const bucket of buckets) {
       const { data: files } = await adminClient.storage.from(bucket).list(targetUserId);
@@ -202,13 +202,40 @@ Deno.serve(async (req) => {
         const paths = files.map((f) => `${targetUserId}/${f.name}`);
         await adminClient.storage.from(bucket).remove(paths);
       }
-      // Also try root-level file (e.g. avatars/{userId}.jpg)
+      // Also try root-level files named after the userId
       const { data: rootFiles } = await adminClient.storage.from(bucket).list('', {
         search: targetUserId,
       });
       if (rootFiles && rootFiles.length > 0) {
         const paths = rootFiles.map((f) => f.name);
         await adminClient.storage.from(bucket).remove(paths);
+      }
+    }
+
+    // 19b. Delete product-images from user's businesses
+    const { data: userBusinesses } = await adminClient
+      .from('business_profiles')
+      .select('business_id, products')
+      .eq('user_id', targetUserId);
+
+    if (userBusinesses) {
+      for (const biz of userBusinesses) {
+        const products = biz.products as Array<{ image?: string }> | null;
+        if (!products || products.length === 0) continue;
+
+        const imageUrls = products
+          .map((p) => p.image)
+          .filter((url): url is string => !!url);
+
+        const paths = imageUrls.map((url) => {
+          // Extract path from Supabase storage URL
+          const match = url.match(/product-images\/(.+)$/);
+          return match ? match[1] : null;
+        }).filter((p): p is string => !!p);
+
+        if (paths.length > 0) {
+          await adminClient.storage.from('product-images').remove(paths);
+        }
       }
     }
 
