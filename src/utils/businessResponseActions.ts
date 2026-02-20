@@ -23,8 +23,7 @@ export async function submitBusinessResponse({
     throw new Error('A resposta deve ter no máximo 500 caracteres');
   }
   
-  // Chamar função do banco
-  const { error } = await (supabase.rpc as any)('respond_to_business_review', {
+  const { error } = await supabase.rpc('respond_to_business_review', {
     p_business_id: businessId,
     p_review_id: reviewId,
     p_response: trimmedResponse
@@ -42,7 +41,7 @@ export async function updateBusinessResponse({
   if (trimmedResponse.length < 10) throw new Error('A resposta deve ter no mínimo 10 caracteres');
   if (trimmedResponse.length > 500) throw new Error('A resposta deve ter no máximo 500 caracteres');
 
-  const { error } = await (supabase.rpc as any)('update_business_review_response', {
+  const { error } = await supabase.rpc('update_business_review_response', {
     p_business_id: businessId,
     p_review_id: reviewId,
     p_response: trimmedResponse,
@@ -59,7 +58,7 @@ export async function deleteBusinessResponse({
   businessId,
   reviewId,
 }: DeleteBusinessResponseParams) {
-  const { error } = await (supabase.rpc as any)('delete_business_review_response', {
+  const { error } = await supabase.rpc('delete_business_review_response', {
     p_business_id: businessId,
     p_review_id: reviewId,
   });
@@ -67,7 +66,7 @@ export async function deleteBusinessResponse({
 }
 
 export async function checkUserCanRespond(businessId: number): Promise<boolean> {
-  const { data, error } = await (supabase.rpc as any)('can_edit_business', {
+  const { data, error } = await supabase.rpc('can_edit_business', {
     p_business_id: businessId
   });
   if (error) {
