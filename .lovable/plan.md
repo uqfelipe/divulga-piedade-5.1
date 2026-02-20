@@ -1,99 +1,102 @@
 
-# Edição de Perfil pelo Motorista
+# Preview do Perfil Público na Página de Edição do Motorista
 
-## Situação atual
+## O que será feito
 
-O motorista hoje só consegue:
-- Ligar/desligar disponibilidade (toggle no próprio perfil público)
-- Nada mais — toda edição de dados, fotos e veículo é feita exclusivamente pelo admin em `/admin/drivers/edit/:id`
+Adicionar um botão "Pré-visualizar perfil" na página `/driver/:driverId/edit` que abre um drawer (painel deslizante de baixo para cima) mostrando exatamente como o perfil público aparecerá para os clientes — usando os dados do formulário atual, em tempo real, sem precisar salvar antes.
 
-A permissão de "dono" já existe (`isOwner` em `DriverProfileHeader.tsx`): verifica se `user.id === driver.user_id` OU se o email do usuário coincide com `acesso_email` do motorista.
+## Por que drawer e não modal ou nova aba
 
-## Objetivo
+- O conteúdo do perfil (banner, avatar, bio, veículo) é vertical e longo — um drawer de altura total é o formato mais natural no mobile
+- O motorista pode fechar e continuar editando sem perder o estado do formulário
+- Evita abrir nova aba (que mostraria os dados salvos, não os dados sendo editados)
 
-Criar uma página `/driver/:driverId/edit` acessível apenas pelo motorista dono, com as mesmas capacidades do formulário admin mas sem campos sensíveis (placa, CNH). Adicionar um botão "Editar perfil" visível apenas para o dono na página pública do motorista.
+## Componente de Preview
 
-## Arquivos que serão criados/alterados
+Será criado um componente interno `DriverProfilePreview` dentro de `DriverEditProfile.tsx` (sem criar arquivo novo, para manter tudo coeso). Ele renderiza os mesmos elementos visuais do perfil público:
 
-| Arquivo | Ação |
+**Seção 1 — Header (espelho do `DriverProfileHeader`):**
+- Banner com overlay de gradiente
+- Avatar sobreposto ao banner (estilo idêntico)
+- Nome do motorista
+- Estrelas (nota fixa como "Seu perfil — sem avaliações ainda" se ainda não tiver nota)
+
+**Seção 2 — Bio (espelho do `DriverVehicleInfo`):**
+- Caixa de bio com texto colapsável (se houver bio)
+- Badges: disponibilidade e localização (bairro/cidade)
+
+**Seção 3 — Veículo (espelho do `DriverVehicleInfo`):**
+- Foto do veículo (se houver)
+- Grid com tipo, marca, modelo, cor e ano
+
+**Nota de rodapé:**
+- Banner informativo cinza: "Esta é uma prévia. Os dados só serão publicados após salvar."
+
+## Onde fica o botão
+
+No header sticky da página de edição, ao lado do botão voltar:
+
+```
+← Editar meu perfil          [👁 Prévia]
+```
+
+Ou, alternativamente, antes do botão "Salvar Alterações" no final da página — ambos são boas posições. Será colocado **nos dois lugares**: um ícone pequeno no header e um botão outline completo logo acima do botão salvar.
+
+## Mapeamento de dados do formulário para o preview
+
+| Campo no formulário | Exibido no preview como |
 |---|---|
-| `src/pages/DriverEditProfile.tsx` | Nova página de edição |
-| `src/components/drivers/profile/DriverProfileHeader.tsx` | Adicionar botão "Editar perfil" para o dono |
-| `src/routes/index.tsx` | Registrar a nova rota protegida |
+| `form.cover_image` | Banner de capa |
+| `form.avatar_url` | Avatar circular |
+| `form.name` | Nome do motorista |
+| `form.bio` | Caixa de bio |
+| `form.neighborhood` + `form.city` | Linha de localização |
+| `form.vehicle_type` | Tipo de veículo com ícone |
+| `form.vehicle_brand` | Marca |
+| `form.vehicle_model` | Modelo |
+| `form.vehicle_color` | Cor |
+| `form.vehicle_year` | Ano |
+| `form.vehicle_photo` | Foto do veículo |
+| `form.whatsapp` | Botão WhatsApp (desativado no preview) |
+| `form.phone` | Botão Ligar (desativado no preview) |
 
-## Detalhes da nova página `/driver/:driverId/edit`
+## Arquivo alterado
 
-### Proteção de acesso
-A página verifica se o usuário logado é dono do perfil (mesma lógica do `isOwner` já existente). Se não for, redireciona para `/driver/:id`.
+Apenas **`src/pages/DriverEditProfile.tsx`** — nenhum outro arquivo precisa ser tocado.
 
-### Campos disponíveis para o motorista editar
+## Detalhes de implementação
 
-**Fotos (upload para bucket `driver-documents`):**
-- Banner/Capa (`cover_image`) — preset `cover`
-- Foto de perfil (`avatar_url`) — preset `avatar`
-- Foto do veículo (`vehicle_photo`) — preset `post`
-
-**Informações pessoais:**
-- Nome (`name`)
-- WhatsApp (`whatsapp`)
-- Telefone (`phone`)
-- Bio (`bio`)
-- Bairro (`neighborhood`)
-- Cidade (`city`)
-
-**Informações do veículo:**
-- Tipo (`vehicle_type`) — select: Carro / Moto / Caminhão / Van
-- Marca (`vehicle_brand`)
-- Modelo (`vehicle_model`)
-- Cor (`vehicle_color`)
-- Ano (`vehicle_year`)
-
-**Campos que o motorista NÃO pode editar** (apenas admin): placa (`vehicle_plate`), CPF, CNH, email de acesso (`acesso_email`), expiração.
-
-### UX da página
-- Header com botão Voltar e título "Editar meu perfil"
-- Preview visual do banner e avatar durante edição
-- Botão "Salvar alterações" que faz UPDATE na tabela `drivers` via `.eq('id', driverId)` — a RLS `Users can update their own driver profile` já permite (`user_id = auth.uid()`)
-- Toast de sucesso → navega de volta para `/driver/:driverId`
-
-### Botão no perfil público
-Em `DriverProfileHeader.tsx`, quando `isOwner === true`, adicionar após o toggle de disponibilidade um botão:
-```
-<Button variant="outline" size="sm" onClick={() => navigate(`/driver/${driver.id}/edit`)}>
-  <Settings className="w-4 h-4 mr-2" /> Editar perfil
-</Button>
-```
-
-### Rota registrada
 ```tsx
-<Route path="/driver/:driverId/edit" element={
-  <ProtectedRoute>
-    <Suspense fallback={<LoadingScreen />}>
-      <DriverEditProfile />
-    </Suspense>
-  </ProtectedRoute>
-} />
+// Estado adicionado
+const [showPreview, setShowPreview] = useState(false);
+
+// Componente de preview (dentro do mesmo arquivo)
+const vehicleTypeMap = {
+  car: { label: 'Carro', icon: Car },
+  motorcycle: { label: 'Moto', icon: Bike },
+  truck: { label: 'Caminhão', icon: Truck },
+  van: { label: 'Van', icon: Bus },
+};
+
+// Drawer usando Vaul (já instalado no projeto)
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 ```
 
-## Fluxo completo
+O `Vaul` (drawer) já está instalado como dependência e disponível via `@/components/ui/drawer`. Será usado com `snapPoints` para abrir em tela quase-cheia (90% da altura) no mobile.
 
-```text
-Motorista acessa /driver/2
-  → isOwner = true
-  → Vê toggle de disponibilidade
-  → Vê botão "Editar perfil"
-  → Clica no botão
-  → Vai para /driver/2/edit
-    → Carrega dados atuais do banco
-    → Edita fotos, bio, veículo
-    → Clica "Salvar"
-    → UPDATE na tabela drivers (RLS permite)
-    → Toast "Perfil atualizado"
-    → Volta para /driver/2 com dados atualizados
-```
+## Ícones novos necessários
 
-## Segurança
+Serão importados do `lucide-react` (já instalado):
+- `Eye` — botão de pré-visualizar
+- `Bike`, `Truck`, `Bus` — ícones de veículos (mesmos usados em `DriverVehicleInfo`)
+- `MapPin`, `CheckCircle`, `Phone`, `MessageCircle` — detalhes do perfil
+- `Star` — avaliação
 
-- A RLS `Users can update their own driver profile` já garante que só `user_id = auth.uid()` pode fazer UPDATE — sem necessidade de migração.
-- Motoristas com `acesso_email` (sem `user_id` vinculado) podem ver o botão mas ao salvar o UPDATE falharia pela RLS. Para cobrir esse caso, a página verificará se o usuário tem `user_id` vinculado e, se não tiver, exibirá uma mensagem orientando a entrar em contato com o admin.
-- Campos sensíveis (placa, CNH, email de acesso, expiração) não são expostos na interface do motorista.
+## UX final
+
+1. Motorista edita nome, troca foto, preenche bio
+2. Clica em "Prévia" (header ou botão acima do salvar)
+3. Drawer desliza de baixo para cima mostrando o perfil exatamente como os clientes vão ver
+4. Banner amarelo no topo do drawer: "Prévia — dados não salvos ainda"
+5. Botões de contato aparecem mas estão desabilitados com tooltip "Salve para ativar"
+6. Fecha o drawer → continua editando → salva quando satisfeito
