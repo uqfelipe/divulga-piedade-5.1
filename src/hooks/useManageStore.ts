@@ -193,17 +193,6 @@ export const useManageStore = () => {
     return true;
   };
 
-  // Helper: delete file from storage by URL
-  const deleteFromStorage = async (url: string, bucket: string) => {
-    try {
-      const parts = url.split(`/${bucket}/`);
-      if (parts.length > 1) {
-        await supabase.storage.from(bucket).remove([parts[1]]);
-      }
-    } catch (e) {
-      logger.error('Error deleting file from storage:', e);
-    }
-  };
 
   // Upload product image
   const uploadProductImage = async (file: File) => {

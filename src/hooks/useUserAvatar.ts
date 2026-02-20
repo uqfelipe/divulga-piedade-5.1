@@ -57,39 +57,6 @@ export const useUserAvatar = (userId?: string) => {
     };
 
     fetchAvatar();
-
-    // Setup realtime listener para atualizar avatar quando perfil mudar
-    if (!userId) return;
-
-    const channel = supabase
-      .channel(`profile-avatar-${userId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'profiles',
-          filter: `id=eq.${userId}`,
-        },
-        (payload) => {
-          logger.log('Profile updated, refreshing avatar...', payload);
-          const newProfile = payload.new as { avatar_url?: string; name?: string };
-          
-          if (newProfile?.avatar_url) {
-            const avatarWithTimestamp = newProfile.avatar_url.includes('?') 
-              ? `${newProfile.avatar_url}&t=${Date.now()}`
-              : `${newProfile.avatar_url}?t=${Date.now()}`;
-            setAvatarUrl(avatarWithTimestamp);
-          } else if (newProfile?.name) {
-            setAvatarUrl(`https://ui-avatars.com/api/?name=${encodeURIComponent(newProfile.name)}&background=random`);
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, [userId]);
 
   return { avatarUrl, loading };

@@ -9,42 +9,6 @@ import { isBusinessOpen } from '@/lib/utils';
 import { useBusinessAnalytics } from '@/hooks/useBusinessAnalytics';
 import { logger } from '@/utils/logger';
 
-// Mock products data (will be replaced by JSONB data)
-const mockProducts: Product[] = [
-  {
-    id: "1",
-    name: "Hambúrguer Artesanal",
-    price: 25.90,
-    description: "Pão brioche, 150g de carne bovina, queijo cheddar, bacon e molho especial",
-    image: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=500&q=80",
-    businessId: 1
-  },
-  {
-    id: "2",
-    name: "Batata Frita Grande",
-    price: 15.90,
-    description: "Batata frita crocante com tempero da casa",
-    image: "https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=500&q=80",
-    businessId: 1
-  },
-  {
-    id: "3",
-    name: "Milkshake de Chocolate",
-    price: 18.90,
-    description: "Milkshake de chocolate com calda e chantilly",
-    image: "https://images.unsplash.com/photo-1579954115545-a95591f28bfc?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=500&q=80",
-    businessId: 1
-  },
-  {
-    id: "4",
-    name: "Combo Família",
-    price: 89.90,
-    description: "4 hambúrgueres, 2 batatas grandes e 2 refrigerantes",
-    image: "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=500&q=80",
-    businessId: 1
-  },
-];
-
 export function useBusinessProfile(id: string | undefined) {
   const [business, setBusiness] = useState<any>(null);
   const [loading, setLoading] = useState(true);

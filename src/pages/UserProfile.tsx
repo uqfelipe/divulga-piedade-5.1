@@ -9,17 +9,12 @@ import UserProfileHeader from "@/components/profile/UserProfileHeader";
 import UserProfileTabs from "@/components/profile/UserProfileTabs";
 import UserProfileSkeleton from "@/components/profile/UserProfileSkeleton";
 import UserProfileError from "@/components/profile/UserProfileError";
-import ProfileCover from "@/components/profile/ProfileCover";
-import { calculateAge, isPublicProfileComplete } from "@/utils/profileUtils";
-
-
-
+import { calculateAge } from "@/utils/profileUtils";
 
 const UserProfile = () => {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
   const { profile, sellItems, loading, error } = useUserProfile(userId || "");
-
 
   const handleBackClick = () => navigate(-1);
 
@@ -50,27 +45,6 @@ const UserProfile = () => {
   const avatarUrl = profile.avatar_url 
     ? `${profile.avatar_url}?t=${Date.now()}`
     : `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=random`;
-
-  const isVerified = profile.is_verified && profile.verified_expires_at && new Date(profile.verified_expires_at) > new Date();
-
-  const displayProfile = {
-    name: profile.name || '',
-    email: profile.email || '',
-    cpf: profile.cpf || '',
-    whatsapp: profile.whatsapp || '',
-    city: profile.city || '',
-    neighborhood: profile.neighborhood || '',
-    street: profile.street || '',
-    number: profile.number || '',
-    bio: profile.bio || '',
-    instagram: profile.instagram || '',
-    relationshipStatus: profile.relationship_status || '',
-    birthday: profile.birthday || '',
-    religion: profile.religion || '',
-    gender: profile.gender || '',
-  };
-
-  const profileComplete = isPublicProfileComplete(profile);
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -109,7 +83,6 @@ const UserProfile = () => {
               age={age}
             />
 
-
             {/* Contact Info Cards */}
             <div className="mt-2 w-full max-w-sm space-y-2">
               {/* Username */}
@@ -119,7 +92,6 @@ const UserProfile = () => {
                   <span className="text-sm text-foreground truncate">{profile.username}</span>
                 </div>
               )}
-
 
               {/* Instagram */}
               {profile.instagram && (
@@ -140,13 +112,9 @@ const UserProfile = () => {
 
           {/* Content below */}
           <div className="px-4 md:px-6 mt-6 max-w-sm mx-auto pb-12">
-            
             {/* Tabs */}
             <UserProfileTabs 
-              userId={userId || ""}
-              displayProfile={displayProfile}
               sellItems={sellItems}
-              isProfileComplete={profileComplete}
             />
           </div>
         </div>

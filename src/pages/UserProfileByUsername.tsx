@@ -10,8 +10,6 @@ import UserProfileTabs from '@/components/profile/UserProfileTabs';
 import UserProfileSkeleton from '@/components/profile/UserProfileSkeleton';
 import UserProfileError from '@/components/profile/UserProfileError';
 import { SellItem } from '@/hooks/useSellItems';
-import { calculateAge } from '@/utils/profileUtils';
-
 
 const UserProfileByUsername = () => {
   const { username } = useParams<{ username: string }>();
@@ -39,8 +37,6 @@ const UserProfileByUsername = () => {
     enabled: !!username
   });
 
-
-
   const { data: sellItems = [] } = useQuery<SellItem[]>({
     queryKey: ['user-sell-items', profile?.id],
     queryFn: async () => {
@@ -58,8 +54,6 @@ const UserProfileByUsername = () => {
     },
     enabled: !!profile?.id
   });
-
-  // Note: birthday is not available in public view for privacy reasons
 
   const handleBackClick = () => navigate(-1);
 
@@ -85,31 +79,8 @@ const UserProfileByUsername = () => {
     );
   }
 
-  // Age is not available in public view (birthday is private)
-  const age = null;
   const displayName = profile.name || "Usuário";
   const avatarUrl = profile.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=random`;
-
-  // Create the displayProfile object using only public fields
-  // Private data (email, cpf, whatsapp, etc.) is not exposed in public profiles
-  const displayProfile = {
-    name: profile.name || '',
-    email: '', // Not available in public view
-    cpf: '', // Not available in public view
-    whatsapp: '', // Not available in public view
-    city: profile.city || '',
-    neighborhood: profile.neighborhood || '',
-    street: '', // Not available in public view
-    number: '', // Not available in public view
-    bio: profile.bio || '',
-    instagram: '', // Not available in public view
-    relationshipStatus: '', // Not available in public view
-    birthday: '', // Not available in public view
-    religion: '', // Not available in public view
-    gender: '', // Not available in public view
-  };
-
-  // Profile completeness cannot be verified with public view data — assume complete for display
 
   return (
     <div className="flex flex-col min-h-screen bg-gradient-to-b from-background via-background to-secondary/5">
@@ -141,16 +112,12 @@ const UserProfileByUsername = () => {
           } as any}
           displayName={displayName}
           avatarUrl={avatarUrl}
-          age={age}
+          age={null}
         />
         
-        {/* Tabs com informações do usuário, posts e itens à venda */}
+        {/* Tabs com informações do usuário e itens à venda */}
         <UserProfileTabs 
-          userId={profile?.id || ""}
-          displayProfile={displayProfile}
-          
           sellItems={sellItems}
-          isProfileComplete={true}
         />
       </main>
 
