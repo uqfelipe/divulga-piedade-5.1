@@ -253,6 +253,7 @@ const CreateSellItem: React.FC = () => {
             imageUrls,
             title: data.title,
             description: data.description,
+            userId: user?.id,
           },
         });
 

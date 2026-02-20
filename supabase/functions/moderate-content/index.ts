@@ -16,7 +16,7 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
-    const { imageUrls, title, description } = await req.json();
+    const { imageUrls, title, description, userId } = await req.json();
 
     // Build user content array: text first, then images
     const userContent: any[] = [
@@ -146,6 +146,61 @@ Use a função moderate_result para retornar sua decisão. Seja justo e não rep
     }
 
     console.log('Moderation result:', JSON.stringify(result));
+
+    // Auto-ban user if content is unsafe
+    if (!result.safe && userId) {
+      const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+      const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+      if (SUPABASE_URL && SERVICE_ROLE_KEY) {
+        const serviceHeaders = {
+          'apikey': SERVICE_ROLE_KEY,
+          'Authorization': `Bearer ${SERVICE_ROLE_KEY}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        };
+
+        // Check if user is admin or moderator before banning
+        const roleCheck = await fetch(`${SUPABASE_URL}/rest/v1/user_roles?user_id=eq.${userId}&select=role`, {
+          headers: serviceHeaders,
+        });
+        const roles = await roleCheck.json();
+        const isPrivileged = Array.isArray(roles) && roles.some((r: { role: string }) =>
+          r.role === 'admin' || r.role === 'moderator'
+        );
+
+        if (!isPrivileged) {
+          // Ban the user
+          await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${userId}`, {
+            method: 'PATCH',
+            headers: serviceHeaders,
+            body: JSON.stringify({
+              is_banned: true,
+              ban_reason: `Banido automaticamente pela IA: ${result.reason}`,
+              banned_at: new Date().toISOString(),
+            }),
+          });
+
+          // Create ban notification
+          await fetch(`${SUPABASE_URL}/rest/v1/notifications`, {
+            method: 'POST',
+            headers: serviceHeaders,
+            body: JSON.stringify({
+              user_id: userId,
+              title: 'Conta suspensa',
+              message: `Sua conta foi suspensa automaticamente por tentativa de publicar conteúdo impróprio: ${result.reason}`,
+              type: 'warning',
+              action_url: '/banido',
+              can_delete: false,
+            }),
+          });
+
+          console.log(`User ${userId} auto-banned for inappropriate content.`);
+        } else {
+          console.log(`User ${userId} is admin/moderator, skipping auto-ban.`);
+        }
+      }
+    }
 
     return new Response(JSON.stringify(result), {
       status: 200,
