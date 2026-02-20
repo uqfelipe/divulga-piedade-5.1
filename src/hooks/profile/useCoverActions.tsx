@@ -89,8 +89,6 @@ export const useCoverActions = () => {
         });
 
         if (!modError && modResult && modResult.safe === false) {
-          // Remover imagem do storage pois foi reprovada
-          await supabase.storage.from('profile-covers').remove([fileName]);
           toast({
             title: "Imagem reprovada",
             description: modResult.reason || "Sua foto de capa foi reprovada por conter conteúdo inapropriado.",

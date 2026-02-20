@@ -101,11 +101,6 @@ export const useAvatarActions = () => {
             });
 
             if (!modError && modResult && modResult.safe === false) {
-              // Remover imagem do storage pois foi reprovada
-              const filePath = uploadedUrl.split('/avatars/')[1]?.split('?')[0];
-              if (filePath) {
-                await supabase.storage.from('avatars').remove([filePath]);
-              }
               toast({
                 title: "Imagem reprovada",
                 description: modResult.reason || "Sua foto de perfil foi reprovada por conter conteúdo inapropriado.",
