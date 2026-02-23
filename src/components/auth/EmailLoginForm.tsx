@@ -34,17 +34,21 @@ const EmailLoginForm = () => {
     try {
       const { error } = await signInWithGoogle();
       if (error) {
+        const silentCodes = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'];
+        if (silentCodes.includes(error?.code)) return;
         toast({
           title: "Erro no login com Google",
           description: error.message || "Não foi possível entrar com o Google.",
           variant: "destructive",
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       logger.error("Google login error:", error);
+      const silentCodes = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'];
+      if (silentCodes.includes(error?.code)) return;
       toast({
         title: "Erro no login com Google",
-        description: "Ocorreu um erro ao tentar fazer login com o Google.",
+        description: error?.message || "Ocorreu um erro ao tentar fazer login com o Google.",
         variant: "destructive",
       });
     } finally {
