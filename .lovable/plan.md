@@ -1,65 +1,26 @@
 
 
-## Problema Real
+## Trocar o authDomain do Firebase
 
-O codigo atual faz:
-```
-const idToken = await result.user.getIdToken();
-```
+### O que sera feito
 
-Isso retorna o **Firebase ID Token**, que tem:
-- `iss`: `https://securetoken.google.com/divulgapiedadeoficial`
-- `aud`: `divulgapiedadeoficial`
+Alterar o campo `authDomain` no arquivo `src/lib/firebase.ts` de `divulgapiedadeoficial.firebaseapp.com` para `divulgacaratinga.shop`.
 
-Mas o Supabase `signInWithIdToken({ provider: 'google' })` espera um **Google OAuth ID Token**, que tem:
-- `iss`: `accounts.google.com`
-- `aud`: `440016984215-s3a5v9ou8nb6idu0ihg38174ss2a4fcb.apps.googleusercontent.com`
+Isso fara com que o popup de login do Google mostre `divulgacaratinga.shop` na barra de endereco em vez do dominio padrao do Firebase.
 
-Esse token Google OAuth **ja esta disponivel** no resultado do `signInWithPopup`, basta extrair com `GoogleAuthProvider.credentialFromResult()`.
+### Arquivo alterado
 
-## Solucao
+**`src/lib/firebase.ts`** (linha 6):
+- De: `authDomain: "divulgapiedadeoficial.firebaseapp.com"`
+- Para: `authDomain: "divulgacaratinga.shop"`
 
-### Passo 1: Alterar AuthContext.tsx para usar o token correto
+### Pre-requisito importante
 
-Na funcao `signInWithGoogle`, trocar `result.user.getIdToken()` por `GoogleAuthProvider.credentialFromResult(result)?.idToken`:
+Para que o dominio personalizado funcione no popup do Firebase Auth, voce precisa ter configurado no **Firebase Console**:
 
-```typescript
-import { GoogleAuthProvider } from "firebase/auth";
+1. Va em **Firebase Console > Authentication > Settings > Authorized domains**
+2. Adicione `divulgacaratinga.shop` na lista de dominios autorizados
+3. Certifique-se de que o dominio `divulgacaratinga.shop` tem um redirecionamento configurado para `/__/auth/handler` do Firebase (isso requer que o Firebase Hosting esteja conectado ao dominio, ou que voce tenha um proxy configurado)
 
-// ANTES (errado - token do Firebase):
-const idToken = await result.user.getIdToken();
-
-// DEPOIS (correto - token do Google OAuth):
-const credential = GoogleAuthProvider.credentialFromResult(result);
-const idToken = credential?.idToken;
-
-if (!idToken) {
-  throw new Error('Nao foi possivel obter o token do Google');
-}
-```
-
-### Passo 2: Configurar o Client ID correto no Supabase
-
-No **Supabase Dashboard > Authentication > Providers > Google**, o Client ID deve ser:
-
-```
-440016984215-s3a5v9ou8nb6idu0ihg38174ss2a4fcb.apps.googleusercontent.com
-```
-
-E o Client Secret deve ser o correspondente a esse Client ID, encontrado em:
-**Firebase Console > Authentication > Sign-in method > Google > Web SDK configuration > Web client secret**
-
-### Passo 3: Adicionar import do GoogleAuthProvider
-
-Verificar que o import de `GoogleAuthProvider` esta disponivel no AuthContext.tsx (pode vir do firebase.ts ou importar diretamente de `firebase/auth`).
-
-## Resumo Tecnico
-
-- `result.user.getIdToken()` = token emitido pelo Firebase (issuer: securetoken.google.com) -- Supabase nao aceita
-- `GoogleAuthProvider.credentialFromResult(result).idToken` = token emitido pelo Google (issuer: accounts.google.com) -- Supabase aceita
-- O Client ID no Supabase deve bater com o `aud` do token Google OAuth
-
-## Arquivos alterados
-
-1. `src/contexts/AuthContext.tsx` - trocar a forma de obter o idToken na funcao signInWithGoogle
+Sem essa configuracao, o popup de login pode dar erro ao redirecionar.
 
