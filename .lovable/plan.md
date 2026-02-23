@@ -1,100 +1,80 @@
 
+Objetivo
+- Fazer o popup do Google deixar de exibir `.firebaseapp.com` e passar a exibir um domínio próprio, mantendo o fluxo Firebase → bridge → Supabase funcionando com segurança.
 
-# Plano: Autenticacao 100% Firebase (sem Supabase Auth)
+Diagnóstico (com base no código atual e no comportamento)
+- O app hoje está com `authDomain: "divulgacaratinga.shop"` em `src/lib/firebase.ts`.
+- O login Google usa `signInWithPopup(firebaseAuth, googleProvider)` em `src/contexts/AuthContext.tsx`.
+- Em Firebase Auth, o domínio exibido no popup depende do domínio do handler OAuth (`/__/auth/handler`) que o Firebase consegue servir e validar.
+- Como o site principal está no Lovable (não no Firebase Hosting), usar o domínio raiz do app como `authDomain` normalmente não é o caminho mais estável para branding do popup.
+- O padrão recomendado é usar um subdomínio dedicado para auth (ex.: `auth.divulgacaratinga.shop`) apontado para Firebase Hosting/Auth handler.
 
-## Resumo do Problema
+Estratégia recomendada
+1) Separar “domínio da aplicação” e “domínio do handler de autenticação”:
+- App web: `divulgacaratinga.shop` (Lovable)
+- Auth handler Firebase: `auth.divulgacaratinga.shop` (Firebase)
 
-Atualmente, o login com Google funciona assim:
-1. Firebase abre o popup do Google e gera um `idToken`
-2. Esse token e enviado ao Supabase via `signInWithIdToken()`
-3. Supabase cria uma sessao e todas as consultas ao banco usam `auth.uid()` para seguranca (RLS)
+2) Ajustar as configurações em 3 lugares obrigatórios:
+- Firebase Console (Authorized domains + Hosting custom domain)
+- Google Cloud Console (OAuth Client: origins + redirect URI)
+- Código (`authDomain`) para usar o subdomínio de auth
 
-Voce quer remover o passo 2 (Supabase Auth) e usar **apenas Firebase**. O desafio e que toda a seguranca do banco de dados (mais de 50 politicas RLS) depende de `auth.uid()` do Supabase.
+Sequência de implementação
 
-## Estrategia Proposta
+Fase 1 — Configuração de domínio de autenticação no Firebase
+- No Firebase Console:
+  - Authentication → Settings → Authorized domains:
+    - Garantir presença de:
+      - `auth.divulgacaratinga.shop`
+      - `divulgacaratinga.shop`
+      - domínio preview do Lovable (quando necessário para testes)
+  - Hosting:
+    - Conectar `auth.divulgacaratinga.shop` como domínio customizado do Firebase.
+    - Validar DNS e SSL até ficar ativo.
+- DNS do provedor:
+  - Criar o registro que o Firebase pedir para `auth` (normalmente CNAME/A conforme instruções do Firebase).
 
-Criar uma **Edge Function "ponte"** que recebe o token do Firebase, valida com o Firebase Admin SDK, e gera um **JWT customizado do Supabase**. Assim:
+Fase 2 — Configuração OAuth no Google Cloud
+- Em APIs & Services → Credentials → OAuth 2.0 Client (Web):
+  - Authorized JavaScript origins:
+    - `https://divulgacaratinga.shop`
+    - `https://id-preview--6be87f69-e5ab-44f0-8775-09bf4e6f8b50.lovable.app` (se quiser testar no preview)
+    - (se necessário) `https://6be87f69-e5ab-44f0-8775-09bf4e6f8b50.lovableproject.com`
+  - Authorized redirect URIs:
+    - `https://auth.divulgacaratinga.shop/__/auth/handler`
+    - manter também o antigo `https://divulga-caratinga.firebaseapp.com/__/auth/handler` durante transição para evitar quebra temporária
+- OAuth consent screen:
+  - Confirmar domínio autorizado e logo da marca (isso afeta branding visual do consentimento).
 
-- O usuario so interage com o Firebase (popup Google, email/senha Firebase)
-- O Supabase **nao precisa ter o Google Provider configurado**
-- As politicas RLS continuam funcionando porque o JWT customizado contem o `sub` (user_id) correto
-- Nao precisa reescrever NENHUMA politica RLS
+Fase 3 — Ajuste de código
+- Atualizar `src/lib/firebase.ts`:
+  - `authDomain` para `auth.divulgacaratinga.shop` (não o domínio raiz do app).
+- (Melhoria de robustez) Planejar mover config para variáveis de ambiente para evitar novas trocas manuais por ambiente:
+  - `VITE_FIREBASE_AUTH_DOMAIN`
+  - `VITE_FIREBASE_API_KEY`, etc.
 
-## Etapas de Implementacao
+Fase 4 — Verificações fim a fim (obrigatórias)
+- Testar no domínio principal `divulgacaratinga.shop`:
+  - Login com Google abre popup e mostra domínio customizado (não `.firebaseapp.com`).
+  - Conclusão do login retorna sessão válida no Supabase via bridge.
+- Testar logout completo:
+  - sessão Firebase e Supabase limpas.
+- Testar no preview Lovable (se suportado no OAuth client):
+  - validar que não quebra desenvolvimento.
+- Testar e-mail/senha para garantir que ajuste do `authDomain` não afetou outros métodos.
 
-### 1. Criar Edge Function `firebase-auth-bridge`
-- Recebe o Firebase ID Token do frontend
-- Valida o token com a API do Google (verificacao publica, sem Firebase Admin SDK pesado)
-- Busca ou cria o usuario no Supabase Auth usando o service_role key
-- Gera um JWT customizado do Supabase com o `sub` correto
-- Retorna o JWT para o frontend
+Critérios de aceite
+- Popup Google não exibe mais `.firebaseapp.com` como domínio principal do fluxo.
+- Login Google conclui sem `auth/invalid-continue-uri` e sem `auth/unauthorized-domain`.
+- Sessão Supabase permanece funcionando (RLS ok) após bridge.
+- Fluxo de logout e re-login funciona em produção e preview (quando configurado).
 
-### 2. Atualizar o `AuthContext.tsx`
-- `signInWithGoogle()`: Apos o popup do Firebase, envia o token para a Edge Function em vez de `signInWithIdToken()`
-- `signInWithEmailPassword()`: Migrar para Firebase Auth `signInWithEmailAndPassword()` e depois usar a mesma ponte
-- `signOut()`: Chamar `firebaseAuth.signOut()` alem do `supabase.auth.signOut()`
-- `resetPassword()` e `updatePassword()`: Migrar para Firebase Auth (`sendPasswordResetEmail`, `updatePassword`)
-- Manter o listener `onAuthStateChange` do Supabase para reagir a sessao
+Riscos e mitigação
+- Risco: DNS/SSL do subdomínio `auth` ainda propagando.
+  - Mitigação: aguardar propagação e validar antes de trocar em produção.
+- Risco: redirect URI faltando no OAuth client.
+  - Mitigação: checklist explícito de origins + redirect URI.
+- Risco: divergência de config entre Firebase, Google Cloud e Supabase.
+  - Mitigação: validar configurações em bloco antes do teste final.
 
-### 3. Atualizar o Signup (`useSignupForm.ts`)
-- Criar usuario com `createUserWithEmailAndPassword()` do Firebase
-- Apos criacao, chamar a Edge Function ponte para sincronizar com Supabase
-- Manter a logica de criacao de perfil no Supabase
-
-### 4. Atualizar Logout (`cleanLogout.ts`)
-- Adicionar `firebaseAuth.signOut()` antes do `supabase.auth.signOut()`
-
-### 5. Configurar Secret necessario
-- Adicionar `SUPABASE_JWT_SECRET` nas secrets da Edge Function (para assinar os JWTs customizados)
-
-## Secao Tecnica
-
-### Fluxo de autenticacao novo
-
-```text
-Usuario clica "Entrar com Google"
-       |
-       v
-Firebase abre popup Google
-       |
-       v
-Firebase retorna idToken
-       |
-       v
-Frontend envia idToken para Edge Function /firebase-auth-bridge
-       |
-       v
-Edge Function valida token com Google APIs
-       |
-       v
-Edge Function cria/busca usuario no Supabase (service_role)
-       |
-       v
-Edge Function gera JWT Supabase customizado
-       |
-       v
-Frontend usa supabase.auth.setSession() com o JWT
-       |
-       v
-RLS funciona normalmente com auth.uid()
-```
-
-### Arquivos que serao modificados
-- `src/contexts/AuthContext.tsx` - Refatorar todos os metodos de auth
-- `src/hooks/auth/useSignupForm.ts` - Migrar signup para Firebase
-- `src/utils/cleanLogout.ts` - Adicionar Firebase signOut
-- `src/lib/firebase.ts` - Adicionar imports de email/password auth
-- `supabase/functions/firebase-auth-bridge/index.ts` - Nova Edge Function
-- `supabase/config.toml` - Adicionar config da nova funcao
-
-### Arquivos que NAO serao alterados
-- Nenhuma politica RLS precisa mudar
-- Nenhum componente de UI precisa mudar (exceto AuthContext)
-- Nenhum hook que usa `user.id` precisa mudar
-- Edge Functions existentes continuam funcionando
-
-### Vantagem
-- Voce configura tudo apenas no Firebase Console (sem mexer no Supabase Auth providers)
-- A seguranca do banco continua intacta
-- Mudanca minima no codigo existente
-
+Se você aprovar, eu implemento a parte de código e te guio no checklist de console (Firebase/Google) em ordem para resolver isso definitivamente.
