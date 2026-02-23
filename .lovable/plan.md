@@ -1,56 +1,40 @@
 
 
-# Geração Automática de Username Baseado no Nome
+# Texto dinâmico no menu: "Criar Loja" vs "Gerenciar Comércio"
 
 ## O que muda
 
-Quando um novo usuário se cadastra, o sistema vai gerar automaticamente um username baseado no primeiro nome + numero sequencial. Exemplo: "Felipe Fernandes" gera "felipe1". Se "felipe1" ja existe, tenta "felipe2", e assim por diante.
+No dropdown do avatar (Header), o item "Gerenciar Loja" passará a mostrar:
+- **"Criar Loja"** se o usuário ainda nao tem um comércio cadastrado
+- **"Gerenciar Comércio"** se o usuário ja possui um comércio
 
-Para usuarios existentes que nao tem username (ou tem um baseado no email), o sistema vai gerar automaticamente quando carregarem o perfil.
+## Como implementar
 
-## Implementação
+### 1. Criar hook leve: `src/hooks/useHasStore.ts`
 
-### 1. Migração SQL: Atualizar a função `generate_username_from_name`
+Um hook simples que faz uma query leve (`count`) na tabela `business_profiles` para verificar se o usuário tem loja, sem carregar todos os dados. Usa React Query para cache eficiente.
 
-Substituir a logica atual (que usa underscores e o nome completo) por uma que:
-- Pega apenas o **primeiro nome**
-- Remove acentos e caracteres especiais
-- Converte para minusculo
-- Adiciona numero sequencial (1, 2, 3...)
-- Verifica disponibilidade antes de atribuir
-
-```
-Entrada: "Felipe Fernandes" → felipe1 (ou felipe2, felipe3...)
-Entrada: "João Silva" → joao1 (ou joao2, joao3...)
-Entrada: "María" → maria1 (ou maria2...)
+```typescript
+// Retorna { hasBusiness: boolean, isLoading: boolean }
+// Query: SELECT count(*) FROM business_profiles WHERE user_id = X OR acesso_email ILIKE email
 ```
 
-### 2. Migração SQL: Atualizar o trigger `handle_new_user`
+### 2. Modificar `src/components/Header.tsx`
 
-Modificar para chamar `generate_username_from_name` com o nome do usuario ao inves de usar o email como base do username.
-
-### 3. Frontend: Auto-gerar username para usuarios existentes sem username
-
-No `src/hooks/profile/useProfileData.tsx`, adicionar logica para:
-- Detectar se o usuario nao tem username (campo null/vazio)
-- Chamar a funcao `generate_username_from_name` via RPC
-- Atualizar o perfil com o username gerado automaticamente
-
-Isso resolve o problema da imagem: usuarios que tentam obter o selo verificado mas nao tem username definido.
+- Importar o novo hook `useHasStore`
+- Alterar o `DropdownMenuItem` de "Gerenciar Loja" para exibir o texto dinamicamente:
+  - `hasBusiness ? "Gerenciar Comércio" : "Criar Loja"`
 
 ## Arquivos
 
 | Arquivo | Acao |
 |---|---|
-| Migração SQL | Atualizar `generate_username_from_name` + `handle_new_user` |
-| `src/hooks/profile/useProfileData.tsx` | Auto-gerar username para usuarios existentes |
+| `src/hooks/useHasStore.ts` | Novo - hook leve com count query |
+| `src/components/Header.tsx` | Modificado - texto dinamico no menu |
 
 ## Detalhes tecnicos
 
-- A funcao `generate_username_from_name` usa `extensions.unaccent()` para remover acentos
-- O primeiro nome e extraido com `SPLIT_PART(name, ' ', 1)`
-- O numero começa em 1 e incrementa ate encontrar um disponível
-- Limite de 12 caracteres no username (ja existente no sistema)
-- A verificação de disponibilidade usa a funcao `is_username_available` ja existente
-- Usuarios que ja definiram username manualmente nao serao afetados
+- O hook usa `supabase.from('business_profiles').select('business_id', { count: 'exact', head: true })` para ser o mais leve possivel (nao transfere dados, so conta)
+- Verifica tanto por `user_id` quanto por `acesso_email` (mesmo padrao do `useManageStore`)
+- Cache via React Query com `staleTime` alto para nao re-buscar a cada render
 
