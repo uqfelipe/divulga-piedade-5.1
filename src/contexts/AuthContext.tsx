@@ -122,6 +122,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const result = await signInWithPopup(firebaseAuth, googleProvider);
       const idToken = await result.user.getIdToken();
       
+      // DEBUG: mostrar o audience do token para configurar no Supabase
+      const payload = JSON.parse(atob(idToken.split('.')[1]));
+      console.log('=== FIREBASE TOKEN AUD (use este Client ID no Supabase) ===', payload.aud);
+      
       const response = await supabase.auth.signInWithIdToken({
         provider: 'google',
         token: idToken,
