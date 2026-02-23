@@ -1,14 +1,16 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import BottomNavigation from '../components/BottomNavigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Copy, CheckCircle, Loader2, QrCode, AlertCircle, RefreshCw, BadgeCheck, Shield, Star, Lock, Tag } from 'lucide-react';
+import { useUsernameValidation } from '@/hooks/useUsernameValidation';
+import { Copy, CheckCircle, Loader2, QrCode, AlertCircle, RefreshCw, BadgeCheck, Shield, Star, Lock, Tag, AtSign, Check, X } from 'lucide-react';
 import { Toaster } from '@/components/ui/toaster';
 import { logger } from '@/utils/logger';
 
@@ -19,6 +21,9 @@ const VerifiedPayment: React.FC = () => {
   
   const [isLoading, setIsLoading] = useState(true);
   const [isChecking, setIsChecking] = useState(false);
+  const [needsUsername, setNeedsUsername] = useState(false);
+  const [usernameInput, setUsernameInput] = useState('');
+  const [isSavingUsername, setIsSavingUsername] = useState(false);
   const [paymentData, setPaymentData] = useState<{
     paymentId: string;
     fee: number;
@@ -30,50 +35,100 @@ const VerifiedPayment: React.FC = () => {
   const [paymentStatus, setPaymentStatus] = useState<string>('pending');
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const debounceRef = useRef<NodeJS.Timeout>();
+
+  const {
+    isChecking: isCheckingUsername,
+    isAvailable,
+    validationError,
+    validateFormat,
+    checkAvailability,
+    resetValidation
+  } = useUsernameValidation(user?.id);
+
+  const createPayment = useCallback(async () => {
+    if (!user) return;
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('username')
+        .eq('id', user.id)
+        .single();
+
+      if (!profile?.username) {
+        setNeedsUsername(true);
+        setIsLoading(false);
+        return;
+      }
+
+      const { data, error: fnError } = await supabase.functions.invoke('create-verified-payment');
+
+      if (fnError) throw fnError;
+
+      if (data?.error) {
+        setError(data.error);
+        return;
+      }
+
+      setPaymentData(data);
+    } catch (err: any) {
+      logger.error('Error creating verified payment:', err);
+      setError('Não foi possível criar o pagamento. Tente novamente.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!user) {
       navigate('/login');
       return;
     }
-
-    const createPayment = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
-
-        // Check if user has a username
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('username')
-          .eq('id', user.id)
-          .single();
-
-        if (!profile?.username) {
-          setError('Você precisa cadastrar um nome de usuário antes de obter o selo verificado. Acesse seu perfil e defina seu @username.');
-          return;
-        }
-
-        const { data, error: fnError } = await supabase.functions.invoke('create-verified-payment');
-
-        if (fnError) throw fnError;
-
-        if (data?.error) {
-          setError(data.error);
-          return;
-        }
-
-        setPaymentData(data);
-      } catch (err: any) {
-        logger.error('Error creating verified payment:', err);
-        setError('Não foi possível criar o pagamento. Tente novamente.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     createPayment();
-  }, [user, navigate]);
+  }, [user, navigate, createPayment]);
+
+  const handleUsernameChange = (value: string) => {
+    const cleaned = value.toLowerCase().replace(/[^a-z0-9._]/g, '');
+    setUsernameInput(cleaned);
+    resetValidation();
+
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+
+    const formatError = validateFormat(cleaned);
+    if (!formatError && cleaned.length >= 3) {
+      debounceRef.current = setTimeout(() => {
+        checkAvailability(cleaned);
+      }, 500);
+    }
+  };
+
+  const handleSaveUsername = async () => {
+    if (!user) return;
+    setIsSavingUsername(true);
+    try {
+      const available = await checkAvailability(usernameInput);
+      if (!available) return;
+
+      const { error: updateError } = await supabase
+        .from('profiles')
+        .update({ username: usernameInput.toLowerCase() })
+        .eq('id', user.id);
+
+      if (updateError) throw updateError;
+
+      setNeedsUsername(false);
+      toast({ title: 'Username salvo!', description: `Seu username é @${usernameInput}` });
+      createPayment();
+    } catch (err) {
+      logger.error('Error saving username:', err);
+      toast({ title: 'Erro', description: 'Não foi possível salvar o username.', variant: 'destructive' });
+    } finally {
+      setIsSavingUsername(false);
+    }
+  };
 
   const checkPayment = useCallback(async () => {
     if (!paymentData?.paymentId || paymentStatus === 'completed') return;
@@ -126,6 +181,83 @@ const VerifiedPayment: React.FC = () => {
         <div className="flex flex-col items-center justify-center mt-20 gap-4">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
           <p className="text-muted-foreground">Gerando pagamento PIX...</p>
+        </div>
+        <BottomNavigation />
+      </div>
+    );
+  }
+
+  if (needsUsername) {
+    const formatError = usernameInput ? validateFormat(usernameInput) : null;
+    const showFeedback = usernameInput.length >= 3 && !formatError;
+
+    return (
+      <div className="min-h-screen pb-20">
+        <Header title="Selo Verificado" showBackButton />
+        <div className="max-w-lg mx-auto px-4 pt-8">
+          <Card>
+            <CardContent className="p-6 space-y-4">
+              <div className="flex flex-col items-center text-center space-y-2">
+                <AtSign className="h-12 w-12 text-primary" />
+                <h2 className="text-lg font-bold">Defina seu @username</h2>
+                <p className="text-sm text-muted-foreground">
+                  Você precisa de um nome de usuário para obter o selo verificado.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <div className="relative flex items-center">
+                  <span className="absolute left-3 text-muted-foreground font-medium">@</span>
+                  <Input
+                    value={usernameInput}
+                    onChange={(e) => handleUsernameChange(e.target.value)}
+                    placeholder="seuusuario"
+                    className="pl-8"
+                    maxLength={12}
+                  />
+                  {showFeedback && (
+                    <div className="absolute right-3">
+                      {isCheckingUsername ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                      ) : isAvailable ? (
+                        <Check className="h-4 w-4 text-primary" />
+                      ) : isAvailable === false ? (
+                        <X className="h-4 w-4 text-destructive" />
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+
+                {formatError && usernameInput && (
+                  <p className="text-xs text-destructive">{formatError}</p>
+                )}
+                {validationError && !formatError && (
+                  <p className="text-xs text-destructive">{validationError}</p>
+                )}
+                {showFeedback && isAvailable && !isCheckingUsername && (
+                  <p className="text-xs text-primary">Username disponível!</p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  3 a 12 caracteres. Letras minúsculas, números, ponto (.) ou underscore (_).
+                </p>
+              </div>
+
+              <Button
+                className="w-full"
+                onClick={handleSaveUsername}
+                disabled={isSavingUsername || isCheckingUsername || !isAvailable || !!formatError || !usernameInput}
+              >
+                {isSavingUsername ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Salvando...
+                  </>
+                ) : (
+                  'Salvar e continuar'
+                )}
+              </Button>
+            </CardContent>
+          </Card>
         </div>
         <BottomNavigation />
       </div>
