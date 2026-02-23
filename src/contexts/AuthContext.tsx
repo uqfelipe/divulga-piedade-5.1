@@ -5,6 +5,26 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { cleanLogout } from '@/utils/cleanLogout';
 import { logger } from '@/utils/logger';
+import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { firebaseAuth, googleProvider } from "@/lib/firebase";
+
+const normalizeGoogleError = (error: any): string => {
+  const code = error?.code || '';
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+      return 'Login cancelado. Você fechou a janela antes de concluir.';
+    case 'auth/cancelled-popup-request':
+      return 'Apenas uma janela de login pode ser aberta por vez.';
+    case 'auth/network-request-failed':
+      return 'Erro de conexão. Verifique sua internet e tente novamente.';
+    case 'auth/unauthorized-domain':
+      return 'Este domínio não está autorizado para login com Google. Contate o suporte.';
+    case 'auth/popup-blocked':
+      return 'O popup foi bloqueado pelo navegador. Permita popups e tente novamente.';
+    default:
+      return error?.message || 'Erro ao fazer login com Google. Tente novamente.';
+  }
+};
 
 // Função para obter o IP do usuário
 const getUserIP = async (): Promise<string | null> => {
@@ -38,6 +58,10 @@ interface AuthContextType {
   session: Session | null;
   isLoading: boolean;
   signInWithEmailPassword: (email: string, password: string) => Promise<{
+    error: any | null;
+    data: any | null;
+  }>;
+  signInWithGoogle: () => Promise<{
     error: any | null;
     data: any | null;
   }>;
@@ -114,6 +138,32 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return response;
   };
 
+  const signInWithGoogle = async () => {
+    try {
+      setIsLoading(true);
+      const result = await signInWithPopup(firebaseAuth, googleProvider);
+      const credential = GoogleAuthProvider.credentialFromResult(result);
+      const idToken = credential?.idToken;
+
+      if (!idToken) {
+        return { error: { message: 'Não foi possível obter o token do Google.' }, data: null };
+      }
+
+      const response = await supabase.auth.signInWithIdToken({
+        provider: 'google',
+        token: idToken,
+      });
+
+      return response;
+    } catch (error: any) {
+      logger.error("Google sign-in error:", error);
+      const message = normalizeGoogleError(error);
+      return { error: { message }, data: null };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const resetPassword = async (email: string) => {
     try {
       setIsLoading(true);
@@ -159,6 +209,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     session,
     isLoading,
     signInWithEmailPassword,
+    signInWithGoogle,
     resetPassword,
     updatePassword,
     signOut,
