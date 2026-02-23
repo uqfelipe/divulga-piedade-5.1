@@ -1,11 +1,11 @@
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { cleanLogout } from '@/utils/cleanLogout';
 import { logger } from '@/utils/logger';
-import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updatePassword as firebaseUpdatePassword, onAuthStateChanged } from "firebase/auth";
 import { firebaseAuth, googleProvider } from "@/lib/firebase";
 
 const normalizeGoogleError = (error: any): string => {
@@ -21,8 +21,16 @@ const normalizeGoogleError = (error: any): string => {
       return 'Este domínio não está autorizado para login com Google. Contate o suporte.';
     case 'auth/popup-blocked':
       return 'O popup foi bloqueado pelo navegador. Permita popups e tente novamente.';
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential':
+      return 'Email ou senha incorretos.';
+    case 'auth/email-already-in-use':
+      return 'Este email já está cadastrado.';
+    case 'auth/too-many-requests':
+      return 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
     default:
-      return error?.message || 'Erro ao fazer login com Google. Tente novamente.';
+      return error?.message || 'Erro na autenticação. Tente novamente.';
   }
 };
 
@@ -51,6 +59,28 @@ const updateUserIP = async (userId: string) => {
       logger.error('Erro ao atualizar IP:', error);
     }
   }
+};
+
+// Helper to call the Firebase Auth Bridge edge function
+const callFirebaseBridge = async (idToken: string, mode: 'google' | 'email'): Promise<{
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  user_id: string;
+}> => {
+  const { data, error } = await supabase.functions.invoke('firebase-auth-bridge', {
+    body: { idToken, mode },
+  });
+  
+  if (error) {
+    throw new Error(error.message || 'Erro na ponte de autenticação');
+  }
+  
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+  
+  return data;
 };
 
 interface AuthContextType {
@@ -83,6 +113,34 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
+  const refreshTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Schedule token refresh before expiry
+  const scheduleTokenRefresh = useCallback(async (expiresIn: number) => {
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    
+    // Refresh 5 minutes before expiry
+    const refreshMs = Math.max((expiresIn - 300) * 1000, 60000);
+    
+    refreshTimerRef.current = setTimeout(async () => {
+      try {
+        const firebaseUser = firebaseAuth.currentUser;
+        if (!firebaseUser) return;
+        
+        const idToken = await firebaseUser.getIdToken(true);
+        const bridgeData = await callFirebaseBridge(idToken, 'email');
+        
+        await supabase.auth.setSession({
+          access_token: bridgeData.access_token,
+          refresh_token: bridgeData.refresh_token,
+        });
+        
+        scheduleTokenRefresh(bridgeData.expires_in);
+      } catch (err) {
+        logger.error('Token refresh failed:', err);
+      }
+    }, refreshMs);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -125,34 +183,61 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return () => {
       mounted = false;
       subscription.unsubscribe();
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     };
   }, [navigate]);
 
   const signInWithEmailPassword = async (email: string, password: string) => {
-    setIsLoading(true);
-    const response = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
-    setIsLoading(false);
-    return response;
+    try {
+      setIsLoading(true);
+      
+      // Sign in with Firebase
+      const firebaseResult = await signInWithEmailAndPassword(firebaseAuth, email, password);
+      const idToken = await firebaseResult.user.getIdToken();
+      
+      // Bridge to Supabase
+      const bridgeData = await callFirebaseBridge(idToken, 'email');
+      
+      // Set Supabase session
+      const response = await supabase.auth.setSession({
+        access_token: bridgeData.access_token,
+        refresh_token: bridgeData.refresh_token,
+      });
+      
+      scheduleTokenRefresh(bridgeData.expires_in);
+      
+      return response;
+    } catch (error: any) {
+      logger.error("Email sign-in error:", error);
+      const message = normalizeGoogleError(error);
+      return { error: { message }, data: null };
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const signInWithGoogle = async () => {
     try {
       setIsLoading(true);
+      
+      // Sign in with Firebase Google popup
       const result = await signInWithPopup(firebaseAuth, googleProvider);
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      const idToken = credential?.idToken;
+      const idToken = await result.user.getIdToken();
 
       if (!idToken) {
         return { error: { message: 'Não foi possível obter o token do Google.' }, data: null };
       }
 
-      const response = await supabase.auth.signInWithIdToken({
-        provider: 'google',
-        token: idToken,
+      // Bridge to Supabase
+      const bridgeData = await callFirebaseBridge(idToken, 'google');
+
+      // Set Supabase session
+      const response = await supabase.auth.setSession({
+        access_token: bridgeData.access_token,
+        refresh_token: bridgeData.refresh_token,
       });
+      
+      scheduleTokenRefresh(bridgeData.expires_in);
 
       return response;
     } catch (error: any) {
@@ -167,13 +252,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const resetPassword = async (email: string) => {
     try {
       setIsLoading(true);
-      const response = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/login`,
-      });
-      return response;
-    } catch (error) {
+      // Use Firebase password reset
+      await sendPasswordResetEmail(firebaseAuth, email);
+      return { error: null, data: {} };
+    } catch (error: any) {
       logger.error("Password reset error:", error);
-      return { error, data: null };
+      const message = normalizeGoogleError(error);
+      return { error: { message }, data: null };
     } finally {
       setIsLoading(false);
     }
@@ -182,13 +267,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const updatePassword = async (newPassword: string) => {
     try {
       setIsLoading(true);
-      const response = await supabase.auth.updateUser({
-        password: newPassword
-      });
-      return response;
-    } catch (error) {
+      const firebaseUser = firebaseAuth.currentUser;
+      if (!firebaseUser) {
+        return { error: { message: 'Nenhum usuário autenticado.' }, data: null };
+      }
+      await firebaseUpdatePassword(firebaseUser, newPassword);
+      return { error: null, data: { user: firebaseUser } };
+    } catch (error: any) {
       logger.error("Password update error:", error);
-      return { error, data: null };
+      const message = normalizeGoogleError(error);
+      return { error: { message }, data: null };
     } finally {
       setIsLoading(false);
     }
@@ -196,6 +284,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signOut = async () => {
     setIsLoading(true);
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     await cleanLogout({
       clearCart: true,
       clearAllCaches: false,

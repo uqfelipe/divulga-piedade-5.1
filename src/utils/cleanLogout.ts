@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from './logger';
+import { firebaseAuth } from '@/lib/firebase';
 
 interface LogoutOptions {
   clearFavorites?: boolean;
@@ -18,6 +19,14 @@ export async function cleanLogout(options: LogoutOptions = {}): Promise<void> {
   const startTime = performance.now();
   
   try {
+    // 0. Sign out from Firebase first
+    logger.info('[Logout] Signing out from Firebase...');
+    try {
+      await firebaseAuth.signOut();
+    } catch (fbErr) {
+      logger.error('[Logout] Firebase signOut error (continuing):', fbErr);
+    }
+
     // 1. Invalidar sessão no servidor
     logger.info('[Logout] Invalidating server session...');
     await supabase.auth.signOut();
