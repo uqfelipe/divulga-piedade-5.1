@@ -1,46 +1,65 @@
 
 
-## Problema
+## Problema Real
 
-O erro "Bad ID token" acontece porque o **Client ID configurado no Supabase** nao e o mesmo que o Firebase usa para gerar os tokens. O Firebase do projeto `divulgapiedadeoficial` (sender ID `440016984215`) gera tokens com um `aud` (audience) diferente do `103368533177-...` que voce colocou no Supabase.
+O codigo atual faz:
+```
+const idToken = await result.user.getIdToken();
+```
+
+Isso retorna o **Firebase ID Token**, que tem:
+- `iss`: `https://securetoken.google.com/divulgapiedadeoficial`
+- `aud`: `divulgapiedadeoficial`
+
+Mas o Supabase `signInWithIdToken({ provider: 'google' })` espera um **Google OAuth ID Token**, que tem:
+- `iss`: `accounts.google.com`
+- `aud`: `440016984215-s3a5v9ou8nb6idu0ihg38174ss2a4fcb.apps.googleusercontent.com`
+
+Esse token Google OAuth **ja esta disponivel** no resultado do `signInWithPopup`, basta extrair com `GoogleAuthProvider.credentialFromResult()`.
 
 ## Solucao
 
-### Passo 1: Adicionar log temporario para descobrir o Client ID correto
+### Passo 1: Alterar AuthContext.tsx para usar o token correto
 
-Vou adicionar um `console.log` no codigo que decodifica o ID Token do Firebase e mostra o campo `aud` (audience). Isso vai revelar exatamente qual Client ID voce precisa colocar no Supabase.
-
-**Arquivo:** `src/contexts/AuthContext.tsx`
-
-Na funcao `signInWithGoogle`, logo apos obter o `idToken`, adicionar:
+Na funcao `signInWithGoogle`, trocar `result.user.getIdToken()` por `GoogleAuthProvider.credentialFromResult(result)?.idToken`:
 
 ```typescript
-const result = await signInWithPopup(firebaseAuth, googleProvider);
+import { GoogleAuthProvider } from "firebase/auth";
+
+// ANTES (errado - token do Firebase):
 const idToken = await result.user.getIdToken();
 
-// DEBUG: mostrar o audience do token para configurar no Supabase
-const payload = JSON.parse(atob(idToken.split('.')[1]));
-console.log('=== FIREBASE TOKEN AUD (use este Client ID no Supabase) ===', payload.aud);
+// DEPOIS (correto - token do Google OAuth):
+const credential = GoogleAuthProvider.credentialFromResult(result);
+const idToken = credential?.idToken;
+
+if (!idToken) {
+  throw new Error('Nao foi possivel obter o token do Google');
+}
 ```
 
-### Passo 2: Copiar o Client ID correto para o Supabase
+### Passo 2: Configurar o Client ID correto no Supabase
 
-1. Faca login com Google novamente
-2. Abra o console do navegador (F12 > Console)
-3. Procure a mensagem `=== FIREBASE TOKEN AUD ===`
-4. O valor mostrado e o **Client ID correto** que deve ir no Supabase
-5. Va em **Supabase Dashboard > Authentication > Providers > Google**
-6. Substitua o Client ID pelo valor do console
-7. Para o Client Secret, va em **Firebase Console > Authentication > Sign-in method > Google > Web SDK configuration** e copie o Web client secret de la
+No **Supabase Dashboard > Authentication > Providers > Google**, o Client ID deve ser:
 
-### Passo 3: Remover o log de debug
+```
+440016984215-s3a5v9ou8nb6idu0ihg38174ss2a4fcb.apps.googleusercontent.com
+```
 
-Apos o login funcionar, remover a linha de `console.log` adicionada.
+E o Client Secret deve ser o correspondente a esse Client ID, encontrado em:
+**Firebase Console > Authentication > Sign-in method > Google > Web SDK configuration > Web client secret**
+
+### Passo 3: Adicionar import do GoogleAuthProvider
+
+Verificar que o import de `GoogleAuthProvider` esta disponivel no AuthContext.tsx (pode vir do firebase.ts ou importar diretamente de `firebase/auth`).
 
 ## Resumo Tecnico
 
-- O token JWT do Firebase contem um campo `aud` (audience) que e o Client ID do projeto
-- O Supabase valida se o `aud` do token bate com o Client ID configurado
-- Se nao batem: "Bad ID token"
-- Com o log, voce vai ver exatamente qual valor usar
+- `result.user.getIdToken()` = token emitido pelo Firebase (issuer: securetoken.google.com) -- Supabase nao aceita
+- `GoogleAuthProvider.credentialFromResult(result).idToken` = token emitido pelo Google (issuer: accounts.google.com) -- Supabase aceita
+- O Client ID no Supabase deve bater com o `aud` do token Google OAuth
+
+## Arquivos alterados
+
+1. `src/contexts/AuthContext.tsx` - trocar a forma de obter o idToken na funcao signInWithGoogle
 
