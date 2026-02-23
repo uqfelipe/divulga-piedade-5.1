@@ -188,7 +188,7 @@ const Header: React.FC<HeaderProps> = ({
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleProfileClick} className="cursor-pointer"><User className="mr-2 h-4 w-4" />Perfil</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate('/gerenciar-loja')} className="cursor-pointer"><Store className="mr-2 h-4 w-4" />{hasBusiness ? 'Gerenciar Comércio' : 'Criar Loja'}</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/gerenciar-loja')} className="cursor-pointer"><Store className="mr-2 h-4 w-4" />{hasBusiness ? 'Gerenciar Comércio' : 'Criar Comércio'}</DropdownMenuItem>
               {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')} className="cursor-pointer"><Shield className="mr-2 h-4 w-4" />Painel Admin</DropdownMenuItem>}
               <DropdownMenuItem onClick={() => window.open('https://wa.me/5533999653956?text=Olá! Preciso de suporte.', '_blank')} className="cursor-pointer"><HelpCircle className="mr-2 h-4 w-4" />Suporte</DropdownMenuItem>
               <DropdownMenuSeparator />
