@@ -3,7 +3,7 @@ import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAmKmyVOmhHX-nr7IN7CdH9x8qtbO-7FqU",
-  authDomain: "divulgapiedade.com",
+  authDomain: "divulgapiedadeoficial.firebaseapp.com",
   projectId: "divulgapiedadeoficial",
   storageBucket: "divulgapiedadeoficial.firebasestorage.app",
   messagingSenderId: "440016984215",
