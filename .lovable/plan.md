@@ -1,40 +1,46 @@
 
 
-## Problema: "Bad ID token"
+## Problema
 
-O token emitido pelo Firebase Auth usa o Client ID do projeto Firebase (`divulgapiedadeoficial`, sender ID `440016984215`), mas no Supabase voce configurou o Client ID de outro projeto Google Cloud (`divulga-piedade-474803`). Como os IDs nao batem, o Supabase rejeita o token.
+O erro "Bad ID token" acontece porque o **Client ID configurado no Supabase** nao e o mesmo que o Firebase usa para gerar os tokens. O Firebase do projeto `divulgapiedadeoficial` (sender ID `440016984215`) gera tokens com um `aud` (audience) diferente do `103368533177-...` que voce colocou no Supabase.
 
 ## Solucao
 
-Existem **duas opcoes**. A Opcao A e a mais simples:
+### Passo 1: Adicionar log temporario para descobrir o Client ID correto
 
-### Opcao A: Usar o Client ID correto do Firebase no Supabase
+Vou adicionar um `console.log` no codigo que decodifica o ID Token do Firebase e mostra o campo `aud` (audience). Isso vai revelar exatamente qual Client ID voce precisa colocar no Supabase.
 
-1. Acesse o **Firebase Console** > **Project Settings** (engrenagem) > aba **General**
-2. Role ate a secao **Your apps** e localize o app Web
-3. Copie o **Web client ID** que aparece ali (ele sera algo como `440016984215-xxxx.apps.googleusercontent.com`)
-4. Alternativamente, va em **Authentication > Sign-in method > Google** e clique para expandir - voce vera o **Web client ID** e **Web client secret**
-5. No **Supabase Dashboard > Authentication > Providers > Google**:
-   - Cole esse Client ID do Firebase (nao o `103368533177-...`)
-   - Cole o Client Secret correspondente do Firebase
-   - Salve
+**Arquivo:** `src/contexts/AuthContext.tsx`
 
-### Opcao B: Fazer o Firebase usar o seu Client ID existente
+Na funcao `signInWithGoogle`, logo apos obter o `idToken`, adicionar:
 
-Se preferir manter o Client ID `103368533177-...`:
+```typescript
+const result = await signInWithPopup(firebaseAuth, googleProvider);
+const idToken = await result.user.getIdToken();
 
-1. No **Firebase Console > Authentication > Sign-in method > Google**
-2. Expanda a configuracao e em **Web SDK configuration**
-3. Substitua o Client ID pelo `103368533177-b9efji7rf9v7bqptuapuu6bmdd2l3kac.apps.googleusercontent.com`
-4. Substitua o Client Secret pelo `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`
-5. Salve
-6. No Supabase, mantenha o mesmo Client ID e Secret
+// DEBUG: mostrar o audience do token para configurar no Supabase
+const payload = JSON.parse(atob(idToken.split('.')[1]));
+console.log('=== FIREBASE TOKEN AUD (use este Client ID no Supabase) ===', payload.aud);
+```
 
-### Resumo
+### Passo 2: Copiar o Client ID correto para o Supabase
 
-O ponto chave: o **Client ID no Supabase** deve ser **exatamente o mesmo** que o Firebase usa para gerar o ID Token. Caso contrario, o Supabase rejeita com "Bad ID token".
+1. Faca login com Google novamente
+2. Abra o console do navegador (F12 > Console)
+3. Procure a mensagem `=== FIREBASE TOKEN AUD ===`
+4. O valor mostrado e o **Client ID correto** que deve ir no Supabase
+5. Va em **Supabase Dashboard > Authentication > Providers > Google**
+6. Substitua o Client ID pelo valor do console
+7. Para o Client Secret, va em **Firebase Console > Authentication > Sign-in method > Google > Web SDK configuration** e copie o Web client secret de la
 
-### Nenhuma alteracao de codigo e necessaria
+### Passo 3: Remover o log de debug
 
-O codigo atual (`signInWithIdToken`) ja esta correto. O problema e apenas de configuracao nos dashboards.
+Apos o login funcionar, remover a linha de `console.log` adicionada.
+
+## Resumo Tecnico
+
+- O token JWT do Firebase contem um campo `aud` (audience) que e o Client ID do projeto
+- O Supabase valida se o `aud` do token bate com o Client ID configurado
+- Se nao batem: "Bad ID token"
+- Com o log, voce vai ver exatamente qual valor usar
 
