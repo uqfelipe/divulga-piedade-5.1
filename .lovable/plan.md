@@ -1,79 +1,40 @@
 
 
-# Login com Google via Firebase (bridging com Supabase)
+## Problema: "Bad ID token"
 
-## Resumo
+O token emitido pelo Firebase Auth usa o Client ID do projeto Firebase (`divulgapiedadeoficial`, sender ID `440016984215`), mas no Supabase voce configurou o Client ID de outro projeto Google Cloud (`divulga-piedade-474803`). Como os IDs nao batem, o Supabase rejeita o token.
 
-Adicionar botao "Entrar com Google" nas paginas de Login e Cadastro. O Firebase cuida apenas do popup do Google, e o token resultante e enviado ao Supabase para manter toda a infraestrutura existente funcionando (profiles, RLS, sessoes).
+## Solucao
 
-## Fluxo
+Existem **duas opcoes**. A Opcao A e a mais simples:
 
-```text
-Usuario clica "Entrar com Google"
-        |
-  Firebase abre popup Google
-        |
-  Usuario escolhe a conta
-        |
-  Firebase retorna credential com id_token
-        |
-  supabase.auth.signInWithIdToken({ provider: 'google', token: id_token })
-        |
-  Supabase cria/loga o usuario normalmente
-        |
-  Trigger handle_new_user() cria o profile
-        |
-  App funciona como sempre
-```
+### Opcao A: Usar o Client ID correto do Firebase no Supabase
 
-## Arquivos a criar
+1. Acesse o **Firebase Console** > **Project Settings** (engrenagem) > aba **General**
+2. Role ate a secao **Your apps** e localize o app Web
+3. Copie o **Web client ID** que aparece ali (ele sera algo como `440016984215-xxxx.apps.googleusercontent.com`)
+4. Alternativamente, va em **Authentication > Sign-in method > Google** e clique para expandir - voce vera o **Web client ID** e **Web client secret**
+5. No **Supabase Dashboard > Authentication > Providers > Google**:
+   - Cole esse Client ID do Firebase (nao o `103368533177-...`)
+   - Cole o Client Secret correspondente do Firebase
+   - Salve
 
-### 1. `src/lib/firebase.ts`
-- Inicializa o Firebase com o config fornecido
-- Exporta `auth` (Firebase Auth instance)
-- Analytics so inicializa no browser (evita erro em SSR)
+### Opcao B: Fazer o Firebase usar o seu Client ID existente
 
-## Arquivos a modificar
+Se preferir manter o Client ID `103368533177-...`:
 
-### 2. `src/contexts/AuthContext.tsx`
-- Importar `GoogleAuthProvider` e `signInWithPopup` do Firebase
-- Reescrever `signInWithGoogle` para:
-  1. Abrir popup via Firebase
-  2. Extrair `id_token` do credential
-  3. Chamar `supabase.auth.signInWithIdToken({ provider: 'google', token })`
-- Tudo mais (email/senha, session, signOut) continua igual
+1. No **Firebase Console > Authentication > Sign-in method > Google**
+2. Expanda a configuracao e em **Web SDK configuration**
+3. Substitua o Client ID pelo `103368533177-b9efji7rf9v7bqptuapuu6bmdd2l3kac.apps.googleusercontent.com`
+4. Substitua o Client Secret pelo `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`
+5. Salve
+6. No Supabase, mantenha o mesmo Client ID e Secret
 
-### 3. `src/components/auth/EmailLoginForm.tsx`
-- Adicionar botao "Entrar com Google" no topo do formulario com icone SVG do Google
-- Separador visual "ou" entre o botao e os campos de email/senha
-- O botao chama `signInWithGoogle()` do AuthContext
+### Resumo
 
-### 4. `src/pages/Signup.tsx`
-- Adicionar o mesmo botao "Entrar com Google" acima do formulario de cadastro
-- Mesmo separador visual "ou"
+O ponto chave: o **Client ID no Supabase** deve ser **exatamente o mesmo** que o Firebase usa para gerar o ID Token. Caso contrario, o Supabase rejeita com "Bad ID token".
 
-## Dependencia nova
+### Nenhuma alteracao de codigo e necessaria
 
-- `firebase` (pacote npm)
-
-## Pre-requisito do usuario (configuracao no Supabase Dashboard)
-
-Para o `signInWithIdToken` funcionar, voce precisa:
-1. Ir no **Supabase Dashboard > Authentication > Providers > Google**
-2. Ativar o provider Google
-3. Colar o **Client ID** e **Client Secret** do mesmo projeto Google Cloud que o Firebase usa
-4. O Client ID fica em: Google Cloud Console > APIs & Services > Credentials > OAuth 2.0 Client IDs
-
-Sem isso, o login vai retornar erro.
-
-## Detalhes tecnicos
-
-| Item | Detalhe |
-|---|---|
-| Pacote novo | firebase |
-| Arquivo novo | src/lib/firebase.ts |
-| Arquivos modificados | AuthContext.tsx, EmailLoginForm.tsx, Signup.tsx |
-| Breaking changes | Nenhum |
-| Trigger existente | handle_new_user() cria profile automaticamente |
-| Firebase config | apiKey, authDomain, projectId, etc. ja fornecidos pelo usuario |
+O codigo atual (`signInWithIdToken`) ja esta correto. O problema e apenas de configuracao nos dashboards.
 
