@@ -58,6 +58,38 @@ interface AuthContextType {
   signOut: () => Promise<void>;
 }
 
+// Normaliza erros do Firebase/Google em mensagens legíveis
+const normalizeGoogleError = (error: any) => {
+  const code = error?.code || '';
+  const message = error?.message || '';
+
+  const errorMap: Record<string, string> = {
+    'auth/popup-closed-by-user': 'Você fechou a janela de login. Tente novamente.',
+    'auth/popup-blocked': 'O popup de login foi bloqueado pelo navegador. Permita popups e tente novamente.',
+    'auth/cancelled-popup-request': 'Login cancelado. Tente novamente.',
+    'auth/network-request-failed': 'Sem conexão com a internet. Verifique sua rede e tente novamente.',
+    'auth/user-disabled': 'Esta conta foi desativada. Entre em contato com o suporte.',
+    'auth/account-exists-with-different-credential': 'Já existe uma conta com este email usando outro método de login.',
+  };
+
+  if (errorMap[code]) {
+    return { ...error, message: errorMap[code] };
+  }
+
+  // Detectar redirect_uri_mismatch ou erros de configuração OAuth
+  if (message.includes('redirect_uri_mismatch') || message.includes('400')) {
+    return {
+      ...error,
+      message: 'Erro de configuração do login com Google. Por favor, tente novamente mais tarde ou use email e senha.',
+    };
+  }
+
+  return {
+    ...error,
+    message: error?.message || 'Ocorreu um erro ao tentar fazer login com o Google.',
+  };
+};
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
@@ -141,9 +173,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setIsLoading(false);
       return response;
     } catch (error: any) {
-      logger.error('Google sign-in error:', error);
+      logger.error('Google sign-in error:', {
+        code: error?.code,
+        message: error?.message,
+        origin: error?.code?.startsWith?.('auth/') ? 'Firebase' : 'Supabase',
+      });
       setIsLoading(false);
-      return { error, data: null };
+
+      // Normalizar erros conhecidos em mensagens amigáveis
+      const friendlyError = normalizeGoogleError(error);
+      return { error: friendlyError, data: null };
     }
   };
 
