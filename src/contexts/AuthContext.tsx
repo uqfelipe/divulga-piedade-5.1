@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { cleanLogout } from '@/utils/cleanLogout';
 import { logger } from '@/utils/logger';
+import { signInWithPopup } from "firebase/auth";
+import { firebaseAuth, googleProvider } from "@/lib/firebase";
 
 // Função para obter o IP do usuário
 const getUserIP = async (): Promise<string | null> => {
@@ -116,16 +118,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signInWithGoogle = async () => {
     setIsLoading(true);
-    const response = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: window.location.origin,
-        queryParams: {
-          prompt: 'select_account',
-        }
+    try {
+      const result = await signInWithPopup(firebaseAuth, googleProvider);
+      const idToken = await result.user.getIdToken();
+      
+      const response = await supabase.auth.signInWithIdToken({
+        provider: 'google',
+        token: idToken,
+      });
+
+      if (response.error) {
+        setIsLoading(false);
+        return response;
       }
-    });
-    return response;
+
+      navigate('/');
+      setIsLoading(false);
+      return response;
+    } catch (error: any) {
+      logger.error('Google sign-in error:', error);
+      setIsLoading(false);
+      return { error, data: null };
+    }
   };
 
   const signInWithEmailPassword = async (email: string, password: string) => {
