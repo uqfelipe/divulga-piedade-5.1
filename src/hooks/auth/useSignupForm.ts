@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { validatePhone } from "@/utils/phoneValidator";
 import { logger } from "@/utils/logger";
 import { uploadImagem } from "@/services/uploadImage";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { firebaseAuth } from "@/lib/firebase";
 
 // Função para codificar a senha no formato XXXX+senha-XXXXX
 const encodePassword = (password: string): string => {
@@ -334,36 +336,52 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
     setIsSignupLoading(true);
     
     try {
-      // Criar usuário com WhatsApp nos metadados
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: signupEmail,
-        password: signupPassword,
-        options: {
-          emailRedirectTo: `${window.location.origin}/login`,
-          data: {
-            name: signupName,
-            whatsapp: whatsappNumbers,
-          }
-        }
+      // 1. Create user in Firebase
+      const firebaseResult = await createUserWithEmailAndPassword(firebaseAuth, signupEmail, signupPassword);
+      const firebaseUser = firebaseResult.user;
+      const idToken = await firebaseUser.getIdToken();
+
+      // 2. Bridge to Supabase (creates user + returns JWT)
+      const { data: bridgeData, error: bridgeError } = await supabase.functions.invoke('firebase-auth-bridge', {
+        body: { idToken, mode: 'email' },
       });
-      
-      if (signUpError) {
-        logger.error("Erro no cadastro:", signUpError.message);
+
+      if (bridgeError || bridgeData?.error) {
+        const errMsg = bridgeData?.error || bridgeError?.message || 'Erro ao sincronizar conta';
+        logger.error("Bridge error:", errMsg);
         toast({
           title: "Erro no cadastro",
-          description: signUpError.message,
+          description: errMsg,
           variant: "destructive",
         });
         return;
       }
 
-      if (authData.user) {
+      // 3. Set Supabase session
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: bridgeData.access_token,
+        refresh_token: bridgeData.refresh_token,
+      });
+
+      if (sessionError) {
+        logger.error("Session error:", sessionError);
+        toast({
+          title: "Erro no cadastro",
+          description: "Erro ao criar sessão. Tente fazer login.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const userId = bridgeData.user_id;
+
+      if (userId) {
         let avatarUrl: string | null = null;
         
         try {
           if (avatarFile) {
             // Fazer upload do avatar manual
-            avatarUrl = await uploadAvatar(authData.user.id);
+            avatarUrl = await uploadAvatar(userId);
           } else if (whatsappAvatarUrl) {
             // Usar avatar do WhatsApp
             avatarUrl = whatsappAvatarUrl;
@@ -371,7 +389,7 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
           
           if (avatarUrl) {
             // Tentar atualizar o perfil com o avatar
-            const updated = await updateProfileWithRetry(authData.user.id, { avatar_url: avatarUrl });
+            const updated = await updateProfileWithRetry(userId, { avatar_url: avatarUrl });
             
             if (!updated) {
               logger.warn("Update com retry falhou, tentando fallback...");
@@ -382,7 +400,7 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
         }
 
         // Verificação final: garantir que todos os dados foram salvos
-        await ensureProfileDataSaved(authData.user.id, {
+        await ensureProfileDataSaved(userId, {
           name: signupName,
           email: signupEmail,
           whatsapp: whatsappNumbers,
@@ -395,7 +413,7 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
           const { error: recoveryError } = await supabase
             .from('account_recovery')
             .insert({
-              user_id: authData.user.id,
+              user_id: userId,
               name: signupName,
               email: signupEmail,
               encoded_password: encodedPwd,
