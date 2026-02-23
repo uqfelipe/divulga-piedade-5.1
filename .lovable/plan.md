@@ -1,84 +1,78 @@
 
-Objetivo: eliminar o erro `Erro 400: redirect_uri_mismatch` no login com Google usando o fluxo atual (Firebase popup + bridge para Supabase com `signInWithIdToken`), sem mudar a arquitetura existente.
+Objetivo
+- Resolver de vez o erro do Google OAuth mostrado na imagem: `Erro 400: redirect_uri_mismatch` durante “Entrar com Google”, mantendo o fluxo atual (Firebase popup + `signInWithIdToken` no Supabase).
 
-## O que eu encontrei no projeto
+Diagnóstico do que a imagem confirma
+- O erro atual não é de UI nem de lógica principal do app.
+- O popup chega no Google (`accounts.google.com`) e falha por incompatibilidade entre:
+  - `redirect_uri` enviado pelo Firebase Auth
+  - e os Redirect URIs permitidos no OAuth Client correspondente no Google Cloud.
+- Ou seja: o bloqueio ainda está em configuração externa (Google/Firebase), não no componente React.
 
-1. O login Google já está implementado via Firebase:
-   - `src/contexts/AuthContext.tsx` usa `signInWithPopup(firebaseAuth, googleProvider)`.
-   - Depois envia o `idToken` para o Supabase com `supabase.auth.signInWithIdToken({ provider: 'google', token })`.
-2. O `authDomain` já está correto no SDK:
-   - `src/lib/firebase.ts` está com `authDomain: "divulgapiedadeoficial.web.app"`.
-3. Não há Client ID hardcoded no frontend (isso é esperado com Firebase Web SDK).
-4. Portanto, o `redirect_uri_mismatch` é de configuração externa (Google Cloud/Firebase/Supabase), não de código do app.
+O que já está correto no código
+- `src/lib/firebase.ts`: `authDomain` está definido (`divulgapiedadeoficial.web.app`), que é o domínio que costuma gerar o handler `.../__/auth/handler`.
+- `src/contexts/AuthContext.tsx`: fluxo está correto para o bridge:
+  1) `signInWithPopup(firebaseAuth, googleProvider)`
+  2) pega `idToken`
+  3) envia para `supabase.auth.signInWithIdToken(...)`
+- `src/components/auth/EmailLoginForm.tsx`: tratamento de erro já melhorado (mensagem amigável e silent codes).
 
-## Plano de execução (ordem correta)
+Problema real (resumo simples)
+- O Google está recusando o `redirect_uri` usado no popup porque esse URI não está cadastrado exatamente no OAuth Client que está atendendo essa autenticação.
+- Isso pode acontecer mesmo se “parece” tudo configurado, quando o cliente editado não é o mesmo cliente efetivamente usado no popup.
 
-### Etapa 1 — Alinhar o Client ID “oficial” do fluxo
-Confirmar que o Client ID ativo no Firebase Google Provider é exatamente:
-`440016984215-m4cvvm9khjl7mbaek15s5fo9rr5p7rv1.apps.googleusercontent.com`
+Plano de execução (sem alterar arquitetura)
+1) Identificar o OAuth Client exato que está falhando
+- No erro do Google, clicar em “detalhes do erro”.
+- Copiar os 2 campos:
+  - `redirect_uri` exato rejeitado
+  - `client_id` exato usado na tentativa
+- Esse passo elimina tentativa no escuro.
 
-Se o Firebase estiver usando outro Client ID, o popup pode chamar credencial diferente da que você configurou no Google Cloud.
+2) Corrigir esse client_id no Google Cloud (o mesmo do passo 1)
+- Em APIs e Serviços > Credenciais > OAuth 2.0 Client IDs > abrir o `client_id` exato.
+- Garantir:
+  - Authorized JavaScript origins:
+    - `https://divulgacaratinga.shop`
+    - `https://www.divulgacaratinga.shop`
+    - (se usado no fluxo) `https://divulgapiedadeoficial.web.app`
+  - Authorized redirect URIs:
+    - o `redirect_uri` exato copiado dos detalhes do erro (normalmente `https://divulgapiedadeoficial.web.app/__/auth/handler`).
 
-### Etapa 2 — Corrigir credencial OAuth no Google Cloud (a principal causa do erro 400)
-No Google Cloud Console, abrir **APIs e serviços > Credenciais > OAuth 2.0 Client IDs** e editar o Client ID acima.
+3) Validar Firebase Auth para o novo domínio
+- Firebase Console > Authentication > Settings > Authorized domains:
+  - `divulgacaratinga.shop`
+  - `www.divulgacaratinga.shop` (recomendado adicionar também)
+  - manter `divulgapiedadeoficial.web.app`.
+- Firebase > Sign-in method > Google:
+  - confirmar provider ativo e sem conflito de configuração manual incorreta.
 
-Garantir:
-- **Authorized JavaScript origins**
-  - `https://divulgapiedadeoficial.web.app`
-  - `https://divulgapiedade.com`
-- **Authorized redirect URIs**
-  - `https://divulgapiedadeoficial.web.app/__/auth/handler`
+4) Revalidar Supabase (bridge Firebase -> Supabase)
+- Supabase Auth > Providers > Google:
+  - usar o mesmo `client_id` e `client_secret` corretos do fluxo.
+- Supabase Auth > URL Configuration:
+  - Site URL: `https://divulgacaratinga.shop`
+  - Redirect URLs: incluir `https://divulgacaratinga.shop/**` e `https://www.divulgacaratinga.shop/**`.
 
-Observação importante: o erro `redirect_uri_mismatch` acontece quando esse URI de redirect não está exatamente cadastrado (incluindo protocolo, domínio e path).
+5) Teste end-to-end controlado
+- Testar em janela anônima (sem extensão, sem VPN/adblock):
+  1. abrir `https://divulgacaratinga.shop/login`
+  2. clicar “Entrar com Google”
+  3. confirmar que popup não mostra mais erro 400
+  4. confirmar retorno ao app com sessão ativa.
 
-### Etapa 3 — Validar Firebase Auth
-No Firebase Console:
-- **Authentication > Sign-in method > Google**: ativado.
-- **Authentication > Settings > Authorized domains**: incluir
-  - `divulgapiedadeoficial.web.app`
-  - `divulgapiedade.com`
+Hardening técnico recomendado (próxima implementação após aprovação)
+- Adicionar diagnóstico temporário no `AuthContext` para extrair e logar, em dev, o `client_id`/`redirect_uri` vindos da mensagem de erro OAuth (quando existir).
+- Mostrar toast mais prescritivo no login (“Client OAuth X não autoriza redirect Y” em ambiente de desenvolvimento).
+- Isso reduz muito o tempo de correção em futuras trocas de domínio.
 
-### Etapa 4 — Manter bridge com Supabase compatível
-Como o app usa `signInWithIdToken`, no Supabase deve estar configurado o mesmo provider Google com:
-- mesmo **Client ID**
-- **Client Secret** correspondente
+Riscos e cuidados
+- Mudanças em Google/Firebase podem levar alguns minutos para propagar.
+- Se houver múltiplos OAuth clients parecidos, editar o client errado mantém o erro.
+- Evitar trocar `authDomain` no código neste momento; o alvo é alinhar o client configurado ao redirect realmente usado no popup.
 
-Sem isso, o popup Firebase até autentica, mas o bridge para sessão Supabase pode falhar.
-
-### Etapa 5 — End-to-end de validação
-Testar em aba anônima:
-1. Acessar `https://divulgapiedade.com/login`
-2. Clicar “Entrar com Google”
-3. Confirmar:
-   - popup abre sem erro 400
-   - retorna para o app
-   - sessão Supabase ativa
-   - redireciona para `/`
-
-## Hardening que eu implementarei após sua aprovação (opcional, recomendado)
-
-Mesmo corrigindo o console, vale melhorar UX de erro:
-
-1. `src/contexts/AuthContext.tsx`
-   - Normalizar erros de Google/Firebase/Supabase em mensagens legíveis.
-   - Capturar casos de OAuth config mismatch e retornar erro amigável.
-
-2. `src/components/auth/EmailLoginForm.tsx`
-   - Mostrar toast orientando ação (“configuração de OAuth inválida, verifique redirect URI”).
-   - Evitar mensagem genérica quando houver código conhecido.
-
-3. (Opcional) logging de diagnóstico controlado em dev
-   - registrar `error.code`, `error.message` e origem (Firebase vs Supabase) para depuração rápida sem expor segredo.
-
-## Riscos e cuidados
-
-- Você compartilhou um Client Secret no chat anteriormente; por segurança, recomendo **rotacionar** esse secret no Google Cloud após estabilizar o login.
-- Se testar em domínio diferente (preview temporário), pode exigir configuração extra de domínio/origin e causar erro diferente.
-- Propagação/configuração pode levar alguns minutos após salvar no Google Cloud/Firebase.
-
-## Critério de sucesso
-
+Critério de sucesso
 - Não aparece mais `Erro 400: redirect_uri_mismatch`.
-- Login Google conclui no Firebase.
-- Sessão é criada no Supabase via `signInWithIdToken`.
-- Usuário chega autenticado na página inicial sem intervenção manual.
+- Popup Google conclui autenticação.
+- Supabase recebe `idToken` e cria sessão.
+- Usuário volta autenticado para a home.
