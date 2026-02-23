@@ -2,12 +2,12 @@ import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  apiKey: "AIzaSyALnkiOF547OnmBZ5NPgdtfByAwEiJHYaI",
   authDomain: "divulgacaratinga.shop",
-  projectId: "SEU_PROJECT_ID",
-  storageBucket: "SEU_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:xxxxxxxxxxxxxxxx",
+  projectId: "divulga-caratinga",
+  storageBucket: "divulga-caratinga.firebasestorage.app",
+  messagingSenderId: "168443906017",
+  appId: "1:168443906017:web:e415e3c580febddbb1f4a0",
 };
 
 const app = initializeApp(firebaseConfig);
