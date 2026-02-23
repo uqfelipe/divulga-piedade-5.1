@@ -3,7 +3,7 @@ import { getAuth, GoogleAuthProvider, EmailAuthProvider } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: "AIzaSyALnkiOF547OnmBZ5NPgdtfByAwEiJHYaI",
-  authDomain: "divulgacaratinga.shop",
+  authDomain: "divulga-caratinga.firebaseapp.com",
   projectId: "divulga-caratinga",
   storageBucket: "divulga-caratinga.firebasestorage.app",
   messagingSenderId: "168443906017",
