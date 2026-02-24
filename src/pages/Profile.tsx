@@ -27,6 +27,7 @@ import ElegantAlert from "@/components/common/ElegantAlert";
 import { cleanLogout } from "@/utils/cleanLogout";
 import { useRef } from "react";
 import { isVerifiedActive, getVerifiedDaysRemaining, getVerifiedProgress } from "@/utils/verifiedStatus";
+import LinkedProviders from "@/components/profile/LinkedProviders";
 
 const Profile = () => {
   const { user } = useAuth();
@@ -443,6 +444,11 @@ const Profile = () => {
 
             {/* Content Section */}
             <div className="px-4 mt-6 pb-8 max-w-sm mx-auto">
+
+              {/* Contas Conectadas */}
+              <div className="mb-6">
+                <LinkedProviders />
+              </div>
 
               {/* Menu Items */}
               <div className="space-y-1">
