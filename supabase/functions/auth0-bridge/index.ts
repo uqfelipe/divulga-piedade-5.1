@@ -230,7 +230,24 @@ Deno.serve(async (req) => {
 
     console.log("Session created successfully for:", email);
 
-    // 6. Return the session tokens
+    // 6. Update avatar if user has no avatar and Auth0 provides one
+    if (picture) {
+      const { data: profileData } = await adminClient
+        .from("profiles")
+        .select("avatar_url")
+        .eq("id", supabaseUserId)
+        .maybeSingle();
+
+      if (profileData && !profileData.avatar_url) {
+        await adminClient
+          .from("profiles")
+          .update({ avatar_url: picture })
+          .eq("id", supabaseUserId);
+        console.log("Updated avatar for user:", supabaseUserId);
+      }
+    }
+
+    // 7. Return the session tokens
     return new Response(
       JSON.stringify({
         access_token: sessionData.session.access_token,
