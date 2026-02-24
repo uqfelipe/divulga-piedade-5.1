@@ -75,7 +75,7 @@ const App = () => {
         clientId={AUTH0_CLIENT_ID}
         authorizationParams={{
           redirect_uri: window.location.origin,
-          audience: `https://${AUTH0_DOMAIN}/api/v2/`,
+          audience: "https://cdowwstpzmyyiacuwpti.supabase.co",
         }}
         cacheLocation="localstorage"
       >
