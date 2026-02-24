@@ -64,8 +64,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<AppUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
-  const bridgeCalledRef = useRef(false);
   const bridgeInProgressRef = useRef(false);
+
+  // Use sessionStorage to persist bridge-called flag across remounts/redirects
+  const isBridgeCalled = () => sessionStorage.getItem('auth_bridge_called') === 'true';
+  const setBridgeCalled = (value: boolean) => {
+    if (value) {
+      sessionStorage.setItem('auth_bridge_called', 'true');
+    } else {
+      sessionStorage.removeItem('auth_bridge_called');
+    }
+  };
 
   // Auth0 hooks
   const {
@@ -119,8 +128,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (isAuth0Loading) return;
 
-    if (isAuthenticated && auth0User && !bridgeCalledRef.current) {
-      bridgeCalledRef.current = true;
+    if (isAuthenticated && auth0User && !isBridgeCalled()) {
+      setBridgeCalled(true);
 
       const callBridge = async () => {
         // Mutex: prevent concurrent bridge calls
@@ -241,7 +250,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const handleSignOut = async () => {
     setIsLoading(true);
-    bridgeCalledRef.current = false;
+    setBridgeCalled(false);
 
     await cleanLogout({
       clearCart: true,
