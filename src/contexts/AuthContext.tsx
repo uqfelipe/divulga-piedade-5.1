@@ -68,6 +68,22 @@ interface AuthContextType {
     error: any | null;
     data: any | null;
   }>;
+  signInWithApple: () => Promise<{
+    error: any | null;
+    data: any | null;
+  }>;
+  signInWithFacebook: () => Promise<{
+    error: any | null;
+    data: any | null;
+  }>;
+  signInWithMicrosoft: () => Promise<{
+    error: any | null;
+    data: any | null;
+  }>;
+  signInWithTikTok: () => Promise<{
+    error: any | null;
+    data: any | null;
+  }>;
   signUpWithEmail: (email: string, password: string) => Promise<{
     error: any | null;
     data: any | null;
@@ -222,7 +238,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const signInWithGoogle = async () => {
+  const signInWithOAuth = async (strategy: string, providerName: string) => {
     try {
       setIsLoading(true);
 
@@ -232,15 +248,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       try {
         await signIn.authenticateWithRedirect({
-          strategy: 'oauth_google',
+          strategy: strategy as any,
           redirectUrl: '/sso-callback',
           redirectUrlComplete: '/',
         });
       } catch (signInError: any) {
-        // If sign-in fails (user doesn't exist), try sign-up flow
-        logger.log("Sign-in redirect failed, trying sign-up:", signInError);
+        logger.log(`Sign-in redirect failed for ${providerName}, trying sign-up:`, signInError);
         await signUp.authenticateWithRedirect({
-          strategy: 'oauth_google',
+          strategy: strategy as any,
           redirectUrl: '/sso-callback',
           redirectUrlComplete: '/',
         });
@@ -248,13 +263,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       return { error: null, data: null };
     } catch (error: any) {
-      logger.error("Google sign-in error:", error);
-      const message = error?.errors?.[0]?.longMessage || error?.message || 'Erro ao fazer login com Google.';
+      logger.error(`${providerName} sign-in error:`, error);
+      const message = error?.errors?.[0]?.longMessage || error?.message || `Erro ao fazer login com ${providerName}.`;
       return { error: { message }, data: null };
     } finally {
       setIsLoading(false);
     }
   };
+
+  const signInWithGoogle = () => signInWithOAuth('oauth_google', 'Google');
+  const signInWithApple = () => signInWithOAuth('oauth_apple', 'Apple');
+  const signInWithFacebook = () => signInWithOAuth('oauth_facebook', 'Facebook');
+  const signInWithMicrosoft = () => signInWithOAuth('oauth_microsoft', 'Microsoft');
+  const signInWithTikTok = () => signInWithOAuth('oauth_tiktok', 'TikTok');
 
   const signUpWithEmail = async (email: string, password: string) => {
     try {
@@ -347,6 +368,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     isLoading,
     signInWithEmailPassword,
     signInWithGoogle,
+    signInWithApple,
+    signInWithFacebook,
+    signInWithMicrosoft,
+    signInWithTikTok,
     signUpWithEmail,
     resetPassword,
     updatePassword,

@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useSignupForm } from "@/hooks/auth/useSignupForm";
 import { Eye, EyeOff, Camera, User, Mail, Lock, Phone, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import SocialLoginButtons from "./SocialLoginButtons";
 
 interface SignupFormProps {
   onSuccess?: () => void;
@@ -50,6 +51,19 @@ const SignupForm = ({ onSuccess }: SignupFormProps) => {
 
   return (
     <div className="space-y-4">
+      {/* Social Login Buttons */}
+      <SocialLoginButtons disabled={isSignupLoading} />
+
+      {/* Separator */}
+      <div className="relative my-2">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t border-border/50" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-card px-3 text-muted-foreground">ou crie sua conta</span>
+        </div>
+      </div>
+
       {/* Avatar Upload */}
       <div className="flex justify-center mb-2">
         <div 
