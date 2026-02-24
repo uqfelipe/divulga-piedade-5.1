@@ -1,71 +1,32 @@
 
 
-# Corrigir auth0-bridge: updateUser não é função
+# Adicionar Login com Twitter/X aos Botoes Sociais
 
-## Problema
+## Resumo
 
-O login no Auth0 funciona (usuarios aparecem no painel Auth0), mas a bridge falha ao tentar criar a sessão Supabase. O erro nos logs é:
+Voce configurou 4 conexoes sociais no Auth0 (Apple, Facebook, Google, Twitter). O codigo ja suporta Google, Apple e Facebook. Falta adicionar o botao de Twitter/X.
 
-```
-adminClient.auth.admin.updateUser is not a function
-```
+## Alteracoes
 
-Isso acontece porque a versão do `@supabase/supabase-js` importada via `esm.sh` (sem versão exata) não expõe o método `updateUser`. Além disso, o `listUsers({ perPage: 1000 })` é ineficiente.
+### 1. `src/contexts/AuthContext.tsx`
 
-## Solução
+- Adicionar `signInWithTwitter` no tipo `AuthContextType`
+- Criar a funcao: `const signInWithTwitter = () => signInWithOAuth('twitter');`
+- Expor no provider
 
-Reescrever a edge function `auth0-bridge` com as seguintes correções:
+### 2. `src/components/auth/SocialLoginButtons.tsx`
 
-### 1. Fixar versão do Supabase JS
+- Adicionar icone do X/Twitter (logo atual do Twitter)
+- Adicionar o botao de Twitter na lista de providers, usando `signInWithTwitter` do AuthContext
 
-Trocar:
-```
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-```
-Por:
-```
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-```
+## Detalhes Tecnicos
 
-### 2. Buscar usuario pelo email na tabela `profiles` (em vez de listUsers)
+O Auth0 usa o connection name `twitter` para o Twitter. A funcao `signInWithOAuth('twitter')` vai redirecionar para o Auth0 que cuida do fluxo OAuth com o Twitter. O `auth0-bridge` ja esta preparado para receber qualquer provedor -- ele valida o JWT do Auth0 e extrai o email independente do provedor social usado.
 
-Em vez de listar todos os usuários do Auth, consultar a tabela `profiles` pelo email usando o service role client. Isso é mais rápido e escala.
+**Nota importante**: O Twitter nem sempre retorna o email do usuario (depende das permissoes da conta). Se o Auth0 nao receber o email, o `auth0-bridge` vai retornar erro. Isso e uma limitacao conhecida do Twitter OAuth.
 
-### 3. Remover chamada a `updateUser` para usuarios existentes
+## Arquivos editados
 
-Se o usuário já existe, não precisa atualizar metadata -- basta gerar a sessão diretamente. O trigger `handle_new_user` já cuida de manter o perfil atualizado.
-
-### 4. Tratar erro de usuario duplicado no `createUser`
-
-Se o `createUser` falhar porque o email já existe (race condition ou usuário criado por outro método), buscar o usuário existente e prosseguir.
-
-## Arquivo editado
-
-- `supabase/functions/auth0-bridge/index.ts`
-
-## Fluxo corrigido
-
-```text
-Auth0 JWT recebido
-       |
-  Validar via JWKS
-       |
-  Extrair email do payload
-       |
-  Buscar na tabela profiles pelo email
-       |
-  +-- Encontrou? --> Usar o ID existente
-  |
-  +-- Nao encontrou? --> createUser no Supabase Auth
-       |
-  generateLink (magiclink) com o email
-       |
-  verifyOtp para obter session tokens
-       |
-  Retornar access_token + refresh_token
-```
-
-## Resultado esperado
-
-Apos a correção, os usuários que fazem login pelo Auth0 (Google) terão a sessão Supabase criada corretamente, e o app mostrará o avatar/nome no header em vez de "Fazer Login".
+- `src/contexts/AuthContext.tsx` - adicionar signInWithTwitter
+- `src/components/auth/SocialLoginButtons.tsx` - adicionar botao Twitter/X
 
