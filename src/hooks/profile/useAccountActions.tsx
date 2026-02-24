@@ -35,7 +35,8 @@ export const useAccountActions = () => {
 
     setIsDeleting(true);
     try {
-      const token = await (window as any).Clerk?.session?.getToken();
+      const getToken = (window as any).__getAuth0Token;
+      const token = typeof getToken === 'function' ? await getToken() : null;
       
       const { error } = await supabase.functions.invoke('delete-user-account', {
         headers: {
