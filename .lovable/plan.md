@@ -1,32 +1,49 @@
 
 
-# Adicionar Login com Twitter/X aos Botoes Sociais
+# Gerar Email Unico para Login Facebook sem Email
 
-## Resumo
+## Problema
+O Facebook nem sempre retorna o email do usuario. Quando isso acontece, o `auth0-bridge` retorna erro porque precisa de um email para criar/buscar o usuario no Supabase.
 
-Voce configurou 4 conexoes sociais no Auth0 (Apple, Facebook, Google, Twitter). O codigo ja suporta Google, Apple e Facebook. Falta adicionar o botao de Twitter/X.
+## Solucao
+Em vez de retornar erro quando o email esta ausente, gerar um email unico baseado no `sub` do Auth0 (identificador unico do usuario no provedor). Formato: `fb_<hash>@noemail.divulgapiedade.app`
 
-## Alteracoes
+## Alteracao
 
-### 1. `src/contexts/AuthContext.tsx`
+### `supabase/functions/auth0-bridge/index.ts`
 
-- Adicionar `signInWithTwitter` no tipo `AuthContextType`
-- Criar a funcao: `const signInWithTwitter = () => signInWithOAuth('twitter');`
-- Expor no provider
+Substituir o bloco que retorna erro quando nao ha email (linhas 110-115) por logica que gera um email unico:
 
-### 2. `src/components/auth/SocialLoginButtons.tsx`
+```text
+// Antes (retorna erro):
+if (!email) {
+  return new Response(
+    JSON.stringify({ error: "Auth0 token must contain an email claim" }),
+    ...
+  );
+}
 
-- Adicionar icone do X/Twitter (logo atual do Twitter)
-- Adicionar o botao de Twitter na lista de providers, usando `signInWithTwitter` do AuthContext
+// Depois (gera email unico):
+let finalEmail = email;
+if (!finalEmail) {
+  // Gerar email unico baseado no auth0 sub (ex: facebook|123456)
+  const sanitizedSub = auth0Sub.replace(/[^a-zA-Z0-9]/g, '_');
+  finalEmail = `${sanitizedSub}@noemail.divulgapiedade.app`;
+  console.log("No email from provider, using generated:", finalEmail);
+}
+```
+
+- Usar `finalEmail` em vez de `email` no restante da funcao (lookup no profiles, criacao de usuario, etc.)
+- O `auth0Sub` ja contem um ID unico por provedor (ex: `facebook|123456789`), garantindo que cada usuario tenha um email unico e deterministico
+- Se o mesmo usuario logar novamente, o mesmo email sera gerado, encontrando o perfil existente
 
 ## Detalhes Tecnicos
 
-O Auth0 usa o connection name `twitter` para o Twitter. A funcao `signInWithOAuth('twitter')` vai redirecionar para o Auth0 que cuida do fluxo OAuth com o Twitter. O `auth0-bridge` ja esta preparado para receber qualquer provedor -- ele valida o JWT do Auth0 e extrai o email independente do provedor social usado.
+- O email gerado segue o formato `facebook_123456789@noemail.divulgapiedade.app`
+- E deterministico: mesmo `sub` = mesmo email = mesmo usuario no Supabase
+- Nao colide com emails reais
+- O usuario pode depois atualizar seu email no perfil se quiser
 
-**Nota importante**: O Twitter nem sempre retorna o email do usuario (depende das permissoes da conta). Se o Auth0 nao receber o email, o `auth0-bridge` vai retornar erro. Isso e uma limitacao conhecida do Twitter OAuth.
-
-## Arquivos editados
-
-- `src/contexts/AuthContext.tsx` - adicionar signInWithTwitter
-- `src/components/auth/SocialLoginButtons.tsx` - adicionar botao Twitter/X
+## Arquivo editado
+- `supabase/functions/auth0-bridge/index.ts`
 
