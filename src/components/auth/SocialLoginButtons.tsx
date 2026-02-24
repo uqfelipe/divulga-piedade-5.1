@@ -26,22 +26,7 @@ const FacebookIcon = () => (
   </svg>
 );
 
-const MicrosoftIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" className="mr-2">
-    <path d="M1 1h10.5v10.5H1z" fill="#F25022"/>
-    <path d="M12.5 1H23v10.5H12.5z" fill="#7FBA00"/>
-    <path d="M1 12.5h10.5V23H1z" fill="#00A4EF"/>
-    <path d="M12.5 12.5H23V23H12.5z" fill="#FFB900"/>
-  </svg>
-);
-
-const TikTokIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" className="mr-2 fill-foreground">
-    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.28 6.28 0 0 0-.79-.05 6.28 6.28 0 0 0-6.28 6.28 6.28 6.28 0 0 0 6.28 6.28 6.28 6.28 0 0 0 6.28-6.28V8.69a8.16 8.16 0 0 0 4.79 1.55V6.79a4.85 4.85 0 0 1-.97-.1z"/>
-  </svg>
-);
-
-type Provider = 'google' | 'apple' | 'facebook' | 'microsoft' | 'tiktok';
+type Provider = 'google' | 'apple' | 'facebook';
 
 interface SocialLoginButtonsProps {
   disabled?: boolean;
@@ -49,15 +34,13 @@ interface SocialLoginButtonsProps {
 
 const SocialLoginButtons = ({ disabled = false }: SocialLoginButtonsProps) => {
   const { toast } = useToast();
-  const { signInWithGoogle, signInWithApple, signInWithFacebook, signInWithMicrosoft, signInWithTikTok } = useAuth();
+  const { signInWithGoogle, signInWithApple, signInWithFacebook } = useAuth();
   const [loadingProvider, setLoadingProvider] = useState<Provider | null>(null);
 
   const providers: { key: Provider; label: string; icon: React.ReactNode; handler: () => Promise<any> }[] = [
     { key: 'google', label: 'Google', icon: <GoogleIcon />, handler: signInWithGoogle },
     { key: 'apple', label: 'Apple', icon: <AppleIcon />, handler: signInWithApple },
     { key: 'facebook', label: 'Facebook', icon: <FacebookIcon />, handler: signInWithFacebook },
-    { key: 'microsoft', label: 'Microsoft', icon: <MicrosoftIcon />, handler: signInWithMicrosoft },
-    { key: 'tiktok', label: 'TikTok', icon: <TikTokIcon />, handler: signInWithTikTok },
   ];
 
   const handleSocialLogin = async (provider: typeof providers[0]) => {
