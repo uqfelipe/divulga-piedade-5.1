@@ -72,7 +72,7 @@ const formSchema = z.object({
 });
 
 const CreateSellItem: React.FC = () => {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -241,7 +241,7 @@ const CreateSellItem: React.FC = () => {
       let imageUrls = [...existingImageUrls];
       let newlyUploadedUrls: string[] = [];
       if (selectedImages.length > 0) {
-        newlyUploadedUrls = await uploadSellItemImages(selectedImages);
+        newlyUploadedUrls = await uploadSellItemImages(selectedImages, user?.id, session?.access_token);
         imageUrls = [...imageUrls, ...newlyUploadedUrls];
       }
 

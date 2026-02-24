@@ -299,8 +299,6 @@ export const useSellItems = () => {
   // Function to update a sell item
   const updateItem = async (itemId: string, updatedData: Partial<SellItem>) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      
       if (!user) {
         toast({ title: 'Erro', description: 'Você precisa estar logado', variant: 'destructive' });
         return false;
@@ -391,8 +389,6 @@ export const useSellItems = () => {
   // Function to hide/show a sell item (admin only)
   const hideItem = async (itemId: string, hide: boolean) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      
       if (!user) {
         toast({
           title: 'Erro',

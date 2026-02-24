@@ -8,12 +8,11 @@ interface PageViewEvent {
 }
 
 export const useBusinessAnalytics = (businessId?: number | string) => {
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const trackedPageViewId = useRef<number | null>(null);
 
   const trackPageView = useCallback(async (overrideBusinessId?: number) => {
-    // Only track for authenticated users
-    if (!user) return;
+    if (!user || !session?.access_token) return;
     
     const effectiveBusinessId = overrideBusinessId ?? (
       typeof businessId === 'string' ? parseInt(businessId, 10) : businessId
@@ -21,7 +20,6 @@ export const useBusinessAnalytics = (businessId?: number | string) => {
     
     if (!effectiveBusinessId || isNaN(effectiveBusinessId)) return;
     
-    // Prevent duplicate tracking for the same business
     if (trackedPageViewId.current === effectiveBusinessId) return;
     
     trackedPageViewId.current = effectiveBusinessId;
@@ -31,21 +29,13 @@ export const useBusinessAnalytics = (businessId?: number | string) => {
     };
 
     try {
-      // Get session to include auth token
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session?.access_token) {
-        logger.log('No session available for analytics tracking');
-        return;
-      }
-
       await supabase.functions.invoke('track-business-analytics', {
         body: event
       });
     } catch (error) {
       logger.error('Failed to track page view:', error);
     }
-  }, [businessId, user]);
+  }, [businessId, user, session]);
 
   return {
     trackPageView
