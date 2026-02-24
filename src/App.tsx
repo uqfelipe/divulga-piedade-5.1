@@ -73,12 +73,24 @@ const App = () => {
         publishableKey={CLERK_PUBLISHABLE_KEY}
         afterSignInUrl="/"
         afterSignUpUrl="/"
+        signInForceRedirectUrl="/"
+        signUpForceRedirectUrl="/"
         appearance={{
+          layout: { shimmer: false },
           elements: {
             rootBox: { display: 'none' },
             card: { display: 'none' },
             modalBackdrop: { display: 'none' },
             modalContent: { display: 'none' },
+            formButtonPrimary: { display: 'none' },
+            formFieldInput: { display: 'none' },
+            footerAction: { display: 'none' },
+            headerTitle: { display: 'none' },
+            headerSubtitle: { display: 'none' },
+            socialButtonsBlockButton: { display: 'none' },
+            socialButtonsProviderIcon: { display: 'none' },
+            dividerRow: { display: 'none' },
+            main: { display: 'none' },
           },
         }}
       >
