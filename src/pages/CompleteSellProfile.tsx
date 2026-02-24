@@ -17,6 +17,7 @@ import {
   validateWhatsApp 
 } from "@/utils/phoneValidator";
 import { uploadImagem } from "@/services/uploadImage";
+import { useWhatsAppAvatar } from "@/hooks/profile/useWhatsAppAvatar";
 
 
 export default function CompleteSellProfile() {
@@ -30,6 +31,7 @@ export default function CompleteSellProfile() {
   const [isSaving, setIsSaving] = useState(false);
   const [whatsappError, setWhatsappError] = useState<string | null>(null);
   const { toast } = useToast();
+  const { fetchAndSetAvatar } = useWhatsAppAvatar();
 
   useEffect(() => {
     if (profile) {
@@ -186,6 +188,11 @@ export default function CompleteSellProfile() {
 
       // Invalidar cache para recarregar o perfil
       await queryClient.invalidateQueries({ queryKey: ['profile', user?.id] });
+
+      // Buscar foto do WhatsApp automaticamente (se não tiver avatar)
+      if (!avatarUrl && user?.id) {
+        fetchAndSetAvatar(unformatPhoneNumber(whatsapp), user.id);
+      }
 
       // Redirecionar de volta para criar anúncio
       navigate("/create-sell-item");

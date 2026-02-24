@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logger } from "@/utils/logger";
 import { formatPhone, unformatPhone } from "@/utils/phoneMask";
+import { useWhatsAppAvatar } from "@/hooks/profile/useWhatsAppAvatar";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Camera, Mail, ShieldCheck, MessageCircle, LogOut, ChevronRight, BadgeCheck, Edit, Check, X, Clock, Crown, MessageCircleMore, Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ const Profile = () => {
   const profileActions = useProfileActions();
   const { profile, isLoading, error, refetch, displayProfile } = useProfileData();
   const { toast } = useToast();
+  const { fetchAndSetAvatar } = useWhatsAppAvatar();
   const [initialLoadAttempted, setInitialLoadAttempted] = useState(false);
   const { isAdmin, isModerator } = useUserRole();
 
@@ -414,6 +416,10 @@ const Profile = () => {
                       if (error) throw error;
                       sonnerToast.success("WhatsApp atualizado!");
                       refetch();
+                      // Buscar foto do WhatsApp se não tiver avatar
+                      if (!profile?.avatar_url) {
+                        fetchAndSetAvatar(digits, user.id);
+                      }
                     } catch {sonnerToast.error("Erro ao atualizar.");} finally
                     {setIsUpdatingWhatsapp(false);setIsEditingWhatsapp(false);}
                   }} disabled={isUpdatingWhatsapp}><Check className="w-3.5 h-3.5" /></Button>
