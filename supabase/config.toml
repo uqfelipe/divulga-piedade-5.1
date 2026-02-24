@@ -36,8 +36,6 @@ verify_jwt = false
 [functions.firebase-auth-bridge]
 verify_jwt = false
 
-[functions.clerk-auth-bridge]
-verify_jwt = false
 
 [functions.clerk-webhook]
 verify_jwt = false

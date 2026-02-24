@@ -1,33 +1,28 @@
-
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
-import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, setAccessTokenProvider } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { cleanLogout } from '@/utils/cleanLogout';
 import { logger } from '@/utils/logger';
 import { useAuth as useClerkAuth, useUser as useClerkUser, useSignIn, useSignUp } from "@clerk/clerk-react";
 
-// Helper to call the Clerk Auth Bridge edge function
-const callClerkBridge = async (clerkToken: string, mode: 'google' | 'email'): Promise<{
+// Tipo compatível com o Supabase User para manter compatibilidade com todo o app
+interface CompatUser {
+  id: string;
+  email?: string;
+  user_metadata: {
+    name?: string;
+    avatar_url?: string;
+    full_name?: string;
+    [key: string]: any;
+  };
+  [key: string]: any;
+}
+
+// Tipo compatível com Session para manter session.access_token funcionando
+interface CompatSession {
   access_token: string;
-  refresh_token: string;
-  expires_in: number;
-  user_id: string;
-}> => {
-  const { data, error } = await supabase.functions.invoke('clerk-auth-bridge', {
-    body: { clerkToken, mode },
-  });
-
-  if (error) {
-    throw new Error(error.message || 'Erro na ponte de autenticação');
-  }
-
-  if (data?.error) {
-    throw new Error(data.error);
-  }
-
-  return data;
-};
+  [key: string]: any;
+}
 
 // Função para obter o IP do usuário
 const getUserIP = async (): Promise<string | null> => {
@@ -57,8 +52,8 @@ const updateUserIP = async (userId: string) => {
 };
 
 interface AuthContextType {
-  user: User | null;
-  session: Session | null;
+  user: CompatUser | null;
+  session: CompatSession | null;
   isLoading: boolean;
   signInWithEmailPassword: (email: string, password: string) => Promise<{
     error: any | null;
@@ -94,12 +89,12 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<CompatUser | null>(null);
+  const [session, setSession] = useState<CompatSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
-  const refreshTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const bridgingRef = useRef(false);
+  const resolvedRef = useRef(false);
+  const ipUpdatedRef = useRef(false);
 
   // Clerk hooks
   const { isSignedIn, isLoaded: isClerkLoaded, getToken: getClerkToken, signOut: clerkSignOut } = useClerkAuth();
@@ -107,99 +102,114 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const { signIn, setActive: setSignInActive } = useSignIn();
   const { signUp, setActive: setSignUpActive } = useSignUp();
 
-  // With real Supabase sessions, autoRefreshToken handles refresh natively.
-  // No manual scheduleTokenRefresh needed.
+  // Configure the access token provider for Supabase Third-Party Auth
+  useEffect(() => {
+    setAccessTokenProvider(async () => {
+      try {
+        const token = await getClerkToken();
+        return token;
+      } catch {
+        return null;
+      }
+    });
+  }, [getClerkToken]);
 
-  // Bridge Clerk session to Supabase
-  const bridgeToSupabase = useCallback(async () => {
-    if (bridgingRef.current) return;
-    bridgingRef.current = true;
+  // Resolve Supabase user ID when Clerk is signed in
+  const resolveSupabaseUser = useCallback(async () => {
+    if (resolvedRef.current) return;
+    if (!isSignedIn || !clerkUser) return;
+
+    resolvedRef.current = true;
 
     try {
+      // Get Clerk token to build compat session
       const clerkToken = await getClerkToken();
       if (!clerkToken) {
         logger.error('No Clerk token available');
         setIsLoading(false);
-        bridgingRef.current = false;
+        resolvedRef.current = false;
         return;
       }
 
-      const bridgeData = await callClerkBridge(clerkToken, 'google');
+      // Get the Supabase user (Third-Party Auth auto-creates the user)
+      const { data: { user: supabaseUser }, error } = await supabase.auth.getUser();
 
-      await supabase.auth.setSession({
-        access_token: bridgeData.access_token,
-        refresh_token: bridgeData.refresh_token,
-      });
-
-      // Real Supabase sessions auto-refresh via autoRefreshToken
-    } catch (err) {
-      logger.error('Bridge to Supabase failed:', err);
-      setIsLoading(false);
-    } finally {
-      bridgingRef.current = false;
-    }
-  }, [getClerkToken]);
-
-  // Listen for Supabase auth state changes
-  useEffect(() => {
-    let mounted = true;
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!mounted) return;
-
-      setSession(session);
-      setUser(session?.user ?? null);
-
-      if (event === 'SIGNED_OUT') {
-        navigate('/login');
-      }
-
-      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
-        setTimeout(() => {
-          updateUserIP(session.user.id);
-        }, 0);
-      }
-
-      setIsLoading(false);
-    });
-
-    supabase.auth.getSession()
-      .then(({ data: { session } }) => {
-        if (!mounted) return;
-        setSession(session);
-        setUser(session?.user ?? null);
-        // Don't set isLoading false yet if Clerk is still loading
-        if (isClerkLoaded && !isSignedIn) {
-          setIsLoading(false);
-        } else if (session) {
-          setIsLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (!mounted) return;
-        logger.error('Auth initialization error:', err);
+      if (error || !supabaseUser) {
+        logger.error('Failed to get Supabase user:', error);
         setIsLoading(false);
-      });
+        resolvedRef.current = false;
+        return;
+      }
 
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-    };
-  }, [navigate, isClerkLoaded, isSignedIn]);
+      const email = clerkUser.primaryEmailAddress?.emailAddress || supabaseUser.email;
+      const name = clerkUser.fullName || clerkUser.firstName || email?.split('@')[0] || 'Usuário';
 
-  // When Clerk auth state changes, bridge to Supabase
+      // Build compat user object
+      const compatUser: CompatUser = {
+        id: supabaseUser.id,
+        email: email,
+        user_metadata: {
+          name: name,
+          full_name: name,
+          avatar_url: clerkUser.imageUrl || null,
+        },
+      };
+
+      // Build compat session
+      const compatSession: CompatSession = {
+        access_token: clerkToken,
+      };
+
+      setUser(compatUser);
+      setSession(compatSession);
+
+      // Update IP once per session
+      if (!ipUpdatedRef.current) {
+        ipUpdatedRef.current = true;
+        setTimeout(() => updateUserIP(supabaseUser.id), 0);
+      }
+
+      setIsLoading(false);
+    } catch (err) {
+      logger.error('Error resolving Supabase user:', err);
+      setIsLoading(false);
+      resolvedRef.current = false;
+    }
+  }, [isSignedIn, clerkUser, getClerkToken]);
+
+  // React to Clerk auth state changes
   useEffect(() => {
     if (!isClerkLoaded) return;
 
-    if (isSignedIn && clerkUser && !session) {
-      bridgeToSupabase();
-    }
-
-    if (!isSignedIn && isClerkLoaded && !session) {
+    if (isSignedIn && clerkUser) {
+      resolveSupabaseUser();
+    } else {
+      // Not signed in
+      resolvedRef.current = false;
+      ipUpdatedRef.current = false;
+      setUser(null);
+      setSession(null);
       setIsLoading(false);
     }
-  }, [isSignedIn, isClerkLoaded, clerkUser, session, bridgeToSupabase]);
+  }, [isClerkLoaded, isSignedIn, clerkUser, resolveSupabaseUser]);
+
+  // Keep session.access_token fresh
+  useEffect(() => {
+    if (!isSignedIn || !session) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const token = await getClerkToken();
+        if (token && session) {
+          setSession(prev => prev ? { ...prev, access_token: token } : null);
+        }
+      } catch {
+        // Token refresh failed silently
+      }
+    }, 50_000); // Refresh compat session token every 50s
+
+    return () => clearInterval(interval);
+  }, [isSignedIn, session, getClerkToken]);
 
   const signInWithEmailPassword = async (email: string, password: string) => {
     try {
@@ -216,7 +226,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (result.status === 'complete' && result.createdSessionId) {
         await setSignInActive!({ session: result.createdSessionId });
-        // Bridge will be triggered by the effect watching isSignedIn
+        // resolveSupabaseUser will be triggered by the effect watching isSignedIn
         return { error: null, data: result };
       }
 
@@ -287,13 +297,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return { error: { message: data.error }, data: null };
       }
 
-      // Set the Supabase session directly with the returned tokens
-      await supabase.auth.setSession({
-        access_token: data.access_token,
-        refresh_token: data.refresh_token,
-      });
+      // Now sign in via Clerk to establish session
+      if (signIn) {
+        const result = await signIn.create({
+          identifier: email,
+          password,
+        });
 
-      return { error: null, data: { user_id: data.user_id } };
+        if (result.status === 'complete' && result.createdSessionId) {
+          await setSignInActive!({ session: result.createdSessionId });
+          // resolveSupabaseUser will be triggered automatically
+          return { error: null, data: { user_id: data.clerk_user_id } };
+        }
+      }
+
+      return { error: null, data: { user_id: data.clerk_user_id } };
     } catch (error: any) {
       logger.error("Email signup error:", error);
       const message = error?.message || 'Erro no cadastro.';
@@ -306,7 +324,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const resetPassword = async (email: string) => {
     try {
       setIsLoading(true);
-      // Use the existing send-recovery-email edge function (independent of auth provider)
       const { data, error } = await supabase.functions.invoke("send-recovery-email", {
         body: { email: email.toLowerCase().trim() }
       });
@@ -339,7 +356,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const handleSignOut = async () => {
     setIsLoading(true);
-    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     await cleanLogout({
       clearCart: true,
       clearAllCaches: false,
@@ -349,6 +365,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (err) {
       logger.error('Clerk signOut error:', err);
     }
+    resolvedRef.current = false;
+    ipUpdatedRef.current = false;
+    setUser(null);
+    setSession(null);
     navigate('/');
     setIsLoading(false);
   };
