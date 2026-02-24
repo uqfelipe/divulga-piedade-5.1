@@ -46,10 +46,6 @@ interface AuthContextType {
     error: any | null;
     data: any | null;
   }>;
-  signInWithGoogle: () => Promise<{
-    error: any | null;
-    data: any | null;
-  }>;
   signInWithApple: () => Promise<{
     error: any | null;
     data: any | null;
@@ -220,7 +216,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const signInWithGoogle = () => signInWithOAuth('google-oauth2');
   const signInWithApple = () => signInWithOAuth('apple');
 
   const signUpWithEmail = async (_email: string, _password: string) => {
@@ -282,7 +277,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     user,
     isLoading,
     signInWithEmailPassword,
-    signInWithGoogle,
     signInWithApple,
     signUpWithEmail,
     resetPassword,
