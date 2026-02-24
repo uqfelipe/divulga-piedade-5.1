@@ -162,8 +162,10 @@ export default function Router() {
         <Route path="/contatos" element={<Navigate to="/essencial" replace />} />
         <Route path="/essencial" element={<Suspense fallback={<LoadingScreen />}><Essencial /></Suspense>} />
         <Route path="/horarios-onibus" element={<Suspense fallback={<LoadingScreen />}><BusSchedules /></Suspense>} />
-        <Route path="/politica-privacidade" element={<Suspense fallback={<LoadingScreen />}><PrivacyPolicy /></Suspense>} />
-        <Route path="/termos-uso" element={<Suspense fallback={<LoadingScreen />}><TermsOfUse /></Suspense>} />
+        <Route path="/politica-de-privacidade" element={<Suspense fallback={<LoadingScreen />}><PrivacyPolicy /></Suspense>} />
+        <Route path="/politica-privacidade" element={<Navigate to="/politica-de-privacidade" replace />} />
+        <Route path="/termos-de-uso" element={<Suspense fallback={<LoadingScreen />}><TermsOfUse /></Suspense>} />
+        <Route path="/termos-uso" element={<Navigate to="/termos-de-uso" replace />} />
         <Route path="/seguranca-privacidade" element={<Suspense fallback={<LoadingScreen />}><SecurityPrivacy /></Suspense>} />
         <Route path="/install" element={<Suspense fallback={<LoadingScreen />}><Install /></Suspense>} />
         <Route path="/admin" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><Admin /></Suspense></ProtectedRoute>} />
