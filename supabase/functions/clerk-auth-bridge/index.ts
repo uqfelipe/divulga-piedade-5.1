@@ -5,12 +5,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-function base64UrlEncode(data: Uint8Array): string {
-  let binary = '';
-  for (const byte of data) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
 function base64UrlDecode(str: string): Uint8Array {
   str = str.replace(/-/g, '+').replace(/_/g, '/');
   while (str.length % 4) str += '=';
@@ -20,46 +14,17 @@ function base64UrlDecode(str: string): Uint8Array {
   return bytes;
 }
 
-async function createSupabaseJWT(
-  userId: string,
-  email: string,
-  jwtSecret: string
-): Promise<{ access_token: string; refresh_token: string; expires_in: number }> {
-  const now = Math.floor(Date.now() / 1000);
-  const expiresIn = 3600; // 1 hour
-
-  const header = { alg: 'HS256', typ: 'JWT' };
-  const payload = {
-    aud: 'authenticated',
-    exp: now + expiresIn,
-    iat: now,
-    iss: `https://cdowwstpzmyyiacuwpti.supabase.co/auth/v1`,
-    sub: userId,
-    email: email,
-    role: 'authenticated',
-    session_id: crypto.randomUUID(),
-  };
-
-  const headerB64 = base64UrlEncode(new TextEncoder().encode(JSON.stringify(header)));
-  const payloadB64 = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)));
-  const data = `${headerB64}.${payloadB64}`;
-
+async function generateDeterministicPassword(clerkUserId: string, secret: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(jwtSecret),
+    new TextEncoder().encode(secret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign']
   );
-
-  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
-  const signatureB64 = base64UrlEncode(new Uint8Array(signature));
-
-  return {
-    access_token: `${data}.${signatureB64}`,
-    refresh_token: crypto.randomUUID(),
-    expires_in: expiresIn,
-  };
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(clerkUserId));
+  const hashArray = Array.from(new Uint8Array(signature));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 Deno.serve(async (req) => {
@@ -88,7 +53,6 @@ Deno.serve(async (req) => {
 
     const clerkPayload = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[1])));
 
-    // Verify token hasn't expired
     if (clerkPayload.exp && clerkPayload.exp * 1000 < Date.now()) {
       return new Response(JSON.stringify({ error: 'Token expired' }), {
         status: 401,
@@ -131,7 +95,6 @@ Deno.serve(async (req) => {
 
     const clerkUser = await clerkRes.json();
 
-    // Extract user info from Clerk
     const primaryEmailObj = clerkUser.email_addresses?.find(
       (e: any) => e.id === clerkUser.primary_email_address_id
     );
@@ -148,11 +111,13 @@ Deno.serve(async (req) => {
     const avatarUrl = clerkUser.image_url || null;
 
     // Step 3: Find or create user in Supabase
-    const supabaseAdmin = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    );
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
 
     const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
     let supabaseUserId: string;
@@ -161,26 +126,29 @@ Deno.serve(async (req) => {
       (u) => u.email?.toLowerCase() === email.toLowerCase()
     );
 
+    // Generate deterministic password from Clerk user ID
+    const deterministicPassword = await generateDeterministicPassword(clerkUserId, serviceRoleKey);
+
     if (existingUser) {
       supabaseUserId = existingUser.id;
 
-      // Update avatar from Google if signing in via OAuth
+      // Update password and metadata
+      const updateData: any = { password: deterministicPassword };
       if (avatarUrl && mode === 'google') {
-        await supabaseAdmin.auth.admin.updateUserById(supabaseUserId, {
-          user_metadata: {
-            ...existingUser.user_metadata,
-            avatar_url: avatarUrl,
-            name: name,
-          },
-        });
+        updateData.user_metadata = {
+          ...existingUser.user_metadata,
+          avatar_url: avatarUrl,
+          name: name,
+        };
       }
+
+      await supabaseAdmin.auth.admin.updateUserById(supabaseUserId, updateData);
     } else {
-      // Create new user
-      const randomPassword = crypto.randomUUID() + crypto.randomUUID();
+      // Create new user with deterministic password
       const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
         email: email,
         email_confirm: true,
-        password: randomPassword,
+        password: deterministicPassword,
         user_metadata: {
           name: name,
           avatar_url: avatarUrl,
@@ -198,23 +166,29 @@ Deno.serve(async (req) => {
       supabaseUserId = newUser.user.id;
     }
 
-    // Step 4: Generate custom Supabase JWT
-    const jwtSecret = Deno.env.get('JWT_SECRET');
-    if (!jwtSecret) {
-      return new Response(JSON.stringify({ error: 'JWT_SECRET not configured' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    // Step 4: Sign in with password to get real Supabase session tokens
+    const supabaseClient = createClient(supabaseUrl, anonKey);
+
+    const { data: signInData, error: signInError } = await supabaseClient.auth.signInWithPassword({
+      email: email,
+      password: deterministicPassword,
+    });
+
+    if (signInError || !signInData.session) {
+      console.error('SignInWithPassword error:', signInError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to create session: ' + (signInError?.message || 'Unknown') }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
-    const { access_token, refresh_token, expires_in } = await createSupabaseJWT(
-      supabaseUserId,
-      email,
-      jwtSecret
-    );
-
     return new Response(
-      JSON.stringify({ access_token, refresh_token, expires_in, user_id: supabaseUserId }),
+      JSON.stringify({
+        access_token: signInData.session.access_token,
+        refresh_token: signInData.session.refresh_token,
+        expires_in: signInData.session.expires_in,
+        user_id: supabaseUserId,
+      }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {

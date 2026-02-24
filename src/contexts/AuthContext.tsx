@@ -99,32 +99,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const { signIn, setActive: setSignInActive } = useSignIn();
   const { signUp, setActive: setSignUpActive } = useSignUp();
 
-  // Schedule token refresh before expiry
-  const scheduleTokenRefresh = useCallback(async (expiresIn: number) => {
-    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-
-    const refreshMs = Math.max((expiresIn - 300) * 1000, 60000);
-
-    refreshTimerRef.current = setTimeout(async () => {
-      try {
-        if (!isSignedIn) return;
-
-        const clerkToken = await getClerkToken();
-        if (!clerkToken) return;
-
-        const bridgeData = await callClerkBridge(clerkToken, 'email');
-
-        await supabase.auth.setSession({
-          access_token: bridgeData.access_token,
-          refresh_token: bridgeData.refresh_token,
-        });
-
-        scheduleTokenRefresh(bridgeData.expires_in);
-      } catch (err) {
-        logger.error('Token refresh failed:', err);
-      }
-    }, refreshMs);
-  }, [isSignedIn, getClerkToken]);
+  // With real Supabase sessions, autoRefreshToken handles refresh natively.
+  // No manual scheduleTokenRefresh needed.
 
   // Bridge Clerk session to Supabase
   const bridgeToSupabase = useCallback(async () => {
@@ -147,14 +123,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         refresh_token: bridgeData.refresh_token,
       });
 
-      scheduleTokenRefresh(bridgeData.expires_in);
+      // Real Supabase sessions auto-refresh via autoRefreshToken
     } catch (err) {
       logger.error('Bridge to Supabase failed:', err);
       setIsLoading(false);
     } finally {
       bridgingRef.current = false;
     }
-  }, [getClerkToken, scheduleTokenRefresh]);
+  }, [getClerkToken]);
 
   // Listen for Supabase auth state changes
   useEffect(() => {
