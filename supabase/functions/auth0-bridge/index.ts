@@ -224,6 +224,8 @@ Deno.serve(async (req) => {
         user: {
           id: sessionData.session.user.id,
           email: sessionData.session.user.email,
+          name: name,
+          avatar_url: picture,
         },
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }

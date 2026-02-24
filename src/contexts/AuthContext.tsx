@@ -148,6 +148,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               name: supaUser.user_metadata?.name ?? supaUser.user_metadata?.full_name ?? null,
               avatarUrl: supaUser.user_metadata?.avatar_url ?? null,
             });
+            setBridgeCalled(auth0User.sub, true);
             setIsLoading(false);
             return;
           }
@@ -166,7 +167,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
           if (error || !data?.access_token) {
             logger.error('auth0-bridge error:', error || data?.error);
-            // Don't set flag — allow retry
             setIsLoading(false);
             return;
           }
@@ -179,7 +179,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
           if (sessionError) {
             logger.error('setSession error:', sessionError);
-            // Don't set flag — allow retry
             setIsLoading(false);
             return;
           }
@@ -209,6 +208,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       };
 
       callBridge();
+    } else if (isAuthenticated && auth0User && isBridgeCalled(auth0User.sub)) {
+      // Bridge already succeeded — just restore Supabase session
+      supabase.auth.getSession().then(({ data }) => {
+        if (data.session) {
+          const supaUser = data.session.user;
+          setUser({
+            id: supaUser.id,
+            email: supaUser.email ?? null,
+            name: supaUser.user_metadata?.name ?? supaUser.user_metadata?.full_name ?? null,
+            avatarUrl: supaUser.user_metadata?.avatar_url ?? null,
+          });
+        }
+        setIsLoading(false);
+      });
     } else if (!isAuth0Loading && !isAuthenticated) {
       // Check if there's an existing Supabase session
       supabase.auth.getSession().then(({ data }) => {
