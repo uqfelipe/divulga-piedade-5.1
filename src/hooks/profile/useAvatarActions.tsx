@@ -117,11 +117,6 @@ export const useAvatarActions = () => {
 
           // Invalidar cache para recarregar o perfil
           await queryClient.invalidateQueries({ queryKey: ['profile', user.id] });
-          
-          // Forçar reload para garantir que a nova foto seja exibida sem cache
-          setTimeout(() => {
-            window.location.reload();
-          }, 500);
         }
       }
     } catch (error) {

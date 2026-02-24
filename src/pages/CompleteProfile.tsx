@@ -20,6 +20,7 @@ import {
 } from "@/utils/phoneValidator";
 import { formatCPF, unformatCPF, validateCPF } from "@/utils/cpfValidator";
 import { uploadImagem } from "@/services/uploadImage";
+import { useWhatsAppAvatar } from "@/hooks/profile/useWhatsAppAvatar";
 
 export default function CompleteProfile() {
   const navigate = useNavigate();
@@ -36,6 +37,7 @@ export default function CompleteProfile() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const { toast } = useToast();
+  const { fetchAndSetAvatar } = useWhatsAppAvatar();
 
   useEffect(() => {
     if (profile) {
@@ -285,6 +287,11 @@ export default function CompleteProfile() {
 
       // Invalidar cache para recarregar o perfil em tempo real
       await queryClient.invalidateQueries({ queryKey: ['profile', user?.id] });
+
+      // Buscar foto do WhatsApp automaticamente (se não tiver avatar)
+      if (!updateData.avatar_url && !profile?.avatar_url && user?.id) {
+        fetchAndSetAvatar(unformatPhoneNumber(whatsapp), user.id);
+      }
       
       // Redirecionar de volta para o jogo (sem reload)
       navigate("/game/stick-hero");

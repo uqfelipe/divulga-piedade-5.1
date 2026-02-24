@@ -121,11 +121,7 @@ export const useProfileData = () => {
     username: profile?.username || "",
     email: user?.email || profile?.email || "",
     // Add timestamp to prevent caching issues
-    avatarUrl: profile?.avatar_url 
-      ? `${profile.avatar_url}?t=${Date.now()}`
-      : user?.avatarUrl 
-        ? `${user.avatarUrl}?t=${Date.now()}`
-        : "",
+    avatarUrl: profile?.avatar_url || user?.avatarUrl || "",
     cpf: profile?.cpf || "",
     whatsapp: profile?.whatsapp || "",
     city: profile?.city || "",
