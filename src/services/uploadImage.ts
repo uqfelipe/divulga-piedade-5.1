@@ -2,8 +2,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 import { compressImage, compressionPresets, supportsWebP } from '@/utils/imageCompression';
 
-const IMGBB_API_KEY = import.meta.env.VITE_IMGBB_API_KEY;
-const LIMITE_IMGBB_MB = 30;
 const TAMANHO_MAXIMO_MB = 100;
 
 const TIPOS_PERMITIDOS = [
@@ -18,12 +16,11 @@ const TIPOS_PERMITIDOS = [
 
 export interface UploadResult {
   url: string;
-  origem: 'imgbb' | 'supabase';
+  origem: 'supabase';
 }
 
 export type CompressionPreset = 'avatar' | 'cover' | 'post' | 'product' | 'thumbnail';
 
-// ─── VALIDAÇÃO ──────────────────────────────────────────────────────────────
 export function validarImagem(file: File): void {
   if (!file) {
     throw new Error('Nenhum arquivo selecionado');
@@ -43,7 +40,6 @@ export function validarImagem(file: File): void {
   }
 }
 
-// ─── COMPRESSÃO ─────────────────────────────────────────────────────────────
 async function comprimirImagem(file: File, preset: CompressionPreset): Promise<File> {
   if (!file.type.startsWith('image/')) return file;
 
@@ -59,37 +55,6 @@ async function comprimirImagem(file: File, preset: CompressionPreset): Promise<F
   }
 }
 
-// ─── UPLOAD VIA IMGBB ────────────────────────────────────────────────────────
-async function uploadParaImgBB(file: File): Promise<string> {
-  if (!IMGBB_API_KEY) {
-    throw new Error('Chave ImgBB não configurada');
-  }
-
-  const formData = new FormData();
-  formData.append('image', file);
-
-  const response = await fetch(
-    `https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`,
-    {
-      method: 'POST',
-      body: formData,
-    }
-  );
-
-  if (!response.ok) {
-    throw new Error(`ImgBB retornou status ${response.status}`);
-  }
-
-  const data = await response.json();
-
-  if (!data.success) {
-    throw new Error('ImgBB retornou sucesso falso');
-  }
-
-  return data.data.url as string;
-}
-
-// ─── UPLOAD VIA SUPABASE STORAGE ────────────────────────────────────────────
 async function uploadParaSupabase(
   file: File,
   bucket: string,
@@ -118,18 +83,14 @@ async function uploadParaSupabase(
   return urlData.publicUrl;
 }
 
-// ─── FUNÇÃO PRINCIPAL EXPORTADA ──────────────────────────────────────────────
 /**
- * Faz upload inteligente de imagem com compressão opcional:
- * - Se `preset` for fornecido, comprime a imagem antes do upload
- * - Arquivo <= 30MB → tenta ImgBB, com fallback automático para Supabase
- * - Arquivo > 30MB  → vai direto para Supabase Storage
+ * Faz upload de imagem com compressão opcional direto para Supabase Storage.
  *
  * @param file   Arquivo de imagem a ser enviado
- * @param bucket Bucket do Supabase Storage (usado como fallback ou para arquivos grandes)
- * @param userId ID do usuário (usado para organizar arquivos no Supabase)
+ * @param bucket Bucket do Supabase Storage
+ * @param userId ID do usuário (usado para organizar arquivos)
  * @param preset Preset de compressão ('avatar' | 'cover' | 'post' | 'product' | 'thumbnail')
- * @returns      { url: string, origem: 'imgbb' | 'supabase' }
+ * @returns      { url: string, origem: 'supabase' }
  */
 export async function uploadImagem(
   file: File,
@@ -137,39 +98,7 @@ export async function uploadImagem(
   userId?: string,
   preset?: CompressionPreset
 ): Promise<UploadResult> {
-  // Comprimir se preset fornecido
   const processedFile = preset ? await comprimirImagem(file, preset) : file;
-
-  const tamanhoMB = processedFile.size / 1024 / 1024;
-
-  // Arquivo grande → direto para Supabase
-  if (tamanhoMB > LIMITE_IMGBB_MB) {
-    logger.log(
-      `[Upload] Arquivo grande (${tamanhoMB.toFixed(1)}MB) → usando Supabase Storage diretamente`
-    );
-    const url = await uploadParaSupabase(processedFile, bucket, userId);
-    return { url, origem: 'supabase' };
-  }
-
-  // Arquivo pequeno → tenta ImgBB primeiro
-  if (IMGBB_API_KEY) {
-    try {
-      const url = await uploadParaImgBB(processedFile);
-      logger.log('[Upload] Upload realizado via ImgBB ✅');
-      return { url, origem: 'imgbb' };
-    } catch (erroImgBB) {
-      logger.warn(
-        '[Upload] ImgBB indisponível, usando Supabase como fallback:',
-        erroImgBB
-      );
-    }
-  } else {
-    logger.warn(
-      '[Upload] VITE_IMGBB_API_KEY não definida → usando Supabase diretamente'
-    );
-  }
-
-  // Fallback: Supabase Storage
   const url = await uploadParaSupabase(processedFile, bucket, userId);
   return { url, origem: 'supabase' };
 }

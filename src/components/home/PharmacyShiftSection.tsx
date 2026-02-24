@@ -25,21 +25,19 @@ const PharmacyShiftSection = () => {
     return null;
   }
 
-  const formatPhone = (phone: string) => {
-    return phone.replace(/\D/g, '');
-  };
+  const stripPhone = (phone: string) => phone.replace(/\D/g, '');
 
   const handleCall = () => {
     if (currentShift.farmacia_telefone) {
-      window.location.href = `tel:${formatPhone(currentShift.farmacia_telefone)}`;
+      window.location.href = `tel:${stripPhone(currentShift.farmacia_telefone)}`;
     }
   };
 
   const handleWhatsApp = () => {
     const phone = currentShift.farmacia_whatsapp || currentShift.farmacia_telefone;
     if (phone) {
-      const formattedPhone = formatPhone(phone);
-      const phoneWithCountry = formattedPhone.startsWith('55') ? formattedPhone : `55${formattedPhone}`;
+      const cleaned = stripPhone(phone);
+      const phoneWithCountry = cleaned.startsWith('55') ? cleaned : `55${cleaned}`;
       window.open(`https://wa.me/${phoneWithCountry}`, '_blank');
     }
   };

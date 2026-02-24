@@ -12,7 +12,7 @@ import Header from "@/components/Header";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { logger } from "@/utils/logger";
-import { formatPhone, unformatPhone } from "@/utils/phoneMask";
+import { formatPhoneNumber as formatPhone, unformatPhoneNumber as unformatPhone } from "@/utils/phoneValidator";
 import { useWhatsAppAvatar } from "@/hooks/profile/useWhatsAppAvatar";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Camera, Mail, ShieldCheck, MessageCircle, LogOut, ChevronRight, BadgeCheck, Edit, Check, X, Clock, Crown, MessageCircleMore, Megaphone } from "lucide-react";
