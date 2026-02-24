@@ -250,8 +250,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return { error: null, data: null };
       }
 
+      // Wait briefly for Clerk to be fully ready
       if (!signIn || !signUp) {
-        return { error: { message: 'Serviço de autenticação não disponível.' }, data: null };
+        // Clerk hooks may not be ready yet – wait up to 3s
+        await new Promise(resolve => setTimeout(resolve, 1500));
+      }
+
+      if (!signIn || !signUp) {
+        return { error: { message: `Não foi possível iniciar o login com ${providerName}. Recarregue a página e tente novamente.` }, data: null };
       }
 
       const baseUrl = window.location.origin;
