@@ -76,14 +76,6 @@ interface AuthContextType {
     error: any | null;
     data: any | null;
   }>;
-  signInWithMicrosoft: () => Promise<{
-    error: any | null;
-    data: any | null;
-  }>;
-  signInWithTikTok: () => Promise<{
-    error: any | null;
-    data: any | null;
-  }>;
   signUpWithEmail: (email: string, password: string) => Promise<{
     error: any | null;
     data: any | null;
@@ -246,15 +238,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return { error: { message: 'Serviço de autenticação não disponível.' }, data: null };
       }
 
+      // Try signUp first to avoid Clerk showing "Create your account" form
       try {
-        await signIn.authenticateWithRedirect({
+        await signUp.authenticateWithRedirect({
           strategy: strategy as any,
           redirectUrl: '/sso-callback',
           redirectUrlComplete: '/',
         });
-      } catch (signInError: any) {
-        logger.log(`Sign-in redirect failed for ${providerName}, trying sign-up:`, signInError);
-        await signUp.authenticateWithRedirect({
+      } catch (signUpError: any) {
+        logger.log(`Sign-up redirect failed for ${providerName}, trying sign-in:`, signUpError);
+        await signIn.authenticateWithRedirect({
           strategy: strategy as any,
           redirectUrl: '/sso-callback',
           redirectUrlComplete: '/',
@@ -274,8 +267,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signInWithGoogle = () => signInWithOAuth('oauth_google', 'Google');
   const signInWithApple = () => signInWithOAuth('oauth_apple', 'Apple');
   const signInWithFacebook = () => signInWithOAuth('oauth_facebook', 'Facebook');
-  const signInWithMicrosoft = () => signInWithOAuth('oauth_microsoft', 'Microsoft');
-  const signInWithTikTok = () => signInWithOAuth('oauth_tiktok', 'TikTok');
 
   const signUpWithEmail = async (email: string, password: string) => {
     try {
@@ -370,8 +361,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     signInWithGoogle,
     signInWithApple,
     signInWithFacebook,
-    signInWithMicrosoft,
-    signInWithTikTok,
     signUpWithEmail,
     resetPassword,
     updatePassword,

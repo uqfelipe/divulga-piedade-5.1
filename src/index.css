@@ -694,3 +694,23 @@
     padding-bottom: max(env(safe-area-inset-bottom, 0), 20px);
   }
 }
+
+/* Hide Clerk default UI completely */
+.cl-rootBox,
+.cl-card,
+.cl-modalBackdrop,
+.cl-modalContent,
+.cl-formButtonPrimary,
+.cl-formFieldInput,
+.cl-footerAction,
+.cl-internal-b3fm6y,
+[data-clerk-component] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
