@@ -76,6 +76,7 @@ const TermsOfUse = lazyWithRetry(() => import('../pages/TermsOfUse'));
 const ForgotPassword = lazyWithRetry(() => import('../pages/ForgotPassword'));
 const Install = lazyWithRetry(() => import('../pages/Install'));
 const Signup = lazyWithRetry(() => import('../pages/Signup'));
+const SSOCallback = lazyWithRetry(() => import('../pages/SSOCallback'));
 const Admin = lazyWithRetry(() => import('../pages/Admin'));
 const AdminDriverForm = lazyWithRetry(() => import('../pages/AdminDriverForm'));
 const Banned = lazyWithRetry(() => import('../pages/Banned'));
@@ -145,6 +146,7 @@ export default function Router() {
         <Route path="/manutencao" element={<Suspense fallback={<LoadingScreen />}><Maintenance /></Suspense>} />
         <Route path="/" element={<Suspense fallback={<LoadingScreen />}><AnimatedPage><Home /></AnimatedPage></Suspense>} />
         <Route path="/login" element={<Suspense fallback={<LoadingScreen />}><Login /></Suspense>} />
+        <Route path="/sso-callback" element={<Suspense fallback={<LoadingScreen />}><SSOCallback /></Suspense>} />
         <Route path="/esqueceu-senha" element={<Suspense fallback={<LoadingScreen />}><ForgotPassword /></Suspense>} />
         <Route path="/cadastro" element={<Suspense fallback={<LoadingScreen />}><Signup /></Suspense>} />
         <Route path="/profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><Profile /></Suspense></ProtectedRoute>} />

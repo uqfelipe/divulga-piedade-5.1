@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
+import { ClerkProvider } from "@clerk/clerk-react";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { AuthProvider } from "./contexts/AuthContext";
 import { FavoritesProvider } from "./contexts/FavoritesContext";
@@ -15,6 +16,8 @@ import { OfflineIndicator } from "./components/common/OfflineIndicator";
 import { InstallPrompt } from "./components/pwa/InstallPrompt";
 import { useConsolidatedRealtime } from "./hooks/realtime";
 
+const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+
 // Componente interno que usa o hook consolidado de realtime
 const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useConsolidatedRealtime();
@@ -25,8 +28,8 @@ const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children })
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes
-      gcTime: 10 * 60 * 1000, // 10 minutes (garbage collection time)
+      staleTime: 5 * 60 * 1000,
+      gcTime: 10 * 60 * 1000,
       refetchOnWindowFocus: false,
     },
   },
@@ -38,19 +41,19 @@ let lastCacheCheck = 0;
 
 const checkCacheSize = () => {
   const now = Date.now();
-  if (now - lastCacheCheck < 60000) return; // Check at most once per minute
+  if (now - lastCacheCheck < 60000) return;
   lastCacheCheck = now;
 
   const cache = queryClient.getQueryCache();
   const queries = cache.getAll();
-  
+
   const estimatedSize = JSON.stringify(queries.map(q => q.state.data)).length;
-  
+
   if (estimatedSize > MAX_CACHE_SIZE) {
-    const sortedQueries = queries.sort((a, b) => 
+    const sortedQueries = queries.sort((a, b) =>
       (a.state.dataUpdatedAt || 0) - (b.state.dataUpdatedAt || 0)
     );
-    
+
     const toRemove = Math.ceil(sortedQueries.length * 0.2);
     sortedQueries.slice(0, toRemove).forEach(query => {
       queryClient.removeQueries({ queryKey: query.queryKey });
@@ -66,31 +69,33 @@ queryClient.getQueryCache().subscribe(() => checkCacheSize());
 const App = () => {
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider defaultTheme="light" storageKey="divulga-theme">
-          <TooltipProvider>
-            <Toaster />
-            <Sonner />
-            <NavigationProvider>
-              <BrowserRouter>
-                <AuthProvider>
-                  <MaintenanceProvider>
-                    <FavoritesProvider>
-                      <CartProvider>
-                        <RealtimeProvider>
-                          <AppRoutes />
-                          <OfflineIndicator />
-                          <InstallPrompt />
-                        </RealtimeProvider>
-                      </CartProvider>
-                    </FavoritesProvider>
-                  </MaintenanceProvider>
-                </AuthProvider>
-              </BrowserRouter>
-            </NavigationProvider>
-          </TooltipProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
+      <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY}>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider defaultTheme="light" storageKey="divulga-theme">
+            <TooltipProvider>
+              <Toaster />
+              <Sonner />
+              <NavigationProvider>
+                <BrowserRouter>
+                  <AuthProvider>
+                    <MaintenanceProvider>
+                      <FavoritesProvider>
+                        <CartProvider>
+                          <RealtimeProvider>
+                            <AppRoutes />
+                            <OfflineIndicator />
+                            <InstallPrompt />
+                          </RealtimeProvider>
+                        </CartProvider>
+                      </FavoritesProvider>
+                    </MaintenanceProvider>
+                  </AuthProvider>
+                </BrowserRouter>
+              </NavigationProvider>
+            </TooltipProvider>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </ClerkProvider>
     </ErrorBoundary>
   );
 };
