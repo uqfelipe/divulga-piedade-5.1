@@ -94,7 +94,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     loginWithRedirect,
     logout: auth0Logout,
     getIdTokenClaims,
+    error: auth0Error,
   } = useAuth0();
+
+  // Log Auth0 errors so user can see what's happening
+  useEffect(() => {
+    if (auth0Error) {
+      logger.error('Auth0 error:', auth0Error);
+      console.error('Auth0 authentication error:', auth0Error.message);
+      setIsLoading(false);
+    }
+  }, [auth0Error]);
 
   // getAccessToken now returns the Supabase session token
   const getAccessToken = useCallback(async (): Promise<string | null> => {
