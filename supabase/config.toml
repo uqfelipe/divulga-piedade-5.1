@@ -45,4 +45,4 @@ verify_jwt = false
 
 [auth.third_party.clerk]
 enabled = true
-domain = "composed-cicada-14.clerk.accounts.dev"
+domain = "loved-bengal-82.clerk.accounts.dev"
