@@ -99,6 +99,20 @@ export default function Router() {
   const { isUnderMaintenance, canBypass } = useMaintenance();
   const isBanned = useBanCheck();
 
+  // Detect Auth0 "user is blocked" error from URL params
+  const searchParams = new URLSearchParams(location.search);
+  const auth0Error = searchParams.get('error');
+  const auth0ErrorDesc = searchParams.get('error_description');
+  const isAuth0Blocked = auth0Error === 'unauthorized' && auth0ErrorDesc?.toLowerCase().includes('blocked');
+
+  if (isAuth0Blocked) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <Banned />
+      </Suspense>
+    );
+  }
+
   const shouldShowMaintenance = isUnderMaintenance && !canBypass && location.pathname !== '/manutencao';
   
   if (shouldShowMaintenance) {
