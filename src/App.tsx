@@ -69,7 +69,19 @@ queryClient.getQueryCache().subscribe(() => checkCacheSize());
 const App = () => {
   return (
     <ErrorBoundary>
-      <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY}>
+      <ClerkProvider
+        publishableKey={CLERK_PUBLISHABLE_KEY}
+        afterSignInUrl="/"
+        afterSignUpUrl="/"
+        appearance={{
+          elements: {
+            rootBox: { display: 'none' },
+            card: { display: 'none' },
+            modalBackdrop: { display: 'none' },
+            modalContent: { display: 'none' },
+          },
+        }}
+      >
         <QueryClientProvider client={queryClient}>
           <ThemeProvider defaultTheme="light" storageKey="divulga-theme">
             <TooltipProvider>
