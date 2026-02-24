@@ -1,67 +1,70 @@
 
-# Corrigir Erros de Login - Remover chamadas `supabase.auth.*` residuais
+# Corrigir Carregamento do Perfil e Login com Clerk
 
-## Problema identificado
+## Problema raiz
 
-O login com Clerk funciona (o Clerk autentica e gera o JWT), mas **7 arquivos** ainda chamam `supabase.auth.*` diretamente, o que **falha** porque com Third-Party Auth nao existe sessao Supabase -- so existe o token JWT do Clerk injetado via `accessToken`.
+O Supabase recebe o JWT do Clerk mas nao encontra a claim `role: authenticated`, entao trata a requisicao como `anon`. O role `anon` NAO tem permissao de SELECT nas tabelas `profiles` e `user_roles`, fazendo com que todas as queries falhem silenciosamente e a pagina fique em branco.
 
-Chamadas como `supabase.auth.getUser()`, `supabase.auth.getSession()`, `supabase.auth.updateUser()` e `supabase.auth.signOut()` retornam `null` ou erros, quebrando funcionalidades criticas.
+Alem disso, o `ClerkProvider` esconde TODA a UI do Clerk via `appearance.elements`, incluindo o componente `RedirectToSignIn` que deveria mostrar a tela de login.
 
-## Arquivos com erro e correcoes
+## Correcoes necessarias
 
-### 1. `src/utils/cleanLogout.ts` (CRITICO)
-- **Linha 23**: `supabase.auth.signOut()` -- nao funciona com Third-Party Auth
-- **Correcao**: Remover essa chamada. O logout ja e feito pelo Clerk no `AuthContext.handleSignOut`
+### 1. Configurar claim `role` no Clerk Dashboard (OBRIGATORIO - acao do usuario)
+O usuario precisa ir no dashboard do Clerk:
+- Sessions > Customize session token
+- Adicionar: `{"role": "authenticated"}`
+- Salvar
 
-### 2. `src/hooks/useGameScore.tsx` (CRITICO)
-- **Linha 12**: `supabase.auth.getUser()` para obter `user.id`
-- **Correcao**: Usar `useAuth()` do contexto para obter o `user.id` do Clerk
+Sem isso, nenhuma query autenticada funciona no Supabase.
 
-### 3. `src/hooks/useNews.tsx` (CRITICO)
-- **Linhas 60 e 124**: `supabase.auth.getUser()` para obter `user.id`
-- **Correcao**: Receber `userId` como parametro ou usar `useAuth()` no nivel do hook
+### 2. Remover appearance que esconde a UI do Clerk
+**Arquivo: `src/App.tsx`**
 
-### 4. `src/hooks/useSellItems.tsx` (CRITICO)
-- **Linhas 302 e 394**: `supabase.auth.getUser()` para obter `user.id`
-- **Correcao**: Usar `useAuth()` do contexto
+Remover o bloco `appearance` do `ClerkProvider` que faz `display: 'none'` em todos os elementos. Isso impede que o `RedirectToSignIn` funcione e que qualquer componente Clerk seja visivel.
 
-### 5. `src/hooks/profile/useProfileEditActions.tsx` (CRITICO)
-- **Linha 168**: `supabase.auth.updateUser({ data: { name } })` -- atualiza metadados no Supabase Auth que nao existe mais
-- **Correcao**: Remover essa chamada. O nome do usuario e gerenciado na tabela `profiles` do Supabase, nao no Auth
+Alternativa: manter o appearance mas sem esconder `rootBox`, `card`, `modalBackdrop` e `modalContent` globalmente.
 
-### 6. `src/components/admin/AdminUsers.tsx` (CRITICO)
-- **Linha 118**: `supabase.auth.getSession()` para obter `session.access_token` para Authorization header
-- **Correcao**: Obter o token do Clerk via `window.Clerk?.session?.getToken()` e usar como Bearer token
+### 3. Adicionar grant SELECT para `anon` nas tabelas essenciais (fallback parcial)
+Para que paginas publicas (que nao requerem login) funcionem, o role `anon` precisa de SELECT em tabelas publicas. As tabelas `profiles` e `user_roles` ja tem RLS policies que controlam o acesso - mas o `anon` precisa pelo menos do GRANT para que as policies sejam avaliadas.
 
-### 7. `src/hooks/profile/useAccountActions.tsx` (CRITICO)
-- **Linha 38**: `supabase.auth.getSession()` para obter token de autorizacao
-- **Correcao**: Obter o token do Clerk via `window.Clerk?.session?.getToken()`
+Tabelas que precisam de GRANT SELECT para `anon`:
+- `profiles` (ja tem policy "No direct public access" com `USING(false)` para anon, mas o GRANT e necessario para RLS ser avaliado)
+- `user_roles` (tem policy publica para admin/moderator roles)
 
-## Resumo das correcoes
-
-Todas as chamadas a `supabase.auth.*` no frontend serao substituidas por:
-
-```text
-supabase.auth.getUser()      -->  useAuth().user  (do Clerk)
-supabase.auth.getSession()   -->  window.Clerk?.session?.getToken()  (para Bearer tokens)
-supabase.auth.updateUser()   -->  Remover (usar update na tabela profiles)
-supabase.auth.signOut()      -->  Remover (ja feito pelo Clerk)
+Migrations SQL:
+```sql
+GRANT SELECT ON public.profiles TO anon;
+GRANT SELECT ON public.user_roles TO anon;
 ```
+
+Nota: as RLS policies ja existentes protegem os dados. O GRANT apenas permite que as policies sejam avaliadas em vez de dar "permission denied" antes mesmo de checar RLS.
+
+### 4. Melhorar tratamento de erro no Profile.tsx
+Adicionar log de erro e feedback visual quando as queries falham, para que o usuario veja uma mensagem de erro em vez de uma pagina em branco.
 
 ## Detalhes tecnicos
 
-- O `accessToken` callback no cliente Supabase ja injeta o JWT do Clerk em TODAS as requisicoes PostgREST (select, insert, update, delete, rpc). Isso significa que `auth.uid()` funciona corretamente nas RLS policies
-- Para edge functions que precisam de `Authorization: Bearer <token>`, o token sera obtido diretamente do Clerk SDK
-- O `supabase.functions.invoke()` ja inclui automaticamente o token via o client, entao na maioria dos casos nao e necessario passar headers manualmente
+### Fluxo atual (quebrado):
+1. Usuario logado via Clerk
+2. Supabase recebe JWT do Clerk
+3. JWT nao tem `role: authenticated`
+4. Supabase usa role `anon`
+5. `anon` nao tem GRANT SELECT em `profiles`/`user_roles`
+6. Query retorna "permission denied"
+7. React Query recebe erro, pagina fica em branco
 
-## Checklist de validacao
+### Fluxo correto (apos correcoes):
+1. Usuario logado via Clerk
+2. JWT inclui `role: authenticated` (configurado no dashboard)
+3. Supabase usa role `authenticated`
+4. RLS policies permitem acesso ao proprio perfil (`auth.uid() = id`)
+5. Dados carregam normalmente
 
-1. Login com Google via Clerk -- redireciona, autentica, provisiona perfil via `get_my_uid()`
-2. Login com email/senha via Clerk -- funciona com `signIn.create()`
-3. Logout -- limpa estado Clerk sem chamar `supabase.auth.signOut()`
-4. Salvar pontuacao do jogo -- usa `user.id` do contexto
-5. Criar/editar noticias -- usa `user.id` do contexto
-6. Atualizar/ocultar itens de venda -- usa `user.id` do contexto
-7. Editar perfil -- atualiza apenas tabela `profiles`, sem `supabase.auth.updateUser()`
-8. Deletar conta -- obtem token do Clerk para Authorization header
-9. Admin deletar usuario -- obtem token do Clerk para Authorization header
+### Mudancas em codigo
+
+**`src/App.tsx`**: Remover o objeto `appearance` do `ClerkProvider`, ou pelo menos remover as regras que fazem `display: 'none'` nos elementos do Clerk.
+
+**Migration SQL**: GRANT SELECT em `profiles` e `user_roles` para o role `anon`.
+
+### Acao manual do usuario
+Acessar https://dashboard.clerk.com > Sessions > Customize session token > adicionar `{"role": "authenticated"}` e salvar. Esta e a correcao mais critica e sem ela o sistema nao funciona.
