@@ -8,17 +8,4 @@ const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  accessToken: async () => {
-    const getToken = (window as any).__getAuth0Token;
-    if (typeof getToken === 'function') {
-      try {
-        const token = await getToken();
-        return token ?? null;
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  },
-});
+export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
