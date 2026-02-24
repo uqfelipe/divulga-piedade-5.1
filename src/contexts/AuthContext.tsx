@@ -5,33 +5,28 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { cleanLogout } from '@/utils/cleanLogout';
 import { logger } from '@/utils/logger';
-import { signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updatePassword as firebaseUpdatePassword, onAuthStateChanged } from "firebase/auth";
-import { firebaseAuth, googleProvider } from "@/lib/firebase";
+import { useAuth as useClerkAuth, useUser as useClerkUser, useSignIn, useSignUp } from "@clerk/clerk-react";
 
-const normalizeGoogleError = (error: any): string => {
-  const code = error?.code || '';
-  switch (code) {
-    case 'auth/popup-closed-by-user':
-      return 'Login cancelado. Você fechou a janela antes de concluir.';
-    case 'auth/cancelled-popup-request':
-      return 'Apenas uma janela de login pode ser aberta por vez.';
-    case 'auth/network-request-failed':
-      return 'Erro de conexão. Verifique sua internet e tente novamente.';
-    case 'auth/unauthorized-domain':
-      return 'Este domínio não está autorizado para login com Google. Contate o suporte.';
-    case 'auth/popup-blocked':
-      return 'O popup foi bloqueado pelo navegador. Permita popups e tente novamente.';
-    case 'auth/user-not-found':
-    case 'auth/wrong-password':
-    case 'auth/invalid-credential':
-      return 'Email ou senha incorretos.';
-    case 'auth/email-already-in-use':
-      return 'Este email já está cadastrado.';
-    case 'auth/too-many-requests':
-      return 'Muitas tentativas. Aguarde alguns minutos e tente novamente.';
-    default:
-      return error?.message || 'Erro na autenticação. Tente novamente.';
+// Helper to call the Clerk Auth Bridge edge function
+const callClerkBridge = async (clerkToken: string, mode: 'google' | 'email'): Promise<{
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  user_id: string;
+}> => {
+  const { data, error } = await supabase.functions.invoke('clerk-auth-bridge', {
+    body: { clerkToken, mode },
+  });
+
+  if (error) {
+    throw new Error(error.message || 'Erro na ponte de autenticação');
   }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+
+  return data;
 };
 
 // Função para obter o IP do usuário
@@ -54,33 +49,11 @@ const updateUserIP = async (userId: string) => {
       .from('profiles')
       .update({ ip_rede: ip } as any)
       .eq('id', userId);
-    
+
     if (error) {
       logger.error('Erro ao atualizar IP:', error);
     }
   }
-};
-
-// Helper to call the Firebase Auth Bridge edge function
-const callFirebaseBridge = async (idToken: string, mode: 'google' | 'email'): Promise<{
-  access_token: string;
-  refresh_token: string;
-  expires_in: number;
-  user_id: string;
-}> => {
-  const { data, error } = await supabase.functions.invoke('firebase-auth-bridge', {
-    body: { idToken, mode },
-  });
-  
-  if (error) {
-    throw new Error(error.message || 'Erro na ponte de autenticação');
-  }
-  
-  if (data?.error) {
-    throw new Error(data.error);
-  }
-  
-  return data;
 };
 
 interface AuthContextType {
@@ -92,6 +65,10 @@ interface AuthContextType {
     data: any | null;
   }>;
   signInWithGoogle: () => Promise<{
+    error: any | null;
+    data: any | null;
+  }>;
+  signUpWithEmail: (email: string, password: string) => Promise<{
     error: any | null;
     data: any | null;
   }>;
@@ -114,34 +91,72 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
   const refreshTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const bridgingRef = useRef(false);
+
+  // Clerk hooks
+  const { isSignedIn, isLoaded: isClerkLoaded, getToken: getClerkToken, signOut: clerkSignOut } = useClerkAuth();
+  const { user: clerkUser } = useClerkUser();
+  const { signIn, setActive: setSignInActive } = useSignIn();
+  const { signUp, setActive: setSignUpActive } = useSignUp();
 
   // Schedule token refresh before expiry
   const scheduleTokenRefresh = useCallback(async (expiresIn: number) => {
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-    
-    // Refresh 5 minutes before expiry
+
     const refreshMs = Math.max((expiresIn - 300) * 1000, 60000);
-    
+
     refreshTimerRef.current = setTimeout(async () => {
       try {
-        const firebaseUser = firebaseAuth.currentUser;
-        if (!firebaseUser) return;
-        
-        const idToken = await firebaseUser.getIdToken(true);
-        const bridgeData = await callFirebaseBridge(idToken, 'email');
-        
+        if (!isSignedIn) return;
+
+        const clerkToken = await getClerkToken();
+        if (!clerkToken) return;
+
+        const bridgeData = await callClerkBridge(clerkToken, 'email');
+
         await supabase.auth.setSession({
           access_token: bridgeData.access_token,
           refresh_token: bridgeData.refresh_token,
         });
-        
+
         scheduleTokenRefresh(bridgeData.expires_in);
       } catch (err) {
         logger.error('Token refresh failed:', err);
       }
     }, refreshMs);
-  }, []);
+  }, [isSignedIn, getClerkToken]);
 
+  // Bridge Clerk session to Supabase
+  const bridgeToSupabase = useCallback(async () => {
+    if (bridgingRef.current) return;
+    bridgingRef.current = true;
+
+    try {
+      const clerkToken = await getClerkToken();
+      if (!clerkToken) {
+        logger.error('No Clerk token available');
+        setIsLoading(false);
+        bridgingRef.current = false;
+        return;
+      }
+
+      const bridgeData = await callClerkBridge(clerkToken, 'google');
+
+      await supabase.auth.setSession({
+        access_token: bridgeData.access_token,
+        refresh_token: bridgeData.refresh_token,
+      });
+
+      scheduleTokenRefresh(bridgeData.expires_in);
+    } catch (err) {
+      logger.error('Bridge to Supabase failed:', err);
+      setIsLoading(false);
+    } finally {
+      bridgingRef.current = false;
+    }
+  }, [getClerkToken, scheduleTokenRefresh]);
+
+  // Listen for Supabase auth state changes
   useEffect(() => {
     let mounted = true;
 
@@ -165,14 +180,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     });
 
     supabase.auth.getSession()
-      .then(({ data: { session }, error }) => {
+      .then(({ data: { session } }) => {
         if (!mounted) return;
-        if (error) {
-          logger.error('Error getting session:', error);
-        }
         setSession(session);
         setUser(session?.user ?? null);
-        setIsLoading(false);
+        // Don't set isLoading false yet if Clerk is still loading
+        if (isClerkLoaded && !isSignedIn) {
+          setIsLoading(false);
+        } else if (session) {
+          setIsLoading(false);
+        }
       })
       .catch((err) => {
         if (!mounted) return;
@@ -185,31 +202,44 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       subscription.unsubscribe();
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     };
-  }, [navigate]);
+  }, [navigate, isClerkLoaded, isSignedIn]);
+
+  // When Clerk auth state changes, bridge to Supabase
+  useEffect(() => {
+    if (!isClerkLoaded) return;
+
+    if (isSignedIn && clerkUser && !session) {
+      bridgeToSupabase();
+    }
+
+    if (!isSignedIn && isClerkLoaded && !session) {
+      setIsLoading(false);
+    }
+  }, [isSignedIn, isClerkLoaded, clerkUser, session, bridgeToSupabase]);
 
   const signInWithEmailPassword = async (email: string, password: string) => {
     try {
       setIsLoading(true);
-      
-      // Sign in with Firebase
-      const firebaseResult = await signInWithEmailAndPassword(firebaseAuth, email, password);
-      const idToken = await firebaseResult.user.getIdToken();
-      
-      // Bridge to Supabase
-      const bridgeData = await callFirebaseBridge(idToken, 'email');
-      
-      // Set Supabase session
-      const response = await supabase.auth.setSession({
-        access_token: bridgeData.access_token,
-        refresh_token: bridgeData.refresh_token,
+
+      if (!signIn) {
+        return { error: { message: 'Serviço de autenticação não disponível.' }, data: null };
+      }
+
+      const result = await signIn.create({
+        identifier: email,
+        password,
       });
-      
-      scheduleTokenRefresh(bridgeData.expires_in);
-      
-      return response;
+
+      if (result.status === 'complete' && result.createdSessionId) {
+        await setSignInActive!({ session: result.createdSessionId });
+        // Bridge will be triggered by the effect watching isSignedIn
+        return { error: null, data: result };
+      }
+
+      return { error: { message: 'Login incompleto. Verifique seu email.' }, data: null };
     } catch (error: any) {
       logger.error("Email sign-in error:", error);
-      const message = normalizeGoogleError(error);
+      const message = error?.errors?.[0]?.longMessage || error?.message || 'Erro na autenticação. Tente novamente.';
       return { error: { message }, data: null };
     } finally {
       setIsLoading(false);
@@ -219,30 +249,57 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signInWithGoogle = async () => {
     try {
       setIsLoading(true);
-      
-      // Sign in with Firebase Google popup
-      const result = await signInWithPopup(firebaseAuth, googleProvider);
-      const idToken = await result.user.getIdToken();
 
-      if (!idToken) {
-        return { error: { message: 'Não foi possível obter o token do Google.' }, data: null };
+      if (!signIn) {
+        return { error: { message: 'Serviço de autenticação não disponível.' }, data: null };
       }
 
-      // Bridge to Supabase
-      const bridgeData = await callFirebaseBridge(idToken, 'google');
-
-      // Set Supabase session
-      const response = await supabase.auth.setSession({
-        access_token: bridgeData.access_token,
-        refresh_token: bridgeData.refresh_token,
+      await signIn.authenticateWithRedirect({
+        strategy: 'oauth_google',
+        redirectUrl: '/sso-callback',
+        redirectUrlComplete: '/',
       });
-      
-      scheduleTokenRefresh(bridgeData.expires_in);
 
-      return response;
+      // Redirect happens, this won't return
+      return { error: null, data: null };
     } catch (error: any) {
       logger.error("Google sign-in error:", error);
-      const message = normalizeGoogleError(error);
+      const message = error?.errors?.[0]?.longMessage || error?.message || 'Erro ao fazer login com Google.';
+      return { error: { message }, data: null };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const signUpWithEmail = async (email: string, password: string) => {
+    try {
+      setIsLoading(true);
+
+      if (!signUp) {
+        return { error: { message: 'Serviço de cadastro não disponível.' }, data: null };
+      }
+
+      const result = await signUp.create({
+        emailAddress: email,
+        password,
+      });
+
+      if (result.status === 'complete' && result.createdSessionId) {
+        await setSignUpActive!({ session: result.createdSessionId });
+        return { error: null, data: result };
+      }
+
+      // May need email verification
+      if (result.status === 'missing_requirements') {
+        // Prepare email verification
+        await result.prepareEmailAddressVerification({ strategy: 'email_code' });
+        return { error: null, data: { needsVerification: true, signUp: result } };
+      }
+
+      return { error: null, data: result };
+    } catch (error: any) {
+      logger.error("Email signup error:", error);
+      const message = error?.errors?.[0]?.longMessage || error?.message || 'Erro no cadastro.';
       return { error: { message }, data: null };
     } finally {
       setIsLoading(false);
@@ -252,13 +309,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const resetPassword = async (email: string) => {
     try {
       setIsLoading(true);
-      // Use Firebase password reset
-      await sendPasswordResetEmail(firebaseAuth, email);
-      return { error: null, data: {} };
+      // Use the existing send-recovery-email edge function (independent of auth provider)
+      const { data, error } = await supabase.functions.invoke("send-recovery-email", {
+        body: { email: email.toLowerCase().trim() }
+      });
+      if (error) throw error;
+      return { error: null, data: data };
     } catch (error: any) {
       logger.error("Password reset error:", error);
-      const message = normalizeGoogleError(error);
-      return { error: { message }, data: null };
+      return { error: { message: error?.message || 'Erro na recuperação de senha.' }, data: null };
     } finally {
       setIsLoading(false);
     }
@@ -267,28 +326,32 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const updatePassword = async (newPassword: string) => {
     try {
       setIsLoading(true);
-      const firebaseUser = firebaseAuth.currentUser;
-      if (!firebaseUser) {
+      if (!clerkUser) {
         return { error: { message: 'Nenhum usuário autenticado.' }, data: null };
       }
-      await firebaseUpdatePassword(firebaseUser, newPassword);
-      return { error: null, data: { user: firebaseUser } };
+      await clerkUser.updatePassword({ newPassword });
+      return { error: null, data: { user: clerkUser } };
     } catch (error: any) {
       logger.error("Password update error:", error);
-      const message = normalizeGoogleError(error);
+      const message = error?.errors?.[0]?.longMessage || error?.message || 'Erro ao alterar senha.';
       return { error: { message }, data: null };
     } finally {
       setIsLoading(false);
     }
   };
 
-  const signOut = async () => {
+  const handleSignOut = async () => {
     setIsLoading(true);
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     await cleanLogout({
       clearCart: true,
       clearAllCaches: false,
     });
+    try {
+      await clerkSignOut();
+    } catch (err) {
+      logger.error('Clerk signOut error:', err);
+    }
     navigate('/');
     setIsLoading(false);
   };
@@ -299,9 +362,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     isLoading,
     signInWithEmailPassword,
     signInWithGoogle,
+    signUpWithEmail,
     resetPassword,
     updatePassword,
-    signOut,
+    signOut: handleSignOut,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
