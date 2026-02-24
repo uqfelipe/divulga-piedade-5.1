@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import EmailLoginForm from "@/components/auth/EmailLoginForm";
+import SocialLoginButtons from "@/components/auth/SocialLoginButtons";
 
 const Login = () => {
   return (
@@ -18,7 +18,7 @@ const Login = () => {
         </div>
 
         {/* Form */}
-        <EmailLoginForm />
+        <SocialLoginButtons />
 
         {/* Footer */}
         <p className="text-center text-xs text-muted-foreground leading-relaxed">

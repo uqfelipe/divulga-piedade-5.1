@@ -62,10 +62,6 @@ interface AuthContextType {
     error: any | null;
     data: any | null;
   }>;
-  updatePassword: (newPassword: string) => Promise<{
-    error: any | null;
-    data: any | null;
-  }>;
   signOut: () => Promise<void>;
   getAccessToken: () => Promise<string | null>;
 }
@@ -254,9 +250,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const updatePassword = async (_newPassword: string) => {
-    return { error: { message: 'Para alterar a senha, use a opção "Esqueci a senha" no login.' }, data: null };
-  };
 
   const handleSignOut = async () => {
     setIsLoading(true);
@@ -286,7 +279,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     signInWithApple,
     signUpWithEmail,
     resetPassword,
-    updatePassword,
+    
     signOut: handleSignOut,
     getAccessToken,
   };
