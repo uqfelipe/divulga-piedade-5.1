@@ -62,7 +62,7 @@ const Profile = () => {
 
   useEffect(() => {
     if (profile) {
-      profileActions.setName(profile.name || user?.user_metadata?.name || '');
+      profileActions.setName(profile.name || user?.name || '');
       profileActions.setEmail(user?.email || '');
       profileActions.setAvatarUrl(profile.avatar_url || '');
       profileActions.setCpf(profile.cpf || '');
@@ -83,8 +83,8 @@ const Profile = () => {
         from('profiles').
         insert({
           id: user.id,
-          name: user.user_metadata?.name || user.email?.split('@')[0] || "Usuário",
-          avatar_url: user.user_metadata?.avatar_url || "",
+          name: user.name || user.email?.split('@')[0] || "Usuário",
+          avatar_url: user.avatarUrl || "",
           email: user.email
         });
         if (createError) {

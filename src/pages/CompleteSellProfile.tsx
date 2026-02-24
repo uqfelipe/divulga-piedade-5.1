@@ -171,7 +171,7 @@ export default function CompleteSellProfile() {
           .from("profiles")
           .insert({ 
             id: user?.id,
-            name: user?.user_metadata?.name || user?.email?.split('@')[0] || 'Usuário',
+            name: user?.name || user?.email?.split('@')[0] || 'Usuário',
             whatsapp: unformatPhoneNumber(whatsapp),
             avatar_url: avatarUrl,
           });

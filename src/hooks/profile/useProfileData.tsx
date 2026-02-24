@@ -117,14 +117,14 @@ export const useProfileData = () => {
 
   // Cria um objeto de perfil de exibição com valores fallback
   const displayProfile = {
-    name: profile?.name || user?.user_metadata?.name || user?.email?.split('@')[0] || "Usuário",
+    name: profile?.name || user?.name || user?.email?.split('@')[0] || "Usuário",
     username: profile?.username || "",
     email: user?.email || profile?.email || "",
     // Add timestamp to prevent caching issues
     avatarUrl: profile?.avatar_url 
       ? `${profile.avatar_url}?t=${Date.now()}`
-      : user?.user_metadata?.avatar_url 
-        ? `${user.user_metadata.avatar_url}?t=${Date.now()}`
+      : user?.avatarUrl 
+        ? `${user.avatarUrl}?t=${Date.now()}`
         : "",
     cpf: profile?.cpf || "",
     whatsapp: profile?.whatsapp || "",
@@ -132,7 +132,7 @@ export const useProfileData = () => {
     neighborhood: profile?.neighborhood || "",
     street: profile?.street || "",
     number: profile?.number || "",
-    createdAt: profile?.created_at || user?.created_at || "",
+    createdAt: profile?.created_at || "",
     isHidden: profile?.is_hidden || false,
     isVerified: profile?.is_verified || false,
     funcaoUser: profile?.funcao_user || "",

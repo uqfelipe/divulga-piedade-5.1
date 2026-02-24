@@ -271,7 +271,7 @@ export default function CompleteProfile() {
           .from("profiles")
           .insert({ 
             id: user?.id,
-            name: user?.user_metadata?.name || user?.email?.split('@')[0] || 'Usuário',
+            name: user?.name || user?.email?.split('@')[0] || 'Usuário',
             ...updateData
           });
 
@@ -338,7 +338,7 @@ export default function CompleteProfile() {
               <Avatar className="h-24 w-24">
                 <AvatarImage src={previewUrl || profile?.avatar_url} alt="Avatar" />
                 <AvatarFallback className="bg-primary/10 text-primary text-2xl">
-                  {user?.user_metadata?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || "U"}
+                  {user?.name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || "U"}
                 </AvatarFallback>
               </Avatar>
               <div className="relative">

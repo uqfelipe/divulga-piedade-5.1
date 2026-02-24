@@ -12,7 +12,6 @@ export const useBusinessAnalytics = (businessId?: number | string) => {
   const trackedPageViewId = useRef<number | null>(null);
 
   const trackPageView = useCallback(async (overrideBusinessId?: number) => {
-    // Only track for authenticated users
     if (!user) return;
     
     const effectiveBusinessId = overrideBusinessId ?? (
@@ -20,8 +19,6 @@ export const useBusinessAnalytics = (businessId?: number | string) => {
     );
     
     if (!effectiveBusinessId || isNaN(effectiveBusinessId)) return;
-    
-    // Prevent duplicate tracking for the same business
     if (trackedPageViewId.current === effectiveBusinessId) return;
     
     trackedPageViewId.current = effectiveBusinessId;
@@ -31,14 +28,7 @@ export const useBusinessAnalytics = (businessId?: number | string) => {
     };
 
     try {
-      // Get session to include auth token
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session?.access_token) {
-        logger.log('No session available for analytics tracking');
-        return;
-      }
-
+      // With Third-Party Auth, the accessToken callback auto-injects the Clerk JWT
       await supabase.functions.invoke('track-business-analytics', {
         body: event
       });

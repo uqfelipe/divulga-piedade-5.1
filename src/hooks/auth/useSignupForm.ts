@@ -5,6 +5,7 @@ import { validatePhone } from "@/utils/phoneValidator";
 import { logger } from "@/utils/logger";
 import { uploadImagem } from "@/services/uploadImage";
 import { useAuth } from "@/contexts/AuthContext";
+import { useUser as useClerkUser } from "@clerk/clerk-react";
 
 // Função para codificar a senha no formato XXXX+senha-XXXXX
 const encodePassword = (password: string): string => {
@@ -23,6 +24,7 @@ interface UseSignupFormProps {
 export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
   const { toast } = useToast();
   const { signUpWithEmail } = useAuth();
+  const { user: clerkUser } = useClerkUser();
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
@@ -208,13 +210,11 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
         return;
       }
 
-      // 2. Wait for bridge to complete (session should be set by AuthContext effect)
-      // Give it time to bridge
+      // 2. Wait for Clerk session to be established
       await new Promise(resolve => setTimeout(resolve, 3000));
 
-      // 3. Get the current session to find user ID
-      const { data: { session } } = await supabase.auth.getSession();
-      const userId = session?.user?.id;
+      // 3. Get the user ID from Clerk directly
+      const userId = clerkUser?.id;
 
       if (userId) {
         let avatarUrl: string | null = null;
