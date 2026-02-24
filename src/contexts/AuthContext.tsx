@@ -58,6 +58,10 @@ interface AuthContextType {
     error: any | null;
     data: any | null;
   }>;
+  signInWithTwitter: () => Promise<{
+    error: any | null;
+    data: any | null;
+  }>;
   signUpWithEmail: (email: string, password: string) => Promise<{
     error: any | null;
     data: any | null;
@@ -109,7 +113,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             email: supaUser.email ?? null,
             name: supaUser.user_metadata?.name ?? supaUser.user_metadata?.full_name ?? null,
             avatarUrl: supaUser.user_metadata?.avatar_url ?? null,
-          });
+  });
+  signInWithTwitter: () => Promise<{
+    error: any | null;
+    data: any | null;
+  }>;
         } else if (!isAuthenticated) {
           // Only clear user if Auth0 also says not authenticated
           setUser(null);
@@ -217,6 +225,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signInWithGoogle = () => signInWithOAuth('google-oauth2');
   const signInWithApple = () => signInWithOAuth('apple');
   const signInWithFacebook = () => signInWithOAuth('facebook');
+  const signInWithTwitter = () => signInWithOAuth('twitter');
 
   const signUpWithEmail = async (_email: string, _password: string) => {
     try {
@@ -280,6 +289,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     signInWithGoogle,
     signInWithApple,
     signInWithFacebook,
+    signInWithTwitter,
     signUpWithEmail,
     resetPassword,
     updatePassword,
