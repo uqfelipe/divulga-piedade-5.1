@@ -172,29 +172,36 @@ const Header: React.FC<HeaderProps> = ({
         <ThemeToggle />
         
         {showProfileButton && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Avatar className="cursor-pointer border-2 border-primary/20 w-10 h-10 md:w-12 md:h-12 hover:scale-105 transition-transform">
-                <AvatarImage src={displayAvatar} alt={displayName} onError={(e) => { const target = e.target as HTMLImageElement; target.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(displayName) + '&background=random'; }} />
-                <AvatarFallback className="bg-primary/10 text-primary font-semibold">{displayName.charAt(0).toUpperCase()}</AvatarFallback>
-              </Avatar>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 bg-background">
-              <DropdownMenuLabel className="font-normal">
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">{displayName}</p>
-                  <p className="text-xs leading-none text-muted-foreground">{userEmail}</p>
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleProfileClick} className="cursor-pointer"><User className="mr-2 h-4 w-4" />Perfil</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate('/gerenciar-loja')} className="cursor-pointer"><Store className="mr-2 h-4 w-4" />{hasBusiness ? 'Gerenciar Comércio' : 'Criar Comércio'}</DropdownMenuItem>
-              {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')} className="cursor-pointer"><Shield className="mr-2 h-4 w-4" />Painel Admin</DropdownMenuItem>}
-              <DropdownMenuItem onClick={() => window.open('https://wa.me/5533999653956?text=Olá! Preciso de suporte.', '_blank')} className="cursor-pointer"><HelpCircle className="mr-2 h-4 w-4" />Suporte</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"><LogOut className="mr-2 h-4 w-4" />Sair</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Avatar className="cursor-pointer border-2 border-primary/20 w-10 h-10 md:w-12 md:h-12 hover:scale-105 transition-transform">
+                  <AvatarImage src={displayAvatar} alt={displayName} onError={(e) => { const target = e.target as HTMLImageElement; target.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(displayName) + '&background=random'; }} />
+                  <AvatarFallback className="bg-primary/10 text-primary font-semibold">{displayName.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 bg-background">
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium leading-none">{displayName}</p>
+                    <p className="text-xs leading-none text-muted-foreground">{userEmail}</p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleProfileClick} className="cursor-pointer"><User className="mr-2 h-4 w-4" />Perfil</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate('/gerenciar-loja')} className="cursor-pointer"><Store className="mr-2 h-4 w-4" />{hasBusiness ? 'Gerenciar Comércio' : 'Criar Comércio'}</DropdownMenuItem>
+                {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')} className="cursor-pointer"><Shield className="mr-2 h-4 w-4" />Painel Admin</DropdownMenuItem>}
+                <DropdownMenuItem onClick={() => window.open('https://wa.me/5533999653956?text=Olá! Preciso de suporte.', '_blank')} className="cursor-pointer"><HelpCircle className="mr-2 h-4 w-4" />Suporte</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"><LogOut className="mr-2 h-4 w-4" />Sair</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button variant="outline" size="sm" onClick={() => navigate('/login')} className="rounded-full px-4">
+              <LogOut className="mr-2 h-4 w-4" />
+              Fazer Login
+            </Button>
+          )
         )}
       </div>
     </header>
