@@ -244,6 +244,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       setIsLoading(true);
 
+      // If already signed in, just redirect to home
+      if (isSignedIn) {
+        navigate('/');
+        return { error: null, data: null };
+      }
+
       if (!signIn || !signUp) {
         return { error: { message: 'Serviço de autenticação não disponível.' }, data: null };
       }
