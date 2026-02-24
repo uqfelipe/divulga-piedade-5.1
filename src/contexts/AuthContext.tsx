@@ -248,7 +248,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return { error: { message: 'Serviço de autenticação não disponível.' }, data: null };
       }
 
-      const baseUrl = 'https://divulgapiedade.com';
+      const baseUrl = window.location.origin;
 
       // Try signUp first to avoid Clerk showing "Create your account" form
       try {
