@@ -1,53 +1,79 @@
 
 
-# Adicionar login social com Apple, Facebook, Microsoft e TikTok
+# Migrar para Third-Party Auth nativo do Supabase com Clerk
 
-## Requisito do Clerk Dashboard (acao manual)
-Antes do codigo funcionar, voce precisa habilitar cada provedor no Clerk Dashboard:
-1. Acesse **Configure > Social Connections**
-2. Habilite: **Apple**, **Facebook**, **Microsoft** e **TikTok**
-3. Cada provedor pode exigir credenciais OAuth proprias (Client ID e Secret) configuradas no respectivo console de desenvolvedor
+## O que muda
 
-## Alteracoes no codigo
+Atualmente o sistema usa uma "ponte" complexa (`clerk-auth-bridge`) que:
+1. Recebe o JWT do Clerk
+2. Cria/encontra um usuario no Supabase Auth
+3. Gera uma senha deterministica
+4. Faz `signInWithPassword` para obter tokens Supabase
+5. Retorna os tokens para o frontend usar com `setSession()`
 
-### 1. AuthContext - Adicionar funcoes para cada provedor
+Com o Third-Party Auth nativo do Supabase (ja configurado no dashboard), tudo isso e substituido por uma unica linha: o cliente Supabase busca o token do Clerk automaticamente via callback `accessToken`.
+
+## Alteracoes
+
+### 1. Cliente Supabase - Injetar token do Clerk
+**Arquivo: `src/integrations/supabase/client.ts`**
+
+- Adicionar a opcao `accessToken` ao criar o cliente Supabase
+- Esta funcao async busca o token do Clerk via `window.Clerk?.session?.getToken()` ou retorna `null` se nao autenticado
+- O Supabase valida o JWT do Clerk diretamente (configurado no dashboard)
+- Remover a configuracao `auth` antiga (`storage`, `persistSession`, `autoRefreshToken`) pois nao se usa mais Supabase Auth
+
+### 2. AuthContext - Simplificar drasticamente
 **Arquivo: `src/contexts/AuthContext.tsx`**
 
-- Criar uma funcao generica `signInWithOAuth(strategy)` que aceita a strategy do Clerk (`oauth_apple`, `oauth_facebook`, `oauth_microsoft`, `oauth_tiktok`)
-- Reutilizar a mesma logica do `signInWithGoogle`: tenta `signIn.authenticateWithRedirect`, fallback para `signUp.authenticateWithRedirect`
-- Exportar funcoes individuais: `signInWithApple`, `signInWithFacebook`, `signInWithMicrosoft`, `signInWithTikTok`
-- Atualizar a interface `AuthContextType` com as novas funcoes
+- Remover toda a funcao `callClerkBridge` e o import dela
+- Remover `bridgeToSupabase` e `bridgingRef`
+- Remover toda a logica de `supabase.auth.onAuthStateChange` e `supabase.auth.getSession` (nao existe mais sessao Supabase)
+- O estado `user` e `session` passam a ser derivados do Clerk diretamente
+- Manter `signInWithOAuth`, `signInWithEmailPassword`, `signUpWithEmail` que usam o Clerk SDK
+- Manter `resetPassword` e `updatePassword`
+- Adaptar `signOut` para so chamar `clerkSignOut()` (sem Supabase Auth)
+- O `user` exposto no contexto sera construido a partir do `clerkUser` (nao mais do Supabase `User`)
+- Provisionar perfil via RPC `get_my_uid()` apos login (ja existente)
 
-### 2. EmailLoginForm - Adicionar botoes sociais
-**Arquivo: `src/components/auth/EmailLoginForm.tsx`**
+### 3. Deletar a Edge Function `clerk-auth-bridge`
+**Arquivo: `supabase/functions/clerk-auth-bridge/index.ts`**
 
-- Adicionar icones SVG para Apple, Facebook, Microsoft e TikTok
-- Criar botoes para cada provedor abaixo do botao do Google
-- Cada botao chama a respectiva funcao de login do AuthContext
-- Manter o mesmo estilo visual dos botoes (h-14, rounded-xl, etc.)
-- Adicionar estados de loading individuais para cada botao
+- Deletar o arquivo e a pasta
+- Remover entrada do `supabase/config.toml`
+- Fazer undeploy da funcao no Supabase
 
-### 3. SignupForm - Adicionar os mesmos botoes
-**Arquivo: `src/components/auth/SignupForm.tsx`**
+### 4. Adaptar componentes que usam `user.id` ou `session`
+- Verificar que `user.id` continua funcionando (sera o Clerk user ID, que o Supabase mapeia via `auth.uid()` no Third-Party Auth)
+- O tipo `User` do Supabase nao sera mais usado; criar uma interface simples `AppUser` com `id`, `email`, `name`, `avatarUrl`
 
-- Replicar os botoes sociais na tela de cadastro para consistencia
+### 5. Tipo do usuario no contexto
+A interface `AuthContextType` muda:
+- `user` passa de `User` (Supabase) para um tipo custom `AppUser`
+- `session` e removido (nao existe mais sessao Supabase gerenciada manualmente)
+- Os componentes que usam `user.id` continuarao funcionando pois o ID sera o `sub` do Clerk JWT
 
-### Detalhes tecnicos
+## Detalhes tecnicos
 
-A funcao generica sera:
+O cliente Supabase ficara assim:
 
 ```text
-signInWithOAuth(strategy: string):
-  1. Tenta signIn.authenticateWithRedirect({ strategy, redirectUrl: '/sso-callback', redirectUrlComplete: '/' })
-  2. Se falhar, tenta signUp.authenticateWithRedirect com os mesmos parametros
-  3. Retorna { error, data }
+createClient(SUPABASE_URL, SUPABASE_KEY, {
+  accessToken: async () => {
+    // Busca o token JWT do Clerk para a sessao atual
+    const token = await window.Clerk?.session?.getToken();
+    return token ?? null;
+  }
+})
 ```
 
-Strategies do Clerk:
-- Apple: `oauth_apple`
-- Facebook: `oauth_facebook`  
-- Microsoft: `oauth_microsoft`
-- TikTok: `oauth_tiktok`
+O `auth.uid()` no Supabase retornara o `sub` do JWT do Clerk (o Clerk User ID), entao as RLS policies e funcoes como `get_my_uid()` continuarao funcionando.
 
-O callback SSO (`/sso-callback`) ja existente trata todos os provedores OAuth automaticamente, nao precisa de alteracao.
+### Impacto no perfil do usuario
+O trigger `handle_new_user` que cria perfis no `auth.users` NAO sera mais disparado (pois nao existe mais criacao de usuario no Supabase Auth). O provisionamento do perfil ja e feito via `get_my_uid()` RPC no primeiro acesso, conforme a memoria do projeto.
+
+### Arquivos impactados indiretamente
+- Qualquer componente que faz `const { user, session } = useAuth()` e usa `session` precisara ser verificado
+- `ProtectedRoute` usa `user` - continuara funcionando
+- Hooks que usam `user.id` - continuarao funcionando
 
