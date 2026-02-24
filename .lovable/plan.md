@@ -1,77 +1,31 @@
 
 
-## Corrigir login Third-Party Auth com Clerk
+## Corrigir erro "You're already signed in" no login com Google
 
-### Problema principal
-O Supabase Third-Party Auth exige que o JWT do Clerk contenha a claim `role` com valor `authenticated`. Sem isso, `auth.uid()` retorna `null` e o RPC `get_my_uid` falha, impedindo o login no app.
+### Problema
+Quando o usuario tenta fazer login com Google, o Clerk retorna o erro "You're already signed in" porque ja existe uma sessao ativa no Clerk. A pagina de login nao esta verificando se o usuario ja esta autenticado para redireciona-lo automaticamente.
 
-### Passo 1: Configurar a claim `role` no Clerk (manual, no dashboard do Clerk)
+### Solucao
 
-1. Acesse o **Clerk Dashboard** -> **Sessions** -> **Customize session token**
-2. Adicione o seguinte JSON customizado:
+Duas correcoes complementares:
 
-```text
-{
-  "role": "authenticated"
-}
-```
+### 1. Redirecionar usuario autenticado para fora da pagina de login
 
-3. Salve as alteracoes
+**Arquivo: `src/pages/Login.tsx`**
+- Importar `useAuth` do AuthContext
+- Se `user` ja existir (sessao ativa), redirecionar para `/` automaticamente com `Navigate`
 
-Isso garante que todo JWT emitido pelo Clerk inclua `"role": "authenticated"`, que e o que o Supabase espera para reconhecer o usuario.
+### 2. Tratar o erro "already signed in" no fluxo OAuth
 
-### Passo 2: Corrigir funcao `can_edit_driver` (migracao SQL)
+**Arquivo: `src/contexts/AuthContext.tsx`**
+- Na funcao `signInWithOAuth`, verificar se `isSignedIn` ja e `true`
+- Se sim, nao tentar autenticar novamente - apenas redirecionar para home
 
-A funcao `can_edit_driver` faz `JOIN auth.users u ON u.id = auth.uid()` para acessar o email. Com Third-Party Auth, a tabela `auth.users` pode nao ter o email populado. Deve usar a tabela `profiles` em vez disso.
+### Resumo tecnico
 
-**Migracao SQL:**
+| Arquivo | Mudanca |
+|---|---|
+| `src/pages/Login.tsx` | Adicionar redirect se usuario ja autenticado |
+| `src/contexts/AuthContext.tsx` | No `signInWithOAuth`, verificar `isSignedIn` antes de iniciar o fluxo OAuth |
 
-```text
-CREATE OR REPLACE FUNCTION public.can_edit_driver(p_driver_id integer)
-  RETURNS boolean
-  LANGUAGE sql
-  STABLE SECURITY DEFINER
-  SET search_path TO 'public'
-AS $$
-  SELECT EXISTS (
-    SELECT 1
-    FROM public.drivers d
-    LEFT JOIN public.profiles p ON p.id = auth.uid()
-    WHERE d.id = p_driver_id
-      AND (
-        d.user_id = auth.uid()
-        OR (
-          d.acesso_email IS NOT NULL
-          AND p.email IS NOT NULL
-          AND LOWER(TRIM(d.acesso_email)) = LOWER(TRIM(p.email))
-        )
-      )
-  )
-$$;
-```
-
-### Passo 3: Adicionar config para desenvolvimento local (config.toml)
-
-Adicionar a secao `[auth.third_party.clerk]` ao `supabase/config.toml` para que o ambiente local tambem funcione:
-
-```text
-[auth.third_party.clerk]
-enabled = true
-domain = "composed-cicada-14.clerk.accounts.dev"
-```
-
-### Resumo das mudancas
-
-| Tipo | O que | Onde |
-|---|---|---|
-| Manual | Adicionar claim `role: authenticated` | Clerk Dashboard -> Sessions |
-| SQL | Corrigir `can_edit_driver` para usar `profiles` em vez de `auth.users` | Migracao no banco |
-| Codigo | Adicionar config Third-Party Auth Clerk | `supabase/config.toml` |
-
-### Secao tecnica
-
-- O Supabase Third-Party Auth valida o JWT do Clerk e espera a claim `role` para determinar o papel do Postgres (`authenticated` vs `anon`)
-- Sem a claim `role`, todas as requisicoes sao tratadas como `anon`, mesmo com um JWT valido do Clerk
-- A funcao `get_my_uid` retorna `auth.uid()` que sera `null` se o papel nao for `authenticated`
-- A correcao de `can_edit_driver` e preventiva: evita erros quando o usuario tenta editar motoristas, ja que `auth.users` pode nao ter o campo `email` preenchido com Third-Party Auth
-
+Isso resolve tanto o caso de acessar a pagina de login ja logado quanto o caso de clicar nos botoes sociais com sessao ativa.
