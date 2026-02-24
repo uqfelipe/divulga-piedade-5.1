@@ -59,7 +59,7 @@ type EditFormValues = z.infer<typeof editSchema>;
 
 const EditSellItem: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const { displayProfile } = useProfileData();
@@ -180,7 +180,7 @@ const EditSellItem: React.FC = () => {
       // Upload new images if admin added any
       let finalImages = [...existingImages];
       if (isAdminOrMod && newImages.length > 0) {
-        const uploadedUrls = await uploadSellItemImages(newImages, user?.id);
+        const uploadedUrls = await uploadSellItemImages(newImages, user?.id, session?.access_token);
         finalImages = [...finalImages, ...uploadedUrls];
       }
       
