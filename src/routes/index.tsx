@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useMaintenance } from '../contexts/MaintenanceContext';
+import { useBanCheck } from '@/hooks/useBanCheck';
 import LoadingScreen from '../components/common/LoadingScreen';
 import AnimatedPage from '../components/AnimatedPage';
 
@@ -92,27 +93,6 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-const useBanCheck = () => {
-  const { user } = useAuth();
-  const [isBanned, setIsBanned] = React.useState<boolean | null>(null);
-
-  React.useEffect(() => {
-    if (!user) { setIsBanned(false); return; }
-    
-    const checkBan = async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
-      const { data } = await supabase
-        .from('profiles')
-        .select('is_banned')
-        .eq('id', user.id)
-        .maybeSingle();
-      setIsBanned(data?.is_banned ?? false);
-    };
-    checkBan();
-  }, [user]);
-
-  return isBanned;
-};
 
 export default function Router() {
   const location = useLocation();
