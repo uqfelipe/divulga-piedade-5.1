@@ -71,8 +71,8 @@ const App = () => {
     <ErrorBoundary>
       <ClerkProvider
         publishableKey={CLERK_PUBLISHABLE_KEY}
-        afterSignInUrl="/"
-        afterSignUpUrl="/"
+        signInUrl="/login"
+        signUpUrl="/cadastro"
         signInForceRedirectUrl="/"
         signUpForceRedirectUrl="/"
         appearance={{
