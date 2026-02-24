@@ -73,7 +73,6 @@ const BusSchedules = lazyWithRetry(() => import('../pages/BusSchedules'));
 const Maintenance = lazyWithRetry(() => import('../pages/Maintenance'));
 const PrivacyPolicy = lazyWithRetry(() => import('../pages/PrivacyPolicy'));
 const TermsOfUse = lazyWithRetry(() => import('../pages/TermsOfUse'));
-const SecurityPrivacy = lazyWithRetry(() => import('../pages/SecurityPrivacy'));
 const Install = lazyWithRetry(() => import('../pages/Install'));
 const Admin = lazyWithRetry(() => import('../pages/Admin'));
 const AdminDriverForm = lazyWithRetry(() => import('../pages/AdminDriverForm'));
@@ -166,7 +165,7 @@ export default function Router() {
         <Route path="/politica-privacidade" element={<Navigate to="/politica-de-privacidade" replace />} />
         <Route path="/termos-de-uso" element={<Suspense fallback={<LoadingScreen />}><TermsOfUse /></Suspense>} />
         <Route path="/termos-uso" element={<Navigate to="/termos-de-uso" replace />} />
-        <Route path="/seguranca-privacidade" element={<Suspense fallback={<LoadingScreen />}><SecurityPrivacy /></Suspense>} />
+        <Route path="/install" element={<Suspense fallback={<LoadingScreen />}><Install /></Suspense>} />
         <Route path="/install" element={<Suspense fallback={<LoadingScreen />}><Install /></Suspense>} />
         <Route path="/admin" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><Admin /></Suspense></ProtectedRoute>} />
         <Route path="/admin/drivers/new" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><AdminDriverForm /></Suspense></ProtectedRoute>} />
