@@ -5,7 +5,8 @@ if (location.protocol === 'http:' && location.hostname !== 'localhost' && !locat
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ClerkProvider } from '@clerk/clerk-react';
+import { BrowserRouter } from 'react-router-dom';
+import { ClerkProvider } from '@clerk/react-router';
 import App from './App.tsx';
 import './index.css';
 
@@ -18,34 +19,36 @@ const startApp = () => {
   const root = createRoot(document.getElementById("root")!);
   root.render(
     <StrictMode>
-      <ClerkProvider
-        publishableKey={PUBLISHABLE_KEY}
-        afterSignOutUrl="/"
-        signInUrl="/login"
-        signUpUrl="/cadastro"
-        signInForceRedirectUrl="/"
-        signUpForceRedirectUrl="/"
-        appearance={{
-          layout: { shimmer: false },
-          elements: {
-            rootBox: { display: 'none' },
-            card: { display: 'none' },
-            modalBackdrop: { display: 'none' },
-            modalContent: { display: 'none' },
-            formButtonPrimary: { display: 'none' },
-            formFieldInput: { display: 'none' },
-            footerAction: { display: 'none' },
-            headerTitle: { display: 'none' },
-            headerSubtitle: { display: 'none' },
-            socialButtonsBlockButton: { display: 'none' },
-            socialButtonsProviderIcon: { display: 'none' },
-            dividerRow: { display: 'none' },
-            main: { display: 'none' },
-          },
-        }}
-      >
-        <App />
-      </ClerkProvider>
+      <BrowserRouter>
+        <ClerkProvider
+          publishableKey={PUBLISHABLE_KEY}
+          afterSignOutUrl="/"
+          signInUrl="/login"
+          signUpUrl="/cadastro"
+          signInForceRedirectUrl="/"
+          signUpForceRedirectUrl="/"
+          appearance={{
+            layout: { shimmer: false },
+            elements: {
+              rootBox: { display: 'none' },
+              card: { display: 'none' },
+              modalBackdrop: { display: 'none' },
+              modalContent: { display: 'none' },
+              formButtonPrimary: { display: 'none' },
+              formFieldInput: { display: 'none' },
+              footerAction: { display: 'none' },
+              headerTitle: { display: 'none' },
+              headerSubtitle: { display: 'none' },
+              socialButtonsBlockButton: { display: 'none' },
+              socialButtonsProviderIcon: { display: 'none' },
+              dividerRow: { display: 'none' },
+              main: { display: 'none' },
+            },
+          }}
+        >
+          <App />
+        </ClerkProvider>
+      </BrowserRouter>
     </StrictMode>
   );
 };

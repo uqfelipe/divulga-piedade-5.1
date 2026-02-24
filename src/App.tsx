@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter } from "react-router-dom";
+
 import { ThemeProvider } from "./components/ThemeProvider";
 import { AuthProvider } from "./contexts/AuthContext";
 import { FavoritesProvider } from "./contexts/FavoritesContext";
@@ -72,21 +72,19 @@ const App = () => {
             <Toaster />
             <Sonner />
             <NavigationProvider>
-              <BrowserRouter>
-                <AuthProvider>
-                  <MaintenanceProvider>
-                    <FavoritesProvider>
-                      <CartProvider>
-                        <RealtimeProvider>
-                          <AppRoutes />
-                          <OfflineIndicator />
-                          <InstallPrompt />
-                        </RealtimeProvider>
-                      </CartProvider>
-                    </FavoritesProvider>
-                  </MaintenanceProvider>
-                </AuthProvider>
-              </BrowserRouter>
+              <AuthProvider>
+                <MaintenanceProvider>
+                  <FavoritesProvider>
+                    <CartProvider>
+                      <RealtimeProvider>
+                        <AppRoutes />
+                        <OfflineIndicator />
+                        <InstallPrompt />
+                      </RealtimeProvider>
+                    </CartProvider>
+                  </FavoritesProvider>
+                </MaintenanceProvider>
+              </AuthProvider>
             </NavigationProvider>
           </TooltipProvider>
         </ThemeProvider>

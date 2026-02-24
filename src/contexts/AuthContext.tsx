@@ -3,7 +3,7 @@ import { supabase, setAccessTokenProvider } from "@/integrations/supabase/client
 import { useNavigate } from "react-router-dom";
 import { cleanLogout } from '@/utils/cleanLogout';
 import { logger } from '@/utils/logger';
-import { useAuth as useClerkAuth, useUser as useClerkUser, useSignIn, useSignUp } from "@clerk/clerk-react";
+import { useAuth as useClerkAuth, useUser as useClerkUser, useSignIn, useSignUp } from "@clerk/react-router";
 
 // Tipo compatível com o Supabase User para manter compatibilidade com todo o app
 interface CompatUser {
