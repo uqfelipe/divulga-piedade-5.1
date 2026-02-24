@@ -5,7 +5,6 @@ import { logger } from '@/utils/logger';
 /**
  * Hook centralizado para buscar o avatar correto do usuário
  * Prioridade: profiles.avatar_url > fallback com iniciais
- * Atualização em tempo real quando o perfil muda
  */
 export const useUserAvatar = (userId?: string) => {
   const [avatarUrl, setAvatarUrl] = useState<string>('');
@@ -19,7 +18,6 @@ export const useUserAvatar = (userId?: string) => {
       }
 
       try {
-        // Usar maybeSingle para evitar erro quando perfil não existe
         const { data: profile, error } = await supabase
           .from('profiles')
           .select('avatar_url, name')
@@ -32,7 +30,6 @@ export const useUserAvatar = (userId?: string) => {
           return;
         }
 
-        // Perfil pode não existir ainda (race condition no signup)
         if (!profile) {
           logger.warn('Perfil não encontrado para userId:', userId);
           setLoading(false);
@@ -40,13 +37,8 @@ export const useUserAvatar = (userId?: string) => {
         }
 
         if (profile.avatar_url) {
-          // Adicionar timestamp para evitar cache
-          const avatarWithTimestamp = profile.avatar_url.includes('?') 
-            ? `${profile.avatar_url}&t=${Date.now()}`
-            : `${profile.avatar_url}?t=${Date.now()}`;
-          setAvatarUrl(avatarWithTimestamp);
+          setAvatarUrl(profile.avatar_url);
         } else if (profile.name) {
-          // Fallback para avatar gerado por iniciais
           setAvatarUrl(`https://ui-avatars.com/api/?name=${encodeURIComponent(profile.name)}&background=random`);
         }
       } catch (error) {
