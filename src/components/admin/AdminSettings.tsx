@@ -28,31 +28,65 @@ const AdminSettings: React.FC = () => {
     if (!settings) return;
     setSaving(true);
 
-    // Verificar sessão antes de salvar
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      toast.error('Sessão expirada. Faça login novamente.');
-      setSaving(false);
-      return;
-    }
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      let currentSession = sessionData.session;
 
-    const { error } = await supabase.from('app_settings').update({
-      maintenance_mode: settings.maintenance_mode,
-      maintenance_title: settings.maintenance_title,
-      maintenance_message: settings.maintenance_message,
-      maintenance_end_time: settings.maintenance_end_time || null,
-      game_enabled: settings.game_enabled,
-      allow_admin_access: settings.allow_admin_access,
-      free_listings_enabled: settings.free_listings_enabled,
-    }).eq('id', settings.id);
+      if (!currentSession) {
+        const { data: refreshedData, error: refreshError } = await supabase.auth.refreshSession();
+        if (refreshError) {
+          console.error('Erro ao renovar sessão:', refreshError);
+        }
+        currentSession = refreshedData.session;
+      }
 
-    if (error) {
-      logger.error('Erro ao salvar configurações:', error);
-      toast.error(`Erro ao salvar: ${error.message}`);
-    } else {
+      if (sessionError || !currentSession) {
+        toast.error('Sessão expirada. Faça login novamente.');
+        return;
+      }
+
+      const { data: role, error: roleError } = await supabase.rpc('get_my_role');
+      if (roleError) {
+        console.error('Erro ao verificar role:', roleError);
+      }
+
+      if (role !== 'admin') {
+        toast.error('Apenas administradores podem alterar essas configurações.');
+        return;
+      }
+
+      const { error } = await supabase.from('app_settings').update({
+        maintenance_mode: settings.maintenance_mode,
+        maintenance_title: settings.maintenance_title,
+        maintenance_message: settings.maintenance_message,
+        maintenance_end_time: settings.maintenance_end_time || null,
+        game_enabled: settings.game_enabled,
+        allow_admin_access: settings.allow_admin_access,
+        free_listings_enabled: settings.free_listings_enabled,
+      }).eq('id', settings.id);
+
+      if (error) {
+        const detailedMessage = [error.message, error.details, error.hint, error.code]
+          .filter(Boolean)
+          .join(' | ');
+
+        console.error('Erro ao salvar configurações app_settings:', {
+          error,
+          userId: currentSession.user.id,
+          role,
+        });
+
+        toast.error(`Erro ao salvar: ${detailedMessage || 'falha desconhecida'}`);
+        return;
+      }
+
       toast.success('Configurações salvas');
+    } catch (err: any) {
+      console.error('Falha inesperada ao salvar app_settings:', err);
+      toast.error(`Erro ao salvar: ${err?.message || 'falha inesperada'}`);
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const handleCleanupStorage = async () => {
