@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -9,16 +9,14 @@ const corsHeaders = {
 // Cache JWKS keys
 let jwksCache: any = null;
 let jwksCacheTime = 0;
-const JWKS_CACHE_TTL = 3600_000; // 1 hour
+const JWKS_CACHE_TTL = 3600_000;
 
-// Sanitize domain: remove protocol, trailing slashes, and paths like /api/v2/
 const rawDomain = Deno.env.get("VITE_AUTH0_DOMAIN") || "divulgapiedade.us.auth0.com";
 const AUTH0_DOMAIN = rawDomain
   .replace(/^https?:\/\//, "")
   .replace(/\/.*$/, "")
   .replace(/\/+$/, "");
 const JWKS_URL = `https://${AUTH0_DOMAIN}/.well-known/jwks.json`;
-console.log("JWKS URL:", JWKS_URL);
 
 async function getJwks() {
   if (jwksCache && Date.now() - jwksCacheTime < JWKS_CACHE_TTL) {
@@ -81,7 +79,6 @@ async function verifyAuth0Token(token: string): Promise<any> {
     )
   );
 
-  // Check expiration
   if (payload.exp && payload.exp < Date.now() / 1000) {
     throw new Error("Token expired");
   }
@@ -117,6 +114,8 @@ Deno.serve(async (req) => {
       );
     }
 
+    console.log("Auth0 bridge: processing login for", email);
+
     // 2. Create admin Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -124,38 +123,22 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // 3. Find or create user in Supabase Auth
+    // 3. Check if user already exists in profiles table (efficient lookup)
+    const { data: existingProfile } = await adminClient
+      .from("profiles")
+      .select("id, email")
+      .eq("email", email.toLowerCase())
+      .maybeSingle();
+
     let supabaseUserId: string;
 
-    // Search by email
-    const { data: existingUsers, error: listError } =
-      await adminClient.auth.admin.listUsers({ perPage: 1 });
-
-    // Use a more targeted approach - get user by email
-    let existingUser = null;
-    
-    // Try to find user by email using admin API
-    const { data: usersList } = await adminClient.auth.admin.listUsers({ perPage: 1000 });
-    if (usersList?.users) {
-      existingUser = usersList.users.find(
-        (u: any) => u.email?.toLowerCase() === email.toLowerCase()
-      );
-    }
-
-    if (existingUser) {
-      supabaseUserId = existingUser.id;
-      
-      // Update user metadata if needed
-      await adminClient.auth.admin.updateUser(supabaseUserId, {
-        user_metadata: {
-          ...existingUser.user_metadata,
-          auth0_sub: auth0Sub,
-          name: name,
-          avatar_url: picture,
-        },
-      });
+    if (existingProfile) {
+      // User already exists, use their ID directly
+      supabaseUserId = existingProfile.id;
+      console.log("Found existing user:", supabaseUserId);
     } else {
-      // Create new user with random password
+      // User doesn't exist, create in Supabase Auth
+      console.log("Creating new user for:", email);
       const randomPassword = crypto.randomUUID() + crypto.randomUUID();
       const { data: newUser, error: createError } =
         await adminClient.auth.admin.createUser({
@@ -170,18 +153,39 @@ Deno.serve(async (req) => {
           },
         });
 
-      if (createError || !newUser?.user) {
-        console.error("Error creating user:", createError);
-        return new Response(
-          JSON.stringify({ error: "Failed to create Supabase user", details: createError?.message }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+      if (createError) {
+        // Handle race condition: user might have been created by another request
+        if (createError.message?.includes("already been registered") || 
+            createError.message?.includes("already exists")) {
+          console.log("User already exists (race condition), looking up...");
+          const { data: raceProfile } = await adminClient
+            .from("profiles")
+            .select("id")
+            .eq("email", email.toLowerCase())
+            .maybeSingle();
+          
+          if (raceProfile) {
+            supabaseUserId = raceProfile.id;
+          } else {
+            return new Response(
+              JSON.stringify({ error: "User exists but profile not found" }),
+              { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+            );
+          }
+        } else {
+          console.error("Error creating user:", createError);
+          return new Response(
+            JSON.stringify({ error: "Failed to create Supabase user", details: createError.message }),
+            { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      } else {
+        supabaseUserId = newUser.user.id;
+        console.log("Created new user:", supabaseUserId);
       }
-
-      supabaseUserId = newUser.user.id;
     }
 
-    // 4. Generate a session for this user using magic link
+    // 4. Generate a session via magic link + OTP verification
     const { data: linkData, error: linkError } =
       await adminClient.auth.admin.generateLink({
         type: "magiclink",
@@ -196,17 +200,15 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Extract the token from the link and verify it to get a session
     const hashed_token = linkData.properties?.hashed_token;
     if (!hashed_token) {
-      // Fallback: use verifyOtp with the token_hash
       return new Response(
         JSON.stringify({ error: "Could not extract token from magic link" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Use the anon client to verify the OTP and get a real session
+    // 5. Verify OTP to get a real session
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const anonClient = createClient(supabaseUrl, anonKey, {
       auth: { autoRefreshToken: false, persistSession: false },
@@ -226,7 +228,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 5. Return the session tokens
+    console.log("Session created successfully for:", email);
+
+    // 6. Return the session tokens
     return new Response(
       JSON.stringify({
         access_token: sessionData.session.access_token,
