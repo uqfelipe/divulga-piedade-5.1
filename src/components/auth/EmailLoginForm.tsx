@@ -74,18 +74,7 @@ const EmailLoginForm = () => {
 
   return (
     <div className="space-y-5">
-      {/* Social Login Buttons */}
-      <SocialLoginButtons disabled={isEmailLoading} />
-
-      {/* Separator */}
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-border/50" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-3 text-muted-foreground">ou</span>
-        </div>
-      </div>
+      {/* Email Input */}
       <div className="space-y-2">
         <Label htmlFor="email" className="text-sm font-medium text-foreground/80">
           Email
@@ -176,6 +165,19 @@ const EmailLoginForm = () => {
           </>
         )}
       </Button>
+
+      {/* Separator */}
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t border-border/50" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-card px-3 text-muted-foreground">ou</span>
+        </div>
+      </div>
+
+      {/* Social Login Buttons */}
+      <SocialLoginButtons disabled={isEmailLoading} />
     </div>
   );
 };
