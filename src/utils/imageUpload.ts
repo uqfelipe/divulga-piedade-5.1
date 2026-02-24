@@ -46,29 +46,3 @@ export const uploadImageToSupabase = async (
     return '';
   }
 };
-
-/**
- * Mantida para compatibilidade retroativa — delega para uploadImageToSupabase.
- * @deprecated Use uploadImageToSupabase ou uploadImagem diretamente.
- */
-export const uploadToSupabaseStorage = async (
-  file: File,
-  bucket: string,
-  userId?: string
-): Promise<string> => {
-  const fileExt = file.name.split('.').pop();
-  const folder = userId ? `${userId}/` : '';
-  const fileName = `${folder}${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-
-  const { error: uploadError } = await supabase.storage
-    .from(bucket)
-    .upload(fileName, file, {
-      contentType: file.type,
-      cacheControl: '31536000',
-    });
-
-  if (uploadError) throw uploadError;
-
-  const { data } = supabase.storage.from(bucket).getPublicUrl(fileName);
-  return data.publicUrl;
-};

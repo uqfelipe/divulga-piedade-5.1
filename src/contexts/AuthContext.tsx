@@ -76,14 +76,6 @@ interface AuthContextType {
     error: any | null;
     data: any | null;
   }>;
-  signInWithMicrosoft: () => Promise<{
-    error: any | null;
-    data: any | null;
-  }>;
-  signInWithTikTok: () => Promise<{
-    error: any | null;
-    data: any | null;
-  }>;
   signUpWithEmail: (email: string, password: string) => Promise<{
     error: any | null;
     data: any | null;
@@ -106,7 +98,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
-  const refreshTimerRef = useRef<NodeJS.Timeout | null>(null);
+  
   const bridgingRef = useRef(false);
 
   // Clerk hooks
@@ -192,7 +184,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return () => {
       mounted = false;
       subscription.unsubscribe();
-      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     };
   }, [navigate, isClerkLoaded, isSignedIn]);
 
@@ -274,8 +265,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signInWithGoogle = () => signInWithOAuth('oauth_google', 'Google');
   const signInWithApple = () => signInWithOAuth('oauth_apple', 'Apple');
   const signInWithFacebook = () => signInWithOAuth('oauth_facebook', 'Facebook');
-  const signInWithMicrosoft = () => signInWithOAuth('oauth_microsoft', 'Microsoft');
-  const signInWithTikTok = () => signInWithOAuth('oauth_tiktok', 'TikTok');
 
   const signUpWithEmail = async (email: string, password: string) => {
     try {
@@ -348,7 +337,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const handleSignOut = async () => {
     setIsLoading(true);
-    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    
     await cleanLogout({
       clearCart: true,
       clearAllCaches: false,
@@ -370,8 +359,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     signInWithGoogle,
     signInWithApple,
     signInWithFacebook,
-    signInWithMicrosoft,
-    signInWithTikTok,
     signUpWithEmail,
     resetPassword,
     updatePassword,
