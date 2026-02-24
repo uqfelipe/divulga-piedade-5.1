@@ -1,101 +1,31 @@
 
-Objetivo
-Corrigir dois problemas no fluxo de exclusão de usuário:
-1) erro “Sessão expirada” ao admin tentar excluir;
-2) exclusão parcial (dados órfãos permanecendo no banco/storage).
+## Corrigir erro ao salvar configuracoes de "Anuncios Gratuitos"
 
-Diagnóstico feito no projeto
-- O frontend do admin está lendo token de `window.__getAuth0Token` em `src/components/admin/AdminUsers.tsx`, mas essa função global não é definida em nenhum lugar do código atual.
-- O mesmo padrão quebrado existe em `src/hooks/profile/useAccountActions.tsx` (autoexclusão).
-- A Edge Function `admin-delete-user` ainda tenta apagar tabelas legadas que não existem mais (`post_reports`, `poll_votes`, `post_reactions`, `post_comments`, `posts`), gerando erros parciais.
-- A função não remove alguns dados reais que hoje pertencem ao usuário, especialmente:
-  - `advertisements.user_id`
-  - `business_profiles.user_id`
-  - `drivers.user_id`
-- A função hoje retorna `success: true` mesmo com erros no array `errors`, então o frontend mostra sucesso mesmo quando ficou lixo de dados.
-- Evidência no banco: existem órfãos (ex.: `business_profiles`, `advertisements`, `drivers`, `sell_items`, `notifications`, `game_scores`, `account_recovery`) de usuários já removidos de `profiles` e `auth.users`.
+### Problema
+Ao desativar/ativar o toggle de "Anuncios Gratuitos" e clicar em "Salvar Configuracoes", o sistema mostra "Erro ao salvar" sem detalhes. Isso acontece porque:
+- A mensagem de erro e generica demais — nao mostra o motivo real da falha
+- A RLS policy da tabela `app_settings` exige role `admin` via `has_role(auth.uid(), 'admin')`, que depende de uma sessao Supabase valida
 
-Implementação proposta
+### Solucao
 
-1) Corrigir autenticação no frontend (eliminar “Sessão expirada” falsa)
-Arquivos:
-- `src/components/admin/AdminUsers.tsx`
-- `src/hooks/profile/useAccountActions.tsx`
+1. **Melhorar tratamento de erro no `AdminSettings.tsx`**
+   - Mostrar o erro real retornado pelo Supabase no toast (ex: "row-level security policy violation")
+   - Adicionar verificacao de sessao antes de salvar — se nao ha sessao ativa, orientar o usuario a fazer login novamente
 
-Ações:
-- Remover dependência de `window.__getAuth0Token`.
-- Usar `supabase.functions.invoke(...)` diretamente (o client já envia JWT da sessão Supabase quando disponível).
-- Tratar erro de sessão real com mensagem clara (ex.: “Sua sessão expirou, faça login novamente”).
-- No admin, exibir retorno detalhado quando a exclusão vier com falha parcial (se houver).
+2. **Adicionar log de debug**
+   - Logar o erro completo no console para facilitar diagnostico futuro
 
-2) Reescrever a lógica de exclusão para refletir o schema atual
-Arquivo:
-- `supabase/functions/admin-delete-user/index.ts`
+### Detalhes tecnicos
 
-Ações:
-- Manter validação server-side de admin via `user_roles` (sem qualquer confiança no cliente).
-- Remover etapas de tabelas inexistentes.
-- Incluir exclusão explícita de tabelas atuais faltantes:
-  - `advertisements` por `user_id`
-  - `drivers` por `user_id`
-  - `business_profiles` por `user_id`
-- Manter limpeza de:
-  - `sell_item_payments`, `sell_item_reports`, `review_likes`, `notifications`, `user_favorites`, `pinned_drivers`, `game_scores`, `sell_items` (`user_id` e `seller_id`), `news`, `account_recovery`, `user_roles`, `profiles`, `auth.users`.
-- Preservar e melhorar limpeza de ratings JSONB em `business_profiles` e `drivers`.
-- Melhorar limpeza de storage:
-  - continuar em `avatars`, `profile-covers`, `posts-images`
-  - adicionar remoção orientada por URL/path para ativos de `business-images`, `product-images`, `driver-documents`, `advertisement-images` quando encontrados nos registros do usuário.
-- Alterar resposta da função:
-  - `success = false` quando houver erro relevante;
-  - retornar status HTTP compatível (falha parcial não pode parecer sucesso total).
+Arquivo: `src/components/admin/AdminSettings.tsx`
 
-3) Alinhar autoexclusão com a mesma robustez
-Arquivo:
-- `supabase/functions/delete-user-account/index.ts`
+Alteracoes na funcao `handleSave`:
+- Antes de salvar, verificar se ha sessao Supabase ativa (`supabase.auth.getSession()`)
+- Se nao houver sessao, mostrar toast com "Sessao expirada. Faca login novamente."
+- No caso de erro do update, exibir `error.message` no toast em vez de mensagem generica
+- Adicionar `logger.error` com detalhes completos do erro
 
-Ações:
-- Aplicar o mesmo padrão de limpeza abrangente (paridade com admin-delete-user).
-- Garantir consistência entre “admin deleta usuário” e “usuário deleta própria conta”.
-
-4) Backfill de órfãos já existentes (dados antigos)
-Arquivo novo:
-- `supabase/migrations/<timestamp>_cleanup_orphan_user_data.sql`
-
-Ações:
-- Criar migração para remover registros órfãos em tabelas com `user_id`/`seller_id`/`author_id`/`reporter_id` sem correspondente em `profiles`.
-- Escopo inicial seguro: `advertisements`, `business_profiles`, `drivers`, `sell_items`, `notifications`, `game_scores`, `account_recovery` (e outras detectadas na auditoria).
-- Isso corrige o “passado” além de corrigir o fluxo futuro.
-
-Sequência de execução
-1. Ajustar frontend (invoke + mensagens corretas).
-2. Atualizar `admin-delete-user`.
-3. Atualizar `delete-user-account`.
-4. Criar migração de limpeza de órfãos.
-5. Validar fluxo completo e revisar logs da função.
-
-Validação (fim a fim)
-- Teste 1 (admin):
-  - logar como admin;
-  - excluir usuário com dados (perfil + anúncios + comércio + motorista, se houver);
-  - confirmar: usuário some de `/admin`, não consegue logar, e dados relacionados somem das listagens públicas.
-- Teste 2 (sessão):
-  - simular sessão inválida;
-  - confirmar mensagem correta de re-login (sem falso positivo).
-- Teste 3 (integridade):
-  - verificar retorno da função sem mascarar erro parcial.
-- Teste 4 (autoexclusão):
-  - repetir fluxo de exclusão pelo próprio usuário e validar o mesmo nível de limpeza.
-
-Riscos e mitigação
-- Risco: apagar dados além do alvo.
-  - Mitigação: filtros estritos por `targetUserId`, ordem de exclusão definida e validação de admin no backend.
-- Risco: sobrar arquivos no storage por path heterogêneo.
-  - Mitigação: remoção por folder + extração de path a partir das URLs salvas.
-- Risco: regressão silenciosa.
-  - Mitigação: resposta estruturada de erro + validação e2e + checagem de logs da Edge Function.
-
-Resultado esperado
-- O erro “Sessão expirada” deixa de ocorrer por causa de token getter inexistente.
-- Exclusão administrativa passa a ser de fato completa no modelo atual de dados.
-- O sistema deixa de reportar sucesso quando houver falha parcial.
-- Dados órfãos antigos também são saneados via migração.
+### Resultado esperado
+- O admin vera uma mensagem clara sobre o que esta impedindo a operacao
+- Se for problema de sessao, sera orientado a fazer login novamente
+- Se for outro erro, a mensagem especifica aparecera no toast
