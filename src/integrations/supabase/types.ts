@@ -1466,6 +1466,7 @@ export type Database = {
         Returns: Database["public"]["Enums"]["app_role"]
       }
       get_my_sensitive_profile_data: { Args: never; Returns: Json }
+      get_my_uid: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
