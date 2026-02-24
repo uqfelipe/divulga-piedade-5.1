@@ -7,12 +7,10 @@ const Login = () => {
       <div className="w-full max-w-sm space-y-8">
         {/* Logo */}
         <div className="text-center">
-          <Link to="/" className="inline-block">
-            <img
-              src="/lovable-uploads/56f43f92-74d0-4e19-a096-baf33a7b0241.png"
-              alt="Divulga Piedade"
-              className="h-20 w-auto mx-auto mb-2"
-            />
+          <Link to="/">
+            <h1 className="font-playfair text-3xl font-black italic bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+              Divulga Piedade
+            </h1>
           </Link>
           <p className="mt-3 text-xl font-semibold text-foreground">
             Entrar ou criar conta
