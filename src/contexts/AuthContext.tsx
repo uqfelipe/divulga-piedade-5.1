@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { cleanLogout } from '@/utils/cleanLogout';
@@ -80,6 +80,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<AppUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
+  const bridgeCalledRef = useRef(false);
 
   // Auth0 hooks
   const {
@@ -91,56 +92,97 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     getAccessTokenSilently,
   } = useAuth0();
 
-  // Expose getAccessToken globally for the Supabase client
+  // getAccessToken now returns the Supabase session token
   const getAccessToken = useCallback(async (): Promise<string | null> => {
-    try {
-      const token = await getAccessTokenSilently();
-      return token;
-    } catch {
-      return null;
-    }
-  }, [getAccessTokenSilently]);
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? null;
+  }, []);
 
-  // Store the getter on window so Supabase client can use it
+  // Listen to Supabase auth state changes
   useEffect(() => {
-    (window as any).__getAuth0Token = getAccessToken;
-    return () => {
-      delete (window as any).__getAuth0Token;
-    };
-  }, [getAccessToken]);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (session?.user) {
+          const supaUser = session.user;
+          setUser({
+            id: supaUser.id,
+            email: supaUser.email ?? null,
+            name: supaUser.user_metadata?.name ?? supaUser.user_metadata?.full_name ?? null,
+            avatarUrl: supaUser.user_metadata?.avatar_url ?? null,
+          });
+        } else if (!isAuthenticated) {
+          // Only clear user if Auth0 also says not authenticated
+          setUser(null);
+        }
+      }
+    );
 
-  // Derive user state from Auth0
+    return () => subscription.unsubscribe();
+  }, [isAuthenticated]);
+
+  // When Auth0 authenticates, call the bridge to get a Supabase session
   useEffect(() => {
     if (isAuth0Loading) return;
 
-    if (isAuthenticated && auth0User) {
-      const appUser: AppUser = {
-        id: auth0User.sub ?? '',
-        email: auth0User.email ?? null,
-        name: auth0User.name ?? auth0User.nickname ?? null,
-        avatarUrl: auth0User.picture ?? null,
-      };
-      setUser(appUser);
-      setIsLoading(false);
+    if (isAuthenticated && auth0User && !bridgeCalledRef.current) {
+      bridgeCalledRef.current = true;
 
-      // Provision profile in Supabase on first access
-      supabase.rpc('get_my_uid').then(({ error }) => {
-        if (error) {
-          logger.error('Error provisioning profile via get_my_uid:', error);
+      const callBridge = async () => {
+        try {
+          const auth0Token = await getAccessTokenSilently();
+
+          const { data, error } = await supabase.functions.invoke('auth0-bridge', {
+            body: { auth0Token },
+          });
+
+          if (error || !data?.access_token) {
+            logger.error('auth0-bridge error:', error || data?.error);
+            setIsLoading(false);
+            return;
+          }
+
+          // Set the Supabase session with the tokens from the bridge
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+          });
+
+          if (sessionError) {
+            logger.error('setSession error:', sessionError);
+            setIsLoading(false);
+            return;
+          }
+
+          // Update IP with the Supabase UUID
+          updateUserIP(data.user.id);
+          setIsLoading(false);
+        } catch (err) {
+          logger.error('Bridge call failed:', err);
+          setIsLoading(false);
         }
-      });
+      };
 
-      // Update IP
-      updateUserIP(auth0User.sub ?? '');
-    } else {
-      setUser(null);
-      setIsLoading(false);
+      callBridge();
+    } else if (!isAuth0Loading && !isAuthenticated) {
+      // Check if there's an existing Supabase session
+      supabase.auth.getSession().then(({ data }) => {
+        if (!data.session) {
+          setUser(null);
+        }
+        setIsLoading(false);
+      });
     }
-  }, [isAuthenticated, isAuth0Loading, auth0User]);
+  }, [isAuthenticated, isAuth0Loading, auth0User, getAccessTokenSilently]);
+
+  // Reset bridge flag when user logs out
+  useEffect(() => {
+    if (!isAuthenticated) {
+      bridgeCalledRef.current = false;
+    }
+  }, [isAuthenticated]);
 
   const signInWithEmailPassword = async (_email: string, _password: string) => {
     try {
-      // Auth0 Universal Login handles email/password
       await loginWithRedirect({
         authorizationParams: {
           login_hint: _email,
@@ -157,9 +199,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signInWithOAuth = async (connection: string) => {
     try {
       await loginWithRedirect({
-        authorizationParams: {
-          connection,
-        },
+        authorizationParams: { connection },
       });
       return { error: null, data: null };
     } catch (error: any) {
@@ -204,18 +244,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const updatePassword = async (_newPassword: string) => {
-    // Auth0 password changes must be done through Auth0 dashboard or Management API
     return { error: { message: 'Para alterar a senha, use a opção "Esqueci a senha" no login.' }, data: null };
   };
 
   const handleSignOut = async () => {
     setIsLoading(true);
-    
+    bridgeCalledRef.current = false;
+
     await cleanLogout({
       clearCart: true,
       clearAllCaches: false,
     });
 
+    // Sign out from Supabase first
+    await supabase.auth.signOut();
+
+    // Then sign out from Auth0
     auth0Logout({
       logoutParams: {
         returnTo: window.location.origin,

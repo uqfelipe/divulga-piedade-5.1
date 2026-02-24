@@ -33,3 +33,6 @@ verify_jwt = false
 [functions.imgbb-upload]
 verify_jwt = false
 
+[functions.auth0-bridge]
+verify_jwt = false
+
