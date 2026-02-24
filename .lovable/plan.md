@@ -1,75 +1,70 @@
 
-Diagnóstico confirmado com base nos logs e no código atual:
 
-1) O problema principal não está no Auth0 em si, e sim na ponte `auth0-bridge` (Supabase Edge Function).
-- Nos logs de Edge/Analytics há várias chamadas `POST /functions/v1/auth0-bridge` retornando **500**.
-- Os logs internos mostram repetidamente:
-  - `Auth0 bridge: processing login for ...`
-  - `Creating new user for ...`
-  - `User already exists (race condition), looking up...`
-- No banco, `profiles` está vazio (`count = 0`), então o fluxo atual falha quando tenta resolver usuário existente por `profiles.email`.
-- Resultado: usuário existe em Auth0 e em `auth.users`, mas a bridge retorna 500 sem sessão Supabase, e o app mantém `user = null`.
+## Corrigir pagina que nao carrega apos login (skeletons infinitos)
 
-2) O comportamento bate com a documentação do Auth0 para SPA:
-- O SDK do Auth0 (`isAuthenticated`) só garante sessão Auth0.
-- Como vocês usam um fluxo customizado (Auth0 ➜ bridge ➜ sessão Supabase), essa bridge precisa ser **idempotente** e tolerante a “usuário já existe”.
-- O erro atual quebra exatamente essa etapa de troca de sessão.
+### Problema
 
-3) Há um segundo problema no frontend:
-- `setBridgeCalled(true)` acontece antes do sucesso real do bridge.
-- Se a bridge falhar uma vez (500), o flag fica marcado e pode bloquear nova tentativa de forma indevida naquela sessão.
+Apos o login com sucesso (bridge retorna 200), a pagina fica presa nos skeletons de carregamento para sempre. O usuario ve apenas retangulos cinza sem conteudo.
 
-Plano de correção (implementação):
+### Causa raiz (2 bugs)
 
-Fase 1 — Corrigir a Edge Function `auth0-bridge` para fluxo idempotente
-Arquivo: `supabase/functions/auth0-bridge/index.ts`
+**Bug 1 — `isLoading` nunca vira `false` quando o bridge ja foi chamado**
 
-- Remover a dependência de `profiles` como fonte primária para descobrir se usuário já existe.
-- Novo fluxo:
-  1. Validar token Auth0.
-  2. Tentar `admin.createUser(...)`.
-  3. Se erro for `email_exists`, **não falhar**; continuar o fluxo.
-  4. Gerar link (`generateLink`) e verificar OTP (`verifyOtp`) normalmente.
-  5. Obter `supabaseUserId` de `sessionData.session.user.id` (fonte confiável).
-  6. Garantir perfil mínimo em `profiles` com `upsert` por `id` (name/email/avatar), sem sobrescrever campos de perfil já preenchidos desnecessariamente.
-- Adicionar logs claros para cada etapa e para retorno de erro final (incluindo motivo).
-- Resultado esperado: login funciona mesmo para usuários já existentes sem depender de `profiles.email`.
+No `AuthContext.tsx`, o useEffect principal (linha 130) tem 2 ramos:
+- `isAuthenticated && !isBridgeCalled()` → chama o bridge, seta `isLoading = false` ao final
+- `!isAuthenticated` → seta `isLoading = false`
 
-Fase 2 — Ajustar robustez no `AuthContext`
-Arquivo: `src/contexts/AuthContext.tsx`
+Mas quando `isAuthenticated = true` E `isBridgeCalled() = true` (ou seja, apos o bridge ter sido bem-sucedido e a pagina recarregar ou o componente remontar), **nenhum ramo e executado**. O `isLoading` comeca como `true` e nunca muda para `false`.
 
-- Alterar o controle do “bridge já chamado” para marcar sucesso **somente após** `setSession` concluído com sucesso.
-- Se `auth0-bridge` falhar ou `setSession` falhar:
-  - limpar o flag de bridge para permitir nova tentativa.
-- Manter mutex (`bridgeInProgressRef`) para evitar concorrência.
-- Preservar o check de sessão existente antes de invocar bridge.
-- Opcional de robustez: guardar flag por `sub` (usuário Auth0) para evitar colisão entre contas diferentes na mesma sessão de navegador.
+Resultado: todos os componentes que dependem de `useAuth().isLoading` ficam eternamente no estado de carregamento (skeletons).
 
-Fase 3 — Verificação de configuração Auth0 (checklist)
-Sem alterar código nesta fase, apenas validar no Dashboard Auth0:
-- Allowed Callback URLs
-- Allowed Logout URLs
-- Allowed Web Origins
-incluindo a origem do preview atual e a origem final de produção quando houver.
+**Bug 2 — Bridge nao retorna `name` nem `avatar_url` no objeto `user`**
 
-Observação: isso não explica o 500 atual, mas evita problemas de sessão Auth0 em refresh/silent auth.
+A Edge Function `auth0-bridge` retorna apenas `id` e `email` no campo `user` (linhas 222-228 da funcao). Porem o `AuthContext` (linha 195) espera `data.user.name` e `data.user.avatar_url`, que sao `undefined`. Isso faz com que mesmo apos login o nome e avatar fiquem vazios.
 
-Fase 4 — Validação end-to-end e evidências de sucesso
-Teste funcional completo:
-1. Login com usuário já existente (o caso que hoje falha).
-2. Confirmar que o header sai de “Fazer Login” para usuário autenticado.
-3. Refresh da página e confirmar permanência da sessão.
-4. Logout e novo login.
+### Plano de correcao
 
-Validação por logs:
-- `auth0-bridge` deve retornar `POST 200` (não 500).
-- Sem sequência repetida de erro “already exists + profile not found”.
-- Idealmente uma chamada efetiva por tentativa de login, sem rajada concorrente.
+**Arquivo 1: `src/contexts/AuthContext.tsx`**
 
-Arquivos que serão alterados:
-- `supabase/functions/auth0-bridge/index.ts`
-- `src/contexts/AuthContext.tsx`
+Adicionar um terceiro ramo no useEffect principal para tratar o caso em que Auth0 ja esta autenticado E o bridge ja foi chamado:
 
-Risco principal e mitigação:
-- Risco: sobrescrever dados de perfil no `upsert`.
-- Mitigação: inserir/atualizar apenas campos mínimos quando ausentes (não forçar overwrite de perfil já editado pelo usuário).
+```text
+else if (isAuthenticated && auth0User && isBridgeCalled(auth0User.sub)) {
+  // Bridge ja foi chamado com sucesso — apenas verificar sessao Supabase existente
+  supabase.auth.getSession().then(({ data }) => {
+    if (data.session) {
+      const supaUser = data.session.user;
+      setUser({
+        id: supaUser.id,
+        email: supaUser.email ?? null,
+        name: supaUser.user_metadata?.name ?? supaUser.user_metadata?.full_name ?? null,
+        avatarUrl: supaUser.user_metadata?.avatar_url ?? null,
+      });
+    }
+    setIsLoading(false);
+  });
+}
+```
+
+**Arquivo 2: `supabase/functions/auth0-bridge/index.ts`**
+
+Incluir `name` e `avatar_url` no objeto `user` da resposta JSON:
+
+```text
+user: {
+  id: sessionData.session.user.id,
+  email: sessionData.session.user.email,
+  name: name,
+  avatar_url: picture,
+},
+```
+
+### Arquivos alterados
+
+- `src/contexts/AuthContext.tsx` — adicionar ramo para bridge ja concluido
+- `supabase/functions/auth0-bridge/index.ts` — incluir name/avatar_url na resposta
+
+### Resultado esperado
+
+Apos o login, a pagina carrega normalmente com todos os dados e imagens. O nome e foto do usuario aparecem no header. Em recarregamentos de pagina, a sessao e restaurada sem chamar o bridge novamente.
+
