@@ -1,16 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToastNotification } from './common/useToastNotification';
+import { useAuth } from '@/contexts/AuthContext';
 import { logger } from '@/utils/logger';
 
 export const useGameScore = () => {
   const queryClient = useQueryClient();
   const { showSuccess, showError } = useToastNotification();
+  const { user } = useAuth();
 
   const saveScore = useMutation({
     mutationFn: async (score: number) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      
       if (!user) {
         throw new Error('Usuário não autenticado');
       }

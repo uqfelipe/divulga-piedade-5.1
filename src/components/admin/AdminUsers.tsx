@@ -115,8 +115,8 @@ const AdminUsers: React.FC = () => {
     if (!deleteConfirmUser) return;
     setIsDeleting(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { toast.error('Sessão expirada'); return; }
+      const token = await (window as any).Clerk?.session?.getToken();
+      if (!token) { toast.error('Sessão expirada'); return; }
 
       const response = await fetch(
         `https://cdowwstpzmyyiacuwpti.supabase.co/functions/v1/admin-delete-user`,
@@ -124,7 +124,7 @@ const AdminUsers: React.FC = () => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${session.access_token}`,
+            'Authorization': `Bearer ${token}`,
           },
           body: JSON.stringify({ targetUserId: deleteConfirmUser.id }),
         }

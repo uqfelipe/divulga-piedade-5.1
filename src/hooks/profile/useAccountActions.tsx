@@ -35,11 +35,11 @@ export const useAccountActions = () => {
 
     setIsDeleting(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const token = await (window as any).Clerk?.session?.getToken();
       
       const { error } = await supabase.functions.invoke('delete-user-account', {
         headers: {
-          Authorization: `Bearer ${session?.access_token}`
+          Authorization: `Bearer ${token}`
         }
       });
 
