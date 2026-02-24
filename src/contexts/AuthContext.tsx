@@ -4,33 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { cleanLogout } from '@/utils/cleanLogout';
 import { logger } from '@/utils/logger';
 import { useAuth0 } from "@auth0/auth0-react";
-
-// Função para obter o IP do usuário
-const getUserIP = async (): Promise<string | null> => {
-  try {
-    const response = await fetch('https://api.ipify.org?format=json');
-    const data = await response.json();
-    return data.ip;
-  } catch (error) {
-    logger.error('Erro ao obter IP:', error);
-    return null;
-  }
-};
-
-// Função para atualizar o IP no perfil
-const updateUserIP = async (userId: string) => {
-  const ip = await getUserIP();
-  if (ip) {
-    const { error } = await supabase
-      .from('profiles')
-      .update({ ip_rede: ip } as any)
-      .eq('id', userId);
-
-    if (error) {
-      logger.error('Erro ao atualizar IP:', error);
-    }
-  }
-};
+import { updateUserIP } from '@/utils/userIP';
 
 export interface AppUser {
   id: string;
@@ -92,8 +66,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // Log Auth0 errors so user can see what's happening
   useEffect(() => {
     if (auth0Error) {
-      logger.error('Auth0 error:', auth0Error);
-      console.error('Auth0 authentication error:', auth0Error.message);
+      logger.error('Auth0 authentication error:', auth0Error.message);
       setIsLoading(false);
     }
   }, [auth0Error]);

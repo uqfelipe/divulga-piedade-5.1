@@ -14,7 +14,7 @@ import AppRoutes from "./routes";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { OfflineIndicator } from "./components/common/OfflineIndicator";
 import { InstallPrompt } from "./components/pwa/InstallPrompt";
-import { useConsolidatedRealtime } from "./hooks/realtime";
+import { useConsolidatedRealtime } from "./hooks/realtime/useConsolidatedRealtime";
 
 const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN;
 const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID;
