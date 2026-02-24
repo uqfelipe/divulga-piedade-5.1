@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
+import { RedirectToSignIn } from '@clerk/clerk-react';
 import { useMaintenance } from '../contexts/MaintenanceContext';
 import LoadingScreen from '../components/common/LoadingScreen';
 import AnimatedPage from '../components/AnimatedPage';
@@ -90,7 +91,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   }
   
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <RedirectToSignIn />;
   }
   
   return <>{children}</>;
