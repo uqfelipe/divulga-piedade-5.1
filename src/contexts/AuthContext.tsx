@@ -66,13 +66,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate();
   const bridgeInProgressRef = useRef(false);
 
-  // Use sessionStorage to persist bridge-called flag across remounts/redirects
-  const isBridgeCalled = () => sessionStorage.getItem('auth_bridge_called') === 'true';
-  const setBridgeCalled = (value: boolean) => {
+  // Use sessionStorage keyed by Auth0 sub to persist bridge-called flag
+  const getBridgeKey = (sub?: string) => `auth_bridge_ok_${sub || 'unknown'}`;
+  const isBridgeCalled = (sub?: string) => sessionStorage.getItem(getBridgeKey(sub)) === 'true';
+  const setBridgeCalled = (sub?: string, value?: boolean) => {
+    const key = getBridgeKey(sub);
     if (value) {
-      sessionStorage.setItem('auth_bridge_called', 'true');
+      sessionStorage.setItem(key, 'true');
     } else {
-      sessionStorage.removeItem('auth_bridge_called');
+      sessionStorage.removeItem(key);
     }
   };
 
@@ -128,8 +130,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (isAuth0Loading) return;
 
-    if (isAuthenticated && auth0User && !isBridgeCalled()) {
-      setBridgeCalled(true);
+    if (isAuthenticated && auth0User && !isBridgeCalled(auth0User.sub)) {
 
       const callBridge = async () => {
         // Mutex: prevent concurrent bridge calls
@@ -165,6 +166,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
           if (error || !data?.access_token) {
             logger.error('auth0-bridge error:', error || data?.error);
+            // Don't set flag — allow retry
             setIsLoading(false);
             return;
           }
@@ -177,9 +179,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
           if (sessionError) {
             logger.error('setSession error:', sessionError);
+            // Don't set flag — allow retry
             setIsLoading(false);
             return;
           }
+
+          // Mark bridge as successful ONLY after setSession succeeds
+          setBridgeCalled(auth0User.sub, true);
 
           // Set user immediately from bridge response
           if (data.user) {
@@ -250,7 +256,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const handleSignOut = async () => {
     setIsLoading(true);
-    setBridgeCalled(false);
+    // Clear all bridge flags from sessionStorage
+    Object.keys(sessionStorage).forEach(key => {
+      if (key.startsWith('auth_bridge_ok_')) sessionStorage.removeItem(key);
+    });
 
     await cleanLogout({
       clearCart: true,
