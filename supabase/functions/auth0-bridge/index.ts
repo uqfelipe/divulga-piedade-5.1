@@ -107,14 +107,14 @@ Deno.serve(async (req) => {
     const picture = payload.picture || null;
     const auth0Sub = payload.sub;
 
-    if (!email) {
-      return new Response(
-        JSON.stringify({ error: "Auth0 token must contain an email claim" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    let finalEmail = email;
+    if (!finalEmail) {
+      const sanitizedSub = auth0Sub.replace(/[^a-zA-Z0-9]/g, '_');
+      finalEmail = `${sanitizedSub}@noemail.divulgapiedade.app`;
+      console.log("No email from provider, using generated:", finalEmail);
     }
 
-    console.log("Auth0 bridge: processing login for", email);
+    console.log("Auth0 bridge: processing login for", finalEmail);
 
     // 2. Create admin Supabase client
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
     const { data: existingProfile } = await adminClient
       .from("profiles")
       .select("id, email")
-      .eq("email", email.toLowerCase())
+      .eq("email", finalEmail.toLowerCase())
       .maybeSingle();
 
     let supabaseUserId: string;
@@ -138,11 +138,11 @@ Deno.serve(async (req) => {
       console.log("Found existing user:", supabaseUserId);
     } else {
       // User doesn't exist, create in Supabase Auth
-      console.log("Creating new user for:", email);
+      console.log("Creating new user for:", finalEmail);
       const randomPassword = crypto.randomUUID() + crypto.randomUUID();
       const { data: newUser, error: createError } =
         await adminClient.auth.admin.createUser({
-          email: email.toLowerCase(),
+          email: finalEmail.toLowerCase(),
           password: randomPassword,
           email_confirm: true,
           user_metadata: {
@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
           const { data: raceProfile } = await adminClient
             .from("profiles")
             .select("id")
-            .eq("email", email.toLowerCase())
+            .eq("email", finalEmail.toLowerCase())
             .maybeSingle();
           
           if (raceProfile) {
@@ -189,7 +189,7 @@ Deno.serve(async (req) => {
     const { data: linkData, error: linkError } =
       await adminClient.auth.admin.generateLink({
         type: "magiclink",
-        email: email.toLowerCase(),
+        email: finalEmail.toLowerCase(),
       });
 
     if (linkError || !linkData) {
@@ -228,7 +228,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    console.log("Session created successfully for:", email);
+    console.log("Session created successfully for:", finalEmail);
 
     // 6. Update avatar if user has no avatar and Auth0 provides one
     if (picture) {
