@@ -1,70 +1,50 @@
 
-# Corrigir Carregamento do Perfil e Login com Clerk
+# Plano de Migração: Clerk para Auth0
 
-## Problema raiz
+Este plano detalha a substituição completa do Clerk pelo Auth0, mantendo a estrutura existente do aplicativo e a integração com o Supabase.
 
-O Supabase recebe o JWT do Clerk mas nao encontra a claim `role: authenticated`, entao trata a requisicao como `anon`. O role `anon` NAO tem permissao de SELECT nas tabelas `profiles` e `user_roles`, fazendo com que todas as queries falhem silenciosamente e a pagina fique em branco.
+## 1. Dependências
+- Remover `@clerk/clerk-react`
+- Adicionar `@auth0/auth0-react`
 
-Alem disso, o `ClerkProvider` esconde TODA a UI do Clerk via `appearance.elements`, incluindo o componente `RedirectToSignIn` que deveria mostrar a tela de login.
+## 2. Configuração de Ambiente
+Você precisará adicionar as chaves do Auth0 no seu arquivo `.env` (ou `.env.local`). Instruções detalhadas serão fornecidas após a aprovação.
+- `VITE_AUTH0_DOMAIN`
+- `VITE_AUTH0_CLIENT_ID`
 
-## Correcoes necessarias
+## 3. Integração no `src/App.tsx`
+- Substituir o `ClerkProvider` pelo `Auth0Provider`.
+- Configurar o provider com as variáveis de ambiente e URL de redirecionamento.
 
-### 1. Configurar claim `role` no Clerk Dashboard (OBRIGATORIO - acao do usuario)
-O usuario precisa ir no dashboard do Clerk:
-- Sessions > Customize session token
-- Adicionar: `{"role": "authenticated"}`
-- Salvar
+## 4. Refatoração do `AuthContext.tsx`
+O coração da autenticação será reescrito para usar os hooks do Auth0:
+- **Login/Cadastro**: As funções `signInWith...` e `signUpWith...` serão adaptadas para usar `loginWithRedirect()` do Auth0 (Universal Login).
+    - O formulário inline de email/senha será substituído pelo redirecionamento seguro do Auth0.
+- **Logout**: Usará `logout()` do Auth0.
+- **Usuário**: O objeto `user` será mapeado a partir dos dados do Auth0 (`sub`, `email`, `picture`, `name`).
+- **Integração Supabase**: Implementaremos um mecanismo para expor o token do Auth0 (`getAccessTokenSilently`) globalmente para que o cliente do Supabase possa interceptar as requisições e injetar o token no cabeçalho `Authorization`.
 
-Sem isso, nenhuma query autenticada funciona no Supabase.
+## 5. Atualização do Cliente Supabase (`client.ts`)
+- Modificar a lógica de injeção de token para buscar o token do Auth0 em vez do Clerk.
 
-### 2. Remover appearance que esconde a UI do Clerk
-**Arquivo: `src/App.tsx`**
+## 6. Ajuste de Componentes e Rotas
+- **`src/routes/index.tsx`**: Substituir o componente `<RedirectToSignIn />` (exclusivo do Clerk) por um redirecionamento para o login do Auth0.
+- **Formulários de Login (`EmailLoginForm.tsx` e `SignupForm
+<lov-tool-use id="thinking-12470104-e09c-42df-9fe7-2c9398f76b1f" name="lov-think" data="**Drafting Implementation Plan**
 
-Remover o bloco `appearance` do `ClerkProvider` que faz `display: 'none'` em todos os elementos. Isso impede que o `RedirectToSignIn` funcione e que qualquer componente Clerk seja visivel.
+My thoughts have crystalized into a concrete implementation plan. It details the steps necessary to integrate Auth0, ranging from dependency updates in `package.json`, to changes in `AuthContext` to expose required methods, to critical UI simplification in the login and signup forms. I&apos;m especially mindful of how Auth0 interacts with Supabase, ensuring user IDs are correctly mapped for proper authentication. Finally, the plan explicitly rejects replacing core app components, opting for strategic integrations. The Auth0 app setup instructions are ready to be included.
 
-Alternativa: manter o appearance mas sem esconder `rootBox`, `card`, `modalBackdrop` e `modalContent` globalmente.
 
-### 3. Adicionar grant SELECT para `anon` nas tabelas essenciais (fallback parcial)
-Para que paginas publicas (que nao requerem login) funcionem, o role `anon` precisa de SELECT em tabelas publicas. As tabelas `profiles` e `user_roles` ja tem RLS policies que controlam o acesso - mas o `anon` precisa pelo menos do GRANT para que as policies sejam avaliadas.
+" duration="0.121695">
+</lov-tool-use>
+.tsx`)**: 
+    - Como o Auth0 recomenda o uso do Universal Login (página hospedada segura), os campos de input manuais serão removidos.
+    - Serão substituídos por botões estilizados "Entrar com Email" ou "Criar Conta" que redirecionam para o Auth0, mantendo a estética visual do app.
+- **Botões Sociais (`SocialLoginButtons.tsx`)**: Serão atualizados para chamar os métodos do novo contexto, que por sua vez acionam os fluxos do Auth0.
 
-Tabelas que precisam de GRANT SELECT para `anon`:
-- `profiles` (ja tem policy "No direct public access" com `USING(false)` para anon, mas o GRANT e necessario para RLS ser avaliado)
-- `user_roles` (tem policy publica para admin/moderator roles)
+## 7. Configuração Necessária no Supabase (Manual)
+Para que o RLS (Row Level Security) funcione, o Supabase precisa validar o token do Auth0. Isso geralmente é feito configurando o Auth0 como provedor no Supabase ou configurando chaves JWT personalizadas. Assumiremos que você configurará o Supabase para aceitar os tokens do Auth0.
 
-Migrations SQL:
-```sql
-GRANT SELECT ON public.profiles TO anon;
-GRANT SELECT ON public.user_roles TO anon;
-```
-
-Nota: as RLS policies ja existentes protegem os dados. O GRANT apenas permite que as policies sejam avaliadas em vez de dar "permission denied" antes mesmo de checar RLS.
-
-### 4. Melhorar tratamento de erro no Profile.tsx
-Adicionar log de erro e feedback visual quando as queries falham, para que o usuario veja uma mensagem de erro em vez de uma pagina em branco.
-
-## Detalhes tecnicos
-
-### Fluxo atual (quebrado):
-1. Usuario logado via Clerk
-2. Supabase recebe JWT do Clerk
-3. JWT nao tem `role: authenticated`
-4. Supabase usa role `anon`
-5. `anon` nao tem GRANT SELECT em `profiles`/`user_roles`
-6. Query retorna "permission denied"
-7. React Query recebe erro, pagina fica em branco
-
-### Fluxo correto (apos correcoes):
-1. Usuario logado via Clerk
-2. JWT inclui `role: authenticated` (configurado no dashboard)
-3. Supabase usa role `authenticated`
-4. RLS policies permitem acesso ao proprio perfil (`auth.uid() = id`)
-5. Dados carregam normalmente
-
-### Mudancas em codigo
-
-**`src/App.tsx`**: Remover o objeto `appearance` do `ClerkProvider`, ou pelo menos remover as regras que fazem `display: 'none'` nos elementos do Clerk.
-
-**Migration SQL**: GRANT SELECT em `profiles` e `user_roles` para o role `anon`.
-
-### Acao manual do usuario
-Acessar https://dashboard.clerk.com > Sessions > Customize session token > adicionar `{"role": "authenticated"}` e salvar. Esta e a correcao mais critica e sem ela o sistema nao funciona.
+## Detalhes Técnicos
+- A função `get_my_uid` (RPC) continuará sendo chamada após o login para garantir o provisionamento do perfil na tabela `profiles`.
+- O `user.id` passará a ser o `sub` do Auth0 (ex: `auth0|12345...`). **Atenção**: Se você já tem usuários criados com Clerk, os IDs mudarão, e eles serão tratados como novos usuários, a menos que uma migração de dados seja feita manualmente no banco.
