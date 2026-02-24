@@ -11,8 +11,14 @@ let jwksCache: any = null;
 let jwksCacheTime = 0;
 const JWKS_CACHE_TTL = 3600_000; // 1 hour
 
-const AUTH0_DOMAIN = Deno.env.get("VITE_AUTH0_DOMAIN") || "divulgapiedade.us.auth0.com";
+// Sanitize domain: remove protocol, trailing slashes, and paths like /api/v2/
+const rawDomain = Deno.env.get("VITE_AUTH0_DOMAIN") || "divulgapiedade.us.auth0.com";
+const AUTH0_DOMAIN = rawDomain
+  .replace(/^https?:\/\//, "")
+  .replace(/\/.*$/, "")
+  .replace(/\/+$/, "");
 const JWKS_URL = `https://${AUTH0_DOMAIN}/.well-known/jwks.json`;
+console.log("JWKS URL:", JWKS_URL);
 
 async function getJwks() {
   if (jwksCache && Date.now() - jwksCacheTime < JWKS_CACHE_TTL) {
