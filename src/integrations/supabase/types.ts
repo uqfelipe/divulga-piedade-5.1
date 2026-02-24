@@ -666,12 +666,14 @@ export type Database = {
           is_banned: boolean | null
           is_hidden: boolean | null
           is_verified: boolean | null
+          linked_providers: Json | null
           name: string
           name_changed: boolean | null
           neighborhood: string | null
           number: string | null
           relationship_status: string | null
           religion: string | null
+          sign_up_method: string | null
           street: string | null
           theme_preference: string | null
           updated_at: string | null
@@ -701,12 +703,14 @@ export type Database = {
           is_banned?: boolean | null
           is_hidden?: boolean | null
           is_verified?: boolean | null
+          linked_providers?: Json | null
           name: string
           name_changed?: boolean | null
           neighborhood?: string | null
           number?: string | null
           relationship_status?: string | null
           religion?: string | null
+          sign_up_method?: string | null
           street?: string | null
           theme_preference?: string | null
           updated_at?: string | null
@@ -736,12 +740,14 @@ export type Database = {
           is_banned?: boolean | null
           is_hidden?: boolean | null
           is_verified?: boolean | null
+          linked_providers?: Json | null
           name?: string
           name_changed?: boolean | null
           neighborhood?: string | null
           number?: string | null
           relationship_status?: string | null
           religion?: string | null
+          sign_up_method?: string | null
           street?: string | null
           theme_preference?: string | null
           updated_at?: string | null

@@ -77,6 +77,7 @@ const Install = lazyWithRetry(() => import('../pages/Install'));
 const Admin = lazyWithRetry(() => import('../pages/Admin'));
 const AdminDriverForm = lazyWithRetry(() => import('../pages/AdminDriverForm'));
 const Banned = lazyWithRetry(() => import('../pages/Banned'));
+const ResetPassword = lazyWithRetry(() => import('../pages/ResetPassword'));
 
 // Protected route wrapper - redirects to login page for Auth0
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -135,6 +136,7 @@ export default function Router() {
         <Route path="/manutencao" element={<Suspense fallback={<LoadingScreen />}><Maintenance /></Suspense>} />
         <Route path="/" element={<Suspense fallback={<LoadingScreen />}><AnimatedPage><Home /></AnimatedPage></Suspense>} />
         <Route path="/login" element={<Suspense fallback={<LoadingScreen />}><Login /></Suspense>} />
+        <Route path="/reset-password" element={<Suspense fallback={<LoadingScreen />}><ResetPassword /></Suspense>} />
         <Route path="/profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><Profile /></Suspense></ProtectedRoute>} />
         <Route path="/edit-profile" element={<Navigate to="/profile" replace />} />
         <Route path="/profile/edit" element={<Navigate to="/profile" replace />} />

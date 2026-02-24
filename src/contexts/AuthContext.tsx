@@ -16,29 +16,48 @@ export interface AppUser {
 interface AuthContextType {
   user: AppUser | null;
   isLoading: boolean;
+  loginMethod: 'email' | 'auth0' | null;
+  signUpWithEmail: (email: string, password: string, name: string) => Promise<{
+    error: any | null;
+    needsVerification: boolean;
+  }>;
+  signInWithEmail: (email: string, password: string) => Promise<{
+    error: any | null;
+    data: any | null;
+  }>;
+  resetPassword: (email: string) => Promise<{ error: any | null }>;
+  signInWithGoogle: () => Promise<{ error: any | null; data: any | null }>;
+  signInWithApple: () => Promise<{ error: any | null; data: any | null }>;
+  signOut: () => Promise<void>;
+  getAccessToken: () => Promise<string | null>;
+  // Keep legacy for compatibility
   signInWithEmailPassword: (email: string, password: string) => Promise<{
     error: any | null;
     data: any | null;
   }>;
-  signInWithGoogle: () => Promise<{
-    error: any | null;
-    data: any | null;
-  }>;
-  signInWithApple: () => Promise<{
-    error: any | null;
-    data: any | null;
-  }>;
-  signOut: () => Promise<void>;
-  getAccessToken: () => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const LOGIN_METHOD_KEY = 'auth_login_method';
+
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<AppUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loginMethod, setLoginMethodState] = useState<'email' | 'auth0' | null>(
+    () => (sessionStorage.getItem(LOGIN_METHOD_KEY) as 'email' | 'auth0' | null)
+  );
   const navigate = useNavigate();
   const bridgeInProgressRef = useRef(false);
+
+  const setLoginMethod = (method: 'email' | 'auth0' | null) => {
+    setLoginMethodState(method);
+    if (method) {
+      sessionStorage.setItem(LOGIN_METHOD_KEY, method);
+    } else {
+      sessionStorage.removeItem(LOGIN_METHOD_KEY);
+    }
+  };
 
   // Use sessionStorage keyed by Auth0 sub to persist bridge-called flag
   const getBridgeKey = (sub?: string) => `auth_bridge_ok_${sub || 'unknown'}`;
@@ -63,7 +82,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     error: auth0Error,
   } = useAuth0();
 
-  // Log Auth0 errors so user can see what's happening
+  // Log Auth0 errors
   useEffect(() => {
     if (auth0Error) {
       logger.error('Auth0 authentication error:', auth0Error.message);
@@ -71,7 +90,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [auth0Error]);
 
-  // getAccessToken now returns the Supabase session token
   const getAccessToken = useCallback(async (): Promise<string | null> => {
     const { data } = await supabase.auth.getSession();
     return data.session?.access_token ?? null;
@@ -89,29 +107,29 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             name: supaUser.user_metadata?.name ?? supaUser.user_metadata?.full_name ?? null,
             avatarUrl: supaUser.user_metadata?.avatar_url ?? null,
           });
+          // If we got a session from email/password and loginMethod isn't set yet
+          if (!loginMethod && !isAuthenticated) {
+            setLoginMethod('email');
+          }
         } else if (!isAuthenticated) {
-          // Only clear user if Auth0 also says not authenticated
           setUser(null);
         }
       }
     );
 
     return () => subscription.unsubscribe();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, loginMethod]);
 
   // When Auth0 authenticates, call the bridge to get a Supabase session
   useEffect(() => {
     if (isAuth0Loading) return;
 
     if (isAuthenticated && auth0User && !isBridgeCalled(auth0User.sub)) {
-
       const callBridge = async () => {
-        // Mutex: prevent concurrent bridge calls
         if (bridgeInProgressRef.current) return;
         bridgeInProgressRef.current = true;
 
         try {
-          // Check for existing Supabase session first
           const { data: existingSession } = await supabase.auth.getSession();
           if (existingSession?.session) {
             const supaUser = existingSession.session.user;
@@ -122,6 +140,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               avatarUrl: supaUser.user_metadata?.avatar_url ?? null,
             });
             setBridgeCalled(auth0User.sub, true);
+            setLoginMethod('auth0');
             setIsLoading(false);
             return;
           }
@@ -144,7 +163,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             return;
           }
 
-          // Set the Supabase session with the tokens from the bridge
           const { error: sessionError } = await supabase.auth.setSession({
             access_token: data.access_token,
             refresh_token: data.refresh_token,
@@ -156,10 +174,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             return;
           }
 
-          // Mark bridge as successful ONLY after setSession succeeds
           setBridgeCalled(auth0User.sub, true);
+          setLoginMethod('auth0');
 
-          // Set user immediately from bridge response
           if (data.user) {
             setUser({
               id: data.user.id,
@@ -169,7 +186,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             });
           }
 
-          // Update IP with the Supabase UUID
           updateUserIP(data.user.id);
           setIsLoading(false);
         } catch (err) {
@@ -182,7 +198,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       callBridge();
     } else if (isAuthenticated && auth0User && isBridgeCalled(auth0User.sub)) {
-      // Bridge already succeeded — just restore Supabase session
       supabase.auth.getSession().then(({ data }) => {
         if (data.session) {
           const supaUser = data.session.user;
@@ -192,13 +207,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             name: supaUser.user_metadata?.name ?? supaUser.user_metadata?.full_name ?? null,
             avatarUrl: supaUser.user_metadata?.avatar_url ?? null,
           });
+          setLoginMethod('auth0');
         }
         setIsLoading(false);
       });
     } else if (!isAuth0Loading && !isAuthenticated) {
-      // Check if there's an existing Supabase session
       supabase.auth.getSession().then(({ data }) => {
-        if (!data.session) {
+        if (data.session) {
+          // User has a Supabase session but no Auth0 session = email login
+          const supaUser = data.session.user;
+          setUser({
+            id: supaUser.id,
+            email: supaUser.email ?? null,
+            name: supaUser.user_metadata?.name ?? supaUser.user_metadata?.full_name ?? null,
+            avatarUrl: supaUser.user_metadata?.avatar_url ?? null,
+          });
+          if (!loginMethod) setLoginMethod('email');
+        } else {
           setUser(null);
         }
         setIsLoading(false);
@@ -206,7 +231,66 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [isAuthenticated, isAuth0Loading, auth0User, getIdTokenClaims]);
 
-  // bridgeCalledRef is only reset in handleSignOut to prevent premature resets
+  // --- Email/Password methods (Supabase Auth native) ---
+
+  const signUpWithEmail = async (email: string, password: string, name: string) => {
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: window.location.origin,
+          data: {
+            name,
+            full_name: name,
+            sign_up_method: 'email',
+          },
+        },
+      });
+
+      if (error) return { error, needsVerification: false };
+
+      // Check if email confirmation is needed
+      const needsVerification = !data.session;
+      return { error: null, needsVerification };
+    } catch (error: any) {
+      logger.error("Email sign-up error:", error);
+      return { error: { message: error?.message || 'Erro ao criar conta.' }, needsVerification: false };
+    }
+  };
+
+  const signInWithEmail = async (email: string, password: string) => {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) return { error, data: null };
+
+      setLoginMethod('email');
+      if (data.user) {
+        updateUserIP(data.user.id);
+      }
+      return { error: null, data };
+    } catch (error: any) {
+      logger.error("Email sign-in error:", error);
+      return { error: { message: error?.message || 'Erro na autenticação.' }, data: null };
+    }
+  };
+
+  const resetPassword = async (email: string) => {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      return { error };
+    } catch (error: any) {
+      return { error: { message: error?.message || 'Erro ao enviar e-mail.' } };
+    }
+  };
+
+  // --- Social login methods (Auth0) ---
 
   const signInWithEmailPassword = async (_email: string, _password: string) => {
     try {
@@ -238,38 +322,48 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signInWithGoogle = () => signInWithOAuth('google-oauth2');
   const signInWithApple = () => signInWithOAuth('apple');
 
-
-
   const handleSignOut = async () => {
     setIsLoading(true);
+    const currentMethod = loginMethod;
+
     // Clear all bridge flags from sessionStorage
     Object.keys(sessionStorage).forEach(key => {
       if (key.startsWith('auth_bridge_ok_')) sessionStorage.removeItem(key);
     });
+    setLoginMethod(null);
 
     await cleanLogout({
       clearCart: true,
       clearAllCaches: false,
     });
 
-    // Sign out from Supabase first
+    // Sign out from Supabase
     await supabase.auth.signOut();
 
-    // Then sign out from Auth0
-    auth0Logout({
-      logoutParams: {
-        returnTo: window.location.origin,
-      },
-    });
+    // Only sign out from Auth0 if user logged in via Auth0
+    if (currentMethod === 'auth0') {
+      auth0Logout({
+        logoutParams: {
+          returnTo: window.location.origin,
+        },
+      });
+    } else {
+      setUser(null);
+      setIsLoading(false);
+      navigate('/login');
+    }
   };
 
-  const value = {
+  const value: AuthContextType = {
     user,
     isLoading,
+    loginMethod,
+    signUpWithEmail,
+    signInWithEmail,
+    resetPassword,
     signInWithEmailPassword,
     signInWithGoogle,
     signInWithApple,
-    
     signOut: handleSignOut,
     getAccessToken,
   };
