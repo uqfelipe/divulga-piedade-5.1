@@ -250,17 +250,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       setIsLoading(true);
 
-      if (!signIn) {
+      if (!signIn || !signUp) {
         return { error: { message: 'Serviço de autenticação não disponível.' }, data: null };
       }
 
-      await signIn.authenticateWithRedirect({
-        strategy: 'oauth_google',
-        redirectUrl: '/sso-callback',
-        redirectUrlComplete: '/',
-      });
+      try {
+        await signIn.authenticateWithRedirect({
+          strategy: 'oauth_google',
+          redirectUrl: '/sso-callback',
+          redirectUrlComplete: '/',
+        });
+      } catch (signInError: any) {
+        // If sign-in fails (user doesn't exist), try sign-up flow
+        logger.log("Sign-in redirect failed, trying sign-up:", signInError);
+        await signUp.authenticateWithRedirect({
+          strategy: 'oauth_google',
+          redirectUrl: '/sso-callback',
+          redirectUrlComplete: '/',
+        });
+      }
 
-      // Redirect happens, this won't return
       return { error: null, data: null };
     } catch (error: any) {
       logger.error("Google sign-in error:", error);

@@ -5,6 +5,8 @@ const SSOCallback = () => {
     <AuthenticateWithRedirectCallback
       signInFallbackRedirectUrl="/"
       signUpFallbackRedirectUrl="/"
+      signInForceRedirectUrl="/"
+      signUpForceRedirectUrl="/"
     />
   );
 };
