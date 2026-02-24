@@ -115,7 +115,8 @@ const AdminUsers: React.FC = () => {
     if (!deleteConfirmUser) return;
     setIsDeleting(true);
     try {
-      const token = await (window as any).Clerk?.session?.getToken();
+      const getToken = (window as any).__getAuth0Token;
+      const token = typeof getToken === 'function' ? await getToken() : null;
       if (!token) { toast.error('Sessão expirada'); return; }
 
       const response = await fetch(
