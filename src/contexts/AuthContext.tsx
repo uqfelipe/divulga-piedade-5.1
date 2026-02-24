@@ -131,22 +131,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return;
       }
 
-      // Get the Supabase user (Third-Party Auth auto-creates the user)
-      const { data: { user: supabaseUser }, error } = await supabase.auth.getUser();
+      // Use RPC to get the Supabase UUID (Third-Party Auth auto-creates the user via PostgREST)
+      const { data: supabaseUid, error } = await supabase.rpc('get_my_uid');
 
-      if (error || !supabaseUser) {
-        logger.error('Failed to get Supabase user:', error);
+      if (error || !supabaseUid) {
+        logger.error('Failed to get Supabase UID:', error);
         setIsLoading(false);
         resolvedRef.current = false;
         return;
       }
 
-      const email = clerkUser.primaryEmailAddress?.emailAddress || supabaseUser.email;
+      const email = clerkUser.primaryEmailAddress?.emailAddress || '';
       const name = clerkUser.fullName || clerkUser.firstName || email?.split('@')[0] || 'Usuário';
 
       // Build compat user object
       const compatUser: CompatUser = {
-        id: supabaseUser.id,
+        id: supabaseUid,
         email: email,
         user_metadata: {
           name: name,
@@ -166,7 +166,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       // Update IP once per session
       if (!ipUpdatedRef.current) {
         ipUpdatedRef.current = true;
-        setTimeout(() => updateUserIP(supabaseUser.id), 0);
+        setTimeout(() => updateUserIP(supabaseUid), 0);
       }
 
       setIsLoading(false);
