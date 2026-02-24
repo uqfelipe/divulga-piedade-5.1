@@ -65,6 +65,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
   const bridgeCalledRef = useRef(false);
+  const bridgeInProgressRef = useRef(false);
 
   // Auth0 hooks
   const {
@@ -122,7 +123,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       bridgeCalledRef.current = true;
 
       const callBridge = async () => {
+        // Mutex: prevent concurrent bridge calls
+        if (bridgeInProgressRef.current) return;
+        bridgeInProgressRef.current = true;
+
         try {
+          // Check for existing Supabase session first
+          const { data: existingSession } = await supabase.auth.getSession();
+          if (existingSession?.session) {
+            const supaUser = existingSession.session.user;
+            setUser({
+              id: supaUser.id,
+              email: supaUser.email ?? null,
+              name: supaUser.user_metadata?.name ?? supaUser.user_metadata?.full_name ?? null,
+              avatarUrl: supaUser.user_metadata?.avatar_url ?? null,
+            });
+            setIsLoading(false);
+            return;
+          }
+
           const claims = await getIdTokenClaims();
           if (!claims?.__raw) {
             logger.error('No ID token available');
@@ -153,12 +172,24 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             return;
           }
 
+          // Set user immediately from bridge response
+          if (data.user) {
+            setUser({
+              id: data.user.id,
+              email: data.user.email ?? null,
+              name: data.user.name ?? auth0User.name ?? null,
+              avatarUrl: data.user.avatar_url ?? auth0User.picture ?? null,
+            });
+          }
+
           // Update IP with the Supabase UUID
           updateUserIP(data.user.id);
           setIsLoading(false);
         } catch (err) {
           logger.error('Bridge call failed:', err);
           setIsLoading(false);
+        } finally {
+          bridgeInProgressRef.current = false;
         }
       };
 
@@ -174,12 +205,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [isAuthenticated, isAuth0Loading, auth0User, getIdTokenClaims]);
 
-  // Reset bridge flag when user logs out
-  useEffect(() => {
-    if (!isAuthenticated) {
-      bridgeCalledRef.current = false;
-    }
-  }, [isAuthenticated]);
+  // bridgeCalledRef is only reset in handleSignOut to prevent premature resets
 
   const signInWithEmailPassword = async (_email: string, _password: string) => {
     try {
