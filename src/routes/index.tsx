@@ -2,7 +2,6 @@ import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
-import { RedirectToSignIn } from '@clerk/clerk-react';
 import { useMaintenance } from '../contexts/MaintenanceContext';
 import LoadingScreen from '../components/common/LoadingScreen';
 import AnimatedPage from '../components/AnimatedPage';
@@ -10,7 +9,6 @@ import AnimatedPage from '../components/AnimatedPage';
 // Import non-lazy loaded components
 import NotFound from '../pages/NotFound';
 
-// Helper: retry lazy imports up to 3 times (handles flaky network chunk failures)
 function lazyWithRetry(importFn: () => Promise<any>, retries = 3) {
   return lazy(() => {
     return new Promise((resolve, reject) => {
@@ -77,12 +75,11 @@ const TermsOfUse = lazyWithRetry(() => import('../pages/TermsOfUse'));
 const ForgotPassword = lazyWithRetry(() => import('../pages/ForgotPassword'));
 const Install = lazyWithRetry(() => import('../pages/Install'));
 const Signup = lazyWithRetry(() => import('../pages/Signup'));
-const SSOCallback = lazyWithRetry(() => import('../pages/SSOCallback'));
 const Admin = lazyWithRetry(() => import('../pages/Admin'));
 const AdminDriverForm = lazyWithRetry(() => import('../pages/AdminDriverForm'));
 const Banned = lazyWithRetry(() => import('../pages/Banned'));
 
-// Protected route wrapper with proper suspense handling
+// Protected route wrapper - redirects to login page for Auth0
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, isLoading } = useAuth();
   
@@ -91,13 +88,12 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   }
   
   if (!user) {
-    return <RedirectToSignIn />;
+    return <Navigate to="/login" replace />;
   }
   
   return <>{children}</>;
 };
 
-// Hook to check if current user is banned
 const useBanCheck = () => {
   const { user } = useAuth();
   const [isBanned, setIsBanned] = React.useState<boolean | null>(null);
@@ -147,7 +143,6 @@ export default function Router() {
         <Route path="/manutencao" element={<Suspense fallback={<LoadingScreen />}><Maintenance /></Suspense>} />
         <Route path="/" element={<Suspense fallback={<LoadingScreen />}><AnimatedPage><Home /></AnimatedPage></Suspense>} />
         <Route path="/login" element={<Suspense fallback={<LoadingScreen />}><Login /></Suspense>} />
-        <Route path="/sso-callback" element={<Suspense fallback={<LoadingScreen />}><SSOCallback /></Suspense>} />
         <Route path="/esqueceu-senha" element={<Suspense fallback={<LoadingScreen />}><ForgotPassword /></Suspense>} />
         <Route path="/cadastro" element={<Suspense fallback={<LoadingScreen />}><Signup /></Suspense>} />
         <Route path="/profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><Profile /></Suspense></ProtectedRoute>} />

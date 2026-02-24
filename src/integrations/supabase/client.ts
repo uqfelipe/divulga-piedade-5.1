@@ -10,9 +10,16 @@ const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   accessToken: async () => {
-    // Fetch the Clerk JWT for the current session
-    // window.Clerk is injected by ClerkProvider
-    const token = await (window as any).Clerk?.session?.getToken();
-    return token ?? null;
+    // Fetch the Auth0 JWT via the global getter exposed by AuthProvider
+    const getToken = (window as any).__getAuth0Token;
+    if (typeof getToken === 'function') {
+      try {
+        const token = await getToken();
+        return token ?? null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
   },
 });

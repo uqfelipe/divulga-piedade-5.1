@@ -5,7 +5,6 @@ import { validatePhone } from "@/utils/phoneValidator";
 import { logger } from "@/utils/logger";
 import { uploadImagem } from "@/services/uploadImage";
 import { useAuth } from "@/contexts/AuthContext";
-import { useUser as useClerkUser } from "@clerk/clerk-react";
 
 // Função para codificar a senha no formato XXXX+senha-XXXXX
 const encodePassword = (password: string): string => {
@@ -23,8 +22,7 @@ interface UseSignupFormProps {
 
 export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
   const { toast } = useToast();
-  const { signUpWithEmail } = useAuth();
-  const { user: clerkUser } = useClerkUser();
+  const { signUpWithEmail, user } = useAuth();
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
@@ -197,24 +195,17 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
     setIsSignupLoading(true);
 
     try {
-      // 1. Create user via Clerk
-      const { error: signUpError, data: signUpData } = await signUpWithEmail(signupEmail, signupPassword);
+      // Auth0 will redirect to the signup page
+      const { error: signUpError } = await signUpWithEmail(signupEmail, signupPassword);
 
       if (signUpError) {
         toast({ title: "Erro no cadastro", description: signUpError.message, variant: "destructive" });
         return;
       }
 
-      if (signUpData?.needsVerification) {
-        toast({ title: "Verificação necessária", description: "Verifique seu email para confirmar o cadastro.", variant: "destructive" });
-        return;
-      }
-
-      // 2. Wait for Clerk session to be established
-      await new Promise(resolve => setTimeout(resolve, 3000));
-
-      // 3. Get the user ID from Clerk directly
-      const userId = clerkUser?.id;
+      // With Auth0, the user is redirected, so the code below only runs
+      // if the redirect didn't happen (unlikely but handle gracefully)
+      const userId = user?.id;
 
       if (userId) {
         let avatarUrl: string | null = null;

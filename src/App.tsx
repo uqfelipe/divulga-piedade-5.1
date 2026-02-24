@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
-import { ClerkProvider } from "@clerk/clerk-react";
+import { Auth0Provider } from "@auth0/auth0-react";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { AuthProvider } from "./contexts/AuthContext";
 import { FavoritesProvider } from "./contexts/FavoritesContext";
@@ -16,7 +16,8 @@ import { OfflineIndicator } from "./components/common/OfflineIndicator";
 import { InstallPrompt } from "./components/pwa/InstallPrompt";
 import { useConsolidatedRealtime } from "./hooks/realtime";
 
-const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN;
+const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID;
 
 // Componente interno que usa o hook consolidado de realtime
 const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -69,10 +70,14 @@ queryClient.getQueryCache().subscribe(() => checkCacheSize());
 const App = () => {
   return (
     <ErrorBoundary>
-      <ClerkProvider
-        publishableKey={CLERK_PUBLISHABLE_KEY}
-        afterSignInUrl="/"
-        afterSignUpUrl="/"
+      <Auth0Provider
+        domain={AUTH0_DOMAIN}
+        clientId={AUTH0_CLIENT_ID}
+        authorizationParams={{
+          redirect_uri: window.location.origin,
+          audience: `https://${AUTH0_DOMAIN}/api/v2/`,
+        }}
+        cacheLocation="localstorage"
       >
         <QueryClientProvider client={queryClient}>
           <ThemeProvider defaultTheme="light" storageKey="divulga-theme">
@@ -99,7 +104,7 @@ const App = () => {
             </TooltipProvider>
           </ThemeProvider>
         </QueryClientProvider>
-      </ClerkProvider>
+      </Auth0Provider>
     </ErrorBoundary>
   );
 };

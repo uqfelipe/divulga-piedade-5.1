@@ -1,10 +1,9 @@
-
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { cleanLogout } from '@/utils/cleanLogout';
 import { logger } from '@/utils/logger';
-import { useAuth as useClerkAuth, useUser as useClerkUser, useSignIn, useSignUp } from "@clerk/clerk-react";
+import { useAuth0 } from "@auth0/auth0-react";
 
 // Função para obter o IP do usuário
 const getUserIP = async (): Promise<string | null> => {
@@ -72,6 +71,7 @@ interface AuthContextType {
     data: any | null;
   }>;
   signOut: () => Promise<void>;
+  getAccessToken: () => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -81,22 +81,44 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
-  // Clerk hooks
-  const { isSignedIn, isLoaded: isClerkLoaded, signOut: clerkSignOut } = useClerkAuth();
-  const { user: clerkUser } = useClerkUser();
-  const { signIn, setActive: setSignInActive } = useSignIn();
-  const { signUp, setActive: setSignUpActive } = useSignUp();
+  // Auth0 hooks
+  const {
+    isAuthenticated,
+    isLoading: isAuth0Loading,
+    user: auth0User,
+    loginWithRedirect,
+    logout: auth0Logout,
+    getAccessTokenSilently,
+  } = useAuth0();
 
-  // Derive user state from Clerk
+  // Expose getAccessToken globally for the Supabase client
+  const getAccessToken = useCallback(async (): Promise<string | null> => {
+    try {
+      const token = await getAccessTokenSilently();
+      return token;
+    } catch {
+      return null;
+    }
+  }, [getAccessTokenSilently]);
+
+  // Store the getter on window so Supabase client can use it
   useEffect(() => {
-    if (!isClerkLoaded) return;
+    (window as any).__getAuth0Token = getAccessToken;
+    return () => {
+      delete (window as any).__getAuth0Token;
+    };
+  }, [getAccessToken]);
 
-    if (isSignedIn && clerkUser) {
+  // Derive user state from Auth0
+  useEffect(() => {
+    if (isAuth0Loading) return;
+
+    if (isAuthenticated && auth0User) {
       const appUser: AppUser = {
-        id: clerkUser.id,
-        email: clerkUser.primaryEmailAddress?.emailAddress ?? null,
-        name: clerkUser.fullName ?? clerkUser.firstName ?? null,
-        avatarUrl: clerkUser.imageUrl ?? null,
+        id: auth0User.sub ?? '',
+        email: auth0User.email ?? null,
+        name: auth0User.name ?? auth0User.nickname ?? null,
+        avatarUrl: auth0User.picture ?? null,
       };
       setUser(appUser);
       setIsLoading(false);
@@ -109,109 +131,59 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       });
 
       // Update IP
-      updateUserIP(clerkUser.id);
+      updateUserIP(auth0User.sub ?? '');
     } else {
       setUser(null);
       setIsLoading(false);
     }
-  }, [isSignedIn, isClerkLoaded, clerkUser]);
+  }, [isAuthenticated, isAuth0Loading, auth0User]);
 
-  const signInWithEmailPassword = async (email: string, password: string) => {
+  const signInWithEmailPassword = async (_email: string, _password: string) => {
     try {
-      setIsLoading(true);
-
-      if (!signIn) {
-        return { error: { message: 'Serviço de autenticação não disponível.' }, data: null };
-      }
-
-      const result = await signIn.create({
-        identifier: email,
-        password,
+      // Auth0 Universal Login handles email/password
+      await loginWithRedirect({
+        authorizationParams: {
+          login_hint: _email,
+          screen_hint: 'login',
+        },
       });
-
-      if (result.status === 'complete' && result.createdSessionId) {
-        await setSignInActive!({ session: result.createdSessionId });
-        return { error: null, data: result };
-      }
-
-      return { error: { message: 'Login incompleto. Verifique seu email.' }, data: null };
-    } catch (error: any) {
-      logger.error("Email sign-in error:", error);
-      const message = error?.errors?.[0]?.longMessage || error?.message || 'Erro na autenticação. Tente novamente.';
-      return { error: { message }, data: null };
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const signInWithOAuth = async (strategy: string, providerName: string) => {
-    try {
-      setIsLoading(true);
-
-      if (!signIn || !signUp) {
-        return { error: { message: 'Serviço de autenticação não disponível.' }, data: null };
-      }
-
-      try {
-        await signIn.authenticateWithRedirect({
-          strategy: strategy as any,
-          redirectUrl: '/sso-callback',
-          redirectUrlComplete: '/',
-        });
-      } catch (signInError: any) {
-        logger.log(`Sign-in redirect failed for ${providerName}, trying sign-up:`, signInError);
-        await signUp.authenticateWithRedirect({
-          strategy: strategy as any,
-          redirectUrl: '/sso-callback',
-          redirectUrlComplete: '/',
-        });
-      }
-
       return { error: null, data: null };
     } catch (error: any) {
-      logger.error(`${providerName} sign-in error:`, error);
-      const message = error?.errors?.[0]?.longMessage || error?.message || `Erro ao fazer login com ${providerName}.`;
-      return { error: { message }, data: null };
-    } finally {
-      setIsLoading(false);
+      logger.error("Email sign-in error:", error);
+      return { error: { message: error?.message || 'Erro na autenticação.' }, data: null };
     }
   };
 
-  const signInWithGoogle = () => signInWithOAuth('oauth_google', 'Google');
-  const signInWithApple = () => signInWithOAuth('oauth_apple', 'Apple');
-  const signInWithFacebook = () => signInWithOAuth('oauth_facebook', 'Facebook');
-
-  const signUpWithEmail = async (email: string, password: string) => {
+  const signInWithOAuth = async (connection: string) => {
     try {
-      setIsLoading(true);
-
-      if (!signUp) {
-        return { error: { message: 'Serviço de cadastro não disponível.' }, data: null };
-      }
-
-      const result = await signUp.create({
-        emailAddress: email,
-        password,
+      await loginWithRedirect({
+        authorizationParams: {
+          connection,
+        },
       });
+      return { error: null, data: null };
+    } catch (error: any) {
+      logger.error(`OAuth sign-in error (${connection}):`, error);
+      return { error: { message: error?.message || 'Erro na autenticação.' }, data: null };
+    }
+  };
 
-      if (result.status === 'complete' && result.createdSessionId) {
-        await setSignUpActive!({ session: result.createdSessionId });
-        return { error: null, data: result };
-      }
+  const signInWithGoogle = () => signInWithOAuth('google-oauth2');
+  const signInWithApple = () => signInWithOAuth('apple');
+  const signInWithFacebook = () => signInWithOAuth('facebook');
 
-      // May need email verification
-      if (result.status === 'missing_requirements') {
-        await result.prepareEmailAddressVerification({ strategy: 'email_code' });
-        return { error: null, data: { needsVerification: true, signUp: result } };
-      }
-
-      return { error: null, data: result };
+  const signUpWithEmail = async (_email: string, _password: string) => {
+    try {
+      await loginWithRedirect({
+        authorizationParams: {
+          login_hint: _email,
+          screen_hint: 'signup',
+        },
+      });
+      return { error: null, data: null };
     } catch (error: any) {
       logger.error("Email signup error:", error);
-      const message = error?.errors?.[0]?.longMessage || error?.message || 'Erro no cadastro.';
-      return { error: { message }, data: null };
-    } finally {
-      setIsLoading(false);
+      return { error: { message: error?.message || 'Erro no cadastro.' }, data: null };
     }
   };
 
@@ -231,21 +203,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const updatePassword = async (newPassword: string) => {
-    try {
-      setIsLoading(true);
-      if (!clerkUser) {
-        return { error: { message: 'Nenhum usuário autenticado.' }, data: null };
-      }
-      await clerkUser.updatePassword({ newPassword });
-      return { error: null, data: { user: clerkUser } };
-    } catch (error: any) {
-      logger.error("Password update error:", error);
-      const message = error?.errors?.[0]?.longMessage || error?.message || 'Erro ao alterar senha.';
-      return { error: { message }, data: null };
-    } finally {
-      setIsLoading(false);
-    }
+  const updatePassword = async (_newPassword: string) => {
+    // Auth0 password changes must be done through Auth0 dashboard or Management API
+    return { error: { message: 'Para alterar a senha, use a opção "Esqueci a senha" no login.' }, data: null };
   };
 
   const handleSignOut = async () => {
@@ -255,13 +215,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       clearCart: true,
       clearAllCaches: false,
     });
-    try {
-      await clerkSignOut();
-    } catch (err) {
-      logger.error('Clerk signOut error:', err);
-    }
-    navigate('/');
-    setIsLoading(false);
+
+    auth0Logout({
+      logoutParams: {
+        returnTo: window.location.origin,
+      },
+    });
   };
 
   const value = {
@@ -275,6 +234,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     resetPassword,
     updatePassword,
     signOut: handleSignOut,
+    getAccessToken,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
