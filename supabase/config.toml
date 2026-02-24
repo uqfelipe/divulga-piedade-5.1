@@ -41,3 +41,6 @@ verify_jwt = false
 
 [functions.clerk-webhook]
 verify_jwt = false
+
+[functions.clerk-signup]
+verify_jwt = false

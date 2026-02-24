@@ -76,7 +76,7 @@ interface AuthContextType {
     error: any | null;
     data: any | null;
   }>;
-  signUpWithEmail: (email: string, password: string) => Promise<{
+  signUpWithEmail: (email: string, password: string, name: string) => Promise<{
     error: any | null;
     data: any | null;
   }>;
@@ -270,35 +270,33 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signInWithApple = () => signInWithOAuth('oauth_apple', 'Apple');
   const signInWithFacebook = () => signInWithOAuth('oauth_facebook', 'Facebook');
 
-  const signUpWithEmail = async (email: string, password: string) => {
+  const signUpWithEmail = async (email: string, password: string, name: string) => {
     try {
       setIsLoading(true);
 
-      if (!signUp) {
-        return { error: { message: 'Serviço de cadastro não disponível.' }, data: null };
-      }
-
-      const result = await signUp.create({
-        emailAddress: email,
-        password,
+      // Call the clerk-signup edge function to create user directly via Clerk Backend API
+      const { data, error } = await supabase.functions.invoke('clerk-signup', {
+        body: { email, password, name },
       });
 
-      if (result.status === 'complete' && result.createdSessionId) {
-        await setSignUpActive!({ session: result.createdSessionId });
-        return { error: null, data: result };
+      if (error) {
+        return { error: { message: error.message || 'Erro no cadastro.' }, data: null };
       }
 
-      // May need email verification
-      if (result.status === 'missing_requirements') {
-        // Prepare email verification
-        await result.prepareEmailAddressVerification({ strategy: 'email_code' });
-        return { error: null, data: { needsVerification: true, signUp: result } };
+      if (data?.error) {
+        return { error: { message: data.error }, data: null };
       }
 
-      return { error: null, data: result };
+      // Set the Supabase session directly with the returned tokens
+      await supabase.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+      });
+
+      return { error: null, data: { user_id: data.user_id } };
     } catch (error: any) {
       logger.error("Email signup error:", error);
-      const message = error?.errors?.[0]?.longMessage || error?.message || 'Erro no cadastro.';
+      const message = error?.message || 'Erro no cadastro.';
       return { error: { message }, data: null };
     } finally {
       setIsLoading(false);
