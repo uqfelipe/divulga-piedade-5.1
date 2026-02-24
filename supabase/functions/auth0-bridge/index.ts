@@ -123,69 +123,37 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // 3. Check if user already exists in profiles table (efficient lookup)
-    const { data: existingProfile } = await adminClient
-      .from("profiles")
-      .select("id, email")
-      .eq("email", finalEmail.toLowerCase())
-      .maybeSingle();
+    // 3. Try to create the user; if already exists, that's fine — continue
+    const randomPassword = crypto.randomUUID() + crypto.randomUUID();
+    const { data: newUser, error: createError } =
+      await adminClient.auth.admin.createUser({
+        email: finalEmail.toLowerCase(),
+        password: randomPassword,
+        email_confirm: true,
+        user_metadata: {
+          name,
+          full_name: name,
+          avatar_url: picture,
+          auth0_sub: auth0Sub,
+        },
+      });
 
-    let supabaseUserId: string;
-
-    if (existingProfile) {
-      // User already exists, use their ID directly
-      supabaseUserId = existingProfile.id;
-      console.log("Found existing user:", supabaseUserId);
-    } else {
-      // User doesn't exist, create in Supabase Auth
-      console.log("Creating new user for:", finalEmail);
-      const randomPassword = crypto.randomUUID() + crypto.randomUUID();
-      const { data: newUser, error: createError } =
-        await adminClient.auth.admin.createUser({
-          email: finalEmail.toLowerCase(),
-          password: randomPassword,
-          email_confirm: true,
-          user_metadata: {
-            name,
-            full_name: name,
-            avatar_url: picture,
-            auth0_sub: auth0Sub,
-          },
-        });
-
-      if (createError) {
-        // Handle race condition: user might have been created by another request
-        if (createError.message?.includes("already been registered") || 
-            createError.message?.includes("already exists")) {
-          console.log("User already exists (race condition), looking up...");
-          const { data: raceProfile } = await adminClient
-            .from("profiles")
-            .select("id")
-            .eq("email", finalEmail.toLowerCase())
-            .maybeSingle();
-          
-          if (raceProfile) {
-            supabaseUserId = raceProfile.id;
-          } else {
-            return new Response(
-              JSON.stringify({ error: "User exists but profile not found" }),
-              { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-            );
-          }
-        } else {
-          console.error("Error creating user:", createError);
-          return new Response(
-            JSON.stringify({ error: "Failed to create Supabase user", details: createError.message }),
-            { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-          );
-        }
-      } else {
-        supabaseUserId = newUser.user.id;
-        console.log("Created new user:", supabaseUserId);
+    if (createError) {
+      const msg = createError.message || "";
+      const isAlreadyExists = msg.includes("already been registered") || msg.includes("already exists");
+      if (!isAlreadyExists) {
+        console.error("Error creating user:", createError);
+        return new Response(
+          JSON.stringify({ error: "Failed to create Supabase user", details: msg }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
       }
+      console.log("User already exists, proceeding to generate session");
+    } else {
+      console.log("Created new user:", newUser.user.id);
     }
 
-    // 4. Generate a session via magic link + OTP verification
+    // 4. Generate a magic link to get a session
     const { data: linkData, error: linkError } =
       await adminClient.auth.admin.generateLink({
         type: "magiclink",
@@ -228,7 +196,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    console.log("Session created successfully for:", finalEmail);
+    const supabaseUserId = sessionData.session.user.id;
+    console.log("Session created successfully for:", finalEmail, "userId:", supabaseUserId);
 
     // 6. Update avatar if user has no avatar and Auth0 provides one
     if (picture) {
