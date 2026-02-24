@@ -3,7 +3,6 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
-import { ClerkProvider } from "@clerk/clerk-react";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { AuthProvider } from "./contexts/AuthContext";
 import { FavoritesProvider } from "./contexts/FavoritesContext";
@@ -15,8 +14,6 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { OfflineIndicator } from "./components/common/OfflineIndicator";
 import { InstallPrompt } from "./components/pwa/InstallPrompt";
 import { useConsolidatedRealtime } from "./hooks/realtime";
-
-const CLERK_PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
 // Componente interno que usa o hook consolidado de realtime
 const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -69,57 +66,31 @@ queryClient.getQueryCache().subscribe(() => checkCacheSize());
 const App = () => {
   return (
     <ErrorBoundary>
-      <ClerkProvider
-        publishableKey={CLERK_PUBLISHABLE_KEY}
-        signInUrl="/login"
-        signUpUrl="/cadastro"
-        signInForceRedirectUrl="/"
-        signUpForceRedirectUrl="/"
-        appearance={{
-          layout: { shimmer: false },
-          elements: {
-            rootBox: { display: 'none' },
-            card: { display: 'none' },
-            modalBackdrop: { display: 'none' },
-            modalContent: { display: 'none' },
-            formButtonPrimary: { display: 'none' },
-            formFieldInput: { display: 'none' },
-            footerAction: { display: 'none' },
-            headerTitle: { display: 'none' },
-            headerSubtitle: { display: 'none' },
-            socialButtonsBlockButton: { display: 'none' },
-            socialButtonsProviderIcon: { display: 'none' },
-            dividerRow: { display: 'none' },
-            main: { display: 'none' },
-          },
-        }}
-      >
-        <QueryClientProvider client={queryClient}>
-          <ThemeProvider defaultTheme="light" storageKey="divulga-theme">
-            <TooltipProvider>
-              <Toaster />
-              <Sonner />
-              <NavigationProvider>
-                <BrowserRouter>
-                  <AuthProvider>
-                    <MaintenanceProvider>
-                      <FavoritesProvider>
-                        <CartProvider>
-                          <RealtimeProvider>
-                            <AppRoutes />
-                            <OfflineIndicator />
-                            <InstallPrompt />
-                          </RealtimeProvider>
-                        </CartProvider>
-                      </FavoritesProvider>
-                    </MaintenanceProvider>
-                  </AuthProvider>
-                </BrowserRouter>
-              </NavigationProvider>
-            </TooltipProvider>
-          </ThemeProvider>
-        </QueryClientProvider>
-      </ClerkProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider defaultTheme="light" storageKey="divulga-theme">
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <NavigationProvider>
+              <BrowserRouter>
+                <AuthProvider>
+                  <MaintenanceProvider>
+                    <FavoritesProvider>
+                      <CartProvider>
+                        <RealtimeProvider>
+                          <AppRoutes />
+                          <OfflineIndicator />
+                          <InstallPrompt />
+                        </RealtimeProvider>
+                      </CartProvider>
+                    </FavoritesProvider>
+                  </MaintenanceProvider>
+                </AuthProvider>
+              </BrowserRouter>
+            </NavigationProvider>
+          </TooltipProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
     </ErrorBoundary>
   );
 };
