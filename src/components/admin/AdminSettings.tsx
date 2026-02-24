@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { Loader2, Trash2 } from 'lucide-react';
+import { logger } from '@/utils/logger';
 
 const AdminSettings: React.FC = () => {
   const [settings, setSettings] = useState<any>(null);
@@ -45,7 +46,7 @@ const AdminSettings: React.FC = () => {
       const { data, error } = await supabase.functions.invoke('cleanup-orphan-storage');
       if (error) throw error;
       toast.success(`✅ ${data.message}`, { duration: 8000 });
-      console.log('Cleanup details:', data.details);
+      logger.log('Cleanup details:', data.details);
     } catch (err: any) {
       toast.error(`Erro na limpeza: ${err.message}`);
     } finally {
