@@ -1,79 +1,67 @@
 
+# Corrigir Erros de Login - Remover chamadas `supabase.auth.*` residuais
 
-# Migrar para Third-Party Auth nativo do Supabase com Clerk
+## Problema identificado
 
-## O que muda
+O login com Clerk funciona (o Clerk autentica e gera o JWT), mas **7 arquivos** ainda chamam `supabase.auth.*` diretamente, o que **falha** porque com Third-Party Auth nao existe sessao Supabase -- so existe o token JWT do Clerk injetado via `accessToken`.
 
-Atualmente o sistema usa uma "ponte" complexa (`clerk-auth-bridge`) que:
-1. Recebe o JWT do Clerk
-2. Cria/encontra um usuario no Supabase Auth
-3. Gera uma senha deterministica
-4. Faz `signInWithPassword` para obter tokens Supabase
-5. Retorna os tokens para o frontend usar com `setSession()`
+Chamadas como `supabase.auth.getUser()`, `supabase.auth.getSession()`, `supabase.auth.updateUser()` e `supabase.auth.signOut()` retornam `null` ou erros, quebrando funcionalidades criticas.
 
-Com o Third-Party Auth nativo do Supabase (ja configurado no dashboard), tudo isso e substituido por uma unica linha: o cliente Supabase busca o token do Clerk automaticamente via callback `accessToken`.
+## Arquivos com erro e correcoes
 
-## Alteracoes
+### 1. `src/utils/cleanLogout.ts` (CRITICO)
+- **Linha 23**: `supabase.auth.signOut()` -- nao funciona com Third-Party Auth
+- **Correcao**: Remover essa chamada. O logout ja e feito pelo Clerk no `AuthContext.handleSignOut`
 
-### 1. Cliente Supabase - Injetar token do Clerk
-**Arquivo: `src/integrations/supabase/client.ts`**
+### 2. `src/hooks/useGameScore.tsx` (CRITICO)
+- **Linha 12**: `supabase.auth.getUser()` para obter `user.id`
+- **Correcao**: Usar `useAuth()` do contexto para obter o `user.id` do Clerk
 
-- Adicionar a opcao `accessToken` ao criar o cliente Supabase
-- Esta funcao async busca o token do Clerk via `window.Clerk?.session?.getToken()` ou retorna `null` se nao autenticado
-- O Supabase valida o JWT do Clerk diretamente (configurado no dashboard)
-- Remover a configuracao `auth` antiga (`storage`, `persistSession`, `autoRefreshToken`) pois nao se usa mais Supabase Auth
+### 3. `src/hooks/useNews.tsx` (CRITICO)
+- **Linhas 60 e 124**: `supabase.auth.getUser()` para obter `user.id`
+- **Correcao**: Receber `userId` como parametro ou usar `useAuth()` no nivel do hook
 
-### 2. AuthContext - Simplificar drasticamente
-**Arquivo: `src/contexts/AuthContext.tsx`**
+### 4. `src/hooks/useSellItems.tsx` (CRITICO)
+- **Linhas 302 e 394**: `supabase.auth.getUser()` para obter `user.id`
+- **Correcao**: Usar `useAuth()` do contexto
 
-- Remover toda a funcao `callClerkBridge` e o import dela
-- Remover `bridgeToSupabase` e `bridgingRef`
-- Remover toda a logica de `supabase.auth.onAuthStateChange` e `supabase.auth.getSession` (nao existe mais sessao Supabase)
-- O estado `user` e `session` passam a ser derivados do Clerk diretamente
-- Manter `signInWithOAuth`, `signInWithEmailPassword`, `signUpWithEmail` que usam o Clerk SDK
-- Manter `resetPassword` e `updatePassword`
-- Adaptar `signOut` para so chamar `clerkSignOut()` (sem Supabase Auth)
-- O `user` exposto no contexto sera construido a partir do `clerkUser` (nao mais do Supabase `User`)
-- Provisionar perfil via RPC `get_my_uid()` apos login (ja existente)
+### 5. `src/hooks/profile/useProfileEditActions.tsx` (CRITICO)
+- **Linha 168**: `supabase.auth.updateUser({ data: { name } })` -- atualiza metadados no Supabase Auth que nao existe mais
+- **Correcao**: Remover essa chamada. O nome do usuario e gerenciado na tabela `profiles` do Supabase, nao no Auth
 
-### 3. Deletar a Edge Function `clerk-auth-bridge`
-**Arquivo: `supabase/functions/clerk-auth-bridge/index.ts`**
+### 6. `src/components/admin/AdminUsers.tsx` (CRITICO)
+- **Linha 118**: `supabase.auth.getSession()` para obter `session.access_token` para Authorization header
+- **Correcao**: Obter o token do Clerk via `window.Clerk?.session?.getToken()` e usar como Bearer token
 
-- Deletar o arquivo e a pasta
-- Remover entrada do `supabase/config.toml`
-- Fazer undeploy da funcao no Supabase
+### 7. `src/hooks/profile/useAccountActions.tsx` (CRITICO)
+- **Linha 38**: `supabase.auth.getSession()` para obter token de autorizacao
+- **Correcao**: Obter o token do Clerk via `window.Clerk?.session?.getToken()`
 
-### 4. Adaptar componentes que usam `user.id` ou `session`
-- Verificar que `user.id` continua funcionando (sera o Clerk user ID, que o Supabase mapeia via `auth.uid()` no Third-Party Auth)
-- O tipo `User` do Supabase nao sera mais usado; criar uma interface simples `AppUser` com `id`, `email`, `name`, `avatarUrl`
+## Resumo das correcoes
 
-### 5. Tipo do usuario no contexto
-A interface `AuthContextType` muda:
-- `user` passa de `User` (Supabase) para um tipo custom `AppUser`
-- `session` e removido (nao existe mais sessao Supabase gerenciada manualmente)
-- Os componentes que usam `user.id` continuarao funcionando pois o ID sera o `sub` do Clerk JWT
+Todas as chamadas a `supabase.auth.*` no frontend serao substituidas por:
+
+```text
+supabase.auth.getUser()      -->  useAuth().user  (do Clerk)
+supabase.auth.getSession()   -->  window.Clerk?.session?.getToken()  (para Bearer tokens)
+supabase.auth.updateUser()   -->  Remover (usar update na tabela profiles)
+supabase.auth.signOut()      -->  Remover (ja feito pelo Clerk)
+```
 
 ## Detalhes tecnicos
 
-O cliente Supabase ficara assim:
+- O `accessToken` callback no cliente Supabase ja injeta o JWT do Clerk em TODAS as requisicoes PostgREST (select, insert, update, delete, rpc). Isso significa que `auth.uid()` funciona corretamente nas RLS policies
+- Para edge functions que precisam de `Authorization: Bearer <token>`, o token sera obtido diretamente do Clerk SDK
+- O `supabase.functions.invoke()` ja inclui automaticamente o token via o client, entao na maioria dos casos nao e necessario passar headers manualmente
 
-```text
-createClient(SUPABASE_URL, SUPABASE_KEY, {
-  accessToken: async () => {
-    // Busca o token JWT do Clerk para a sessao atual
-    const token = await window.Clerk?.session?.getToken();
-    return token ?? null;
-  }
-})
-```
+## Checklist de validacao
 
-O `auth.uid()` no Supabase retornara o `sub` do JWT do Clerk (o Clerk User ID), entao as RLS policies e funcoes como `get_my_uid()` continuarao funcionando.
-
-### Impacto no perfil do usuario
-O trigger `handle_new_user` que cria perfis no `auth.users` NAO sera mais disparado (pois nao existe mais criacao de usuario no Supabase Auth). O provisionamento do perfil ja e feito via `get_my_uid()` RPC no primeiro acesso, conforme a memoria do projeto.
-
-### Arquivos impactados indiretamente
-- Qualquer componente que faz `const { user, session } = useAuth()` e usa `session` precisara ser verificado
-- `ProtectedRoute` usa `user` - continuara funcionando
-- Hooks que usam `user.id` - continuarao funcionando
-
+1. Login com Google via Clerk -- redireciona, autentica, provisiona perfil via `get_my_uid()`
+2. Login com email/senha via Clerk -- funciona com `signIn.create()`
+3. Logout -- limpa estado Clerk sem chamar `supabase.auth.signOut()`
+4. Salvar pontuacao do jogo -- usa `user.id` do contexto
+5. Criar/editar noticias -- usa `user.id` do contexto
+6. Atualizar/ocultar itens de venda -- usa `user.id` do contexto
+7. Editar perfil -- atualiza apenas tabela `profiles`, sem `supabase.auth.updateUser()`
+8. Deletar conta -- obtem token do Clerk para Authorization header
+9. Admin deletar usuario -- obtem token do Clerk para Authorization header
