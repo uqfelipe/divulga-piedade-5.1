@@ -1,80 +1,75 @@
 
+Diagnóstico confirmado com base nos logs e no código atual:
 
-## Corrigir login: sessao nao persiste apos autenticacao Auth0
+1) O problema principal não está no Auth0 em si, e sim na ponte `auth0-bridge` (Supabase Edge Function).
+- Nos logs de Edge/Analytics há várias chamadas `POST /functions/v1/auth0-bridge` retornando **500**.
+- Os logs internos mostram repetidamente:
+  - `Auth0 bridge: processing login for ...`
+  - `Creating new user for ...`
+  - `User already exists (race condition), looking up...`
+- No banco, `profiles` está vazio (`count = 0`), então o fluxo atual falha quando tenta resolver usuário existente por `profiles.email`.
+- Resultado: usuário existe em Auth0 e em `auth.users`, mas a bridge retorna 500 sem sessão Supabase, e o app mantém `user = null`.
 
-### Problema
+2) O comportamento bate com a documentação do Auth0 para SPA:
+- O SDK do Auth0 (`isAuthenticated`) só garante sessão Auth0.
+- Como vocês usam um fluxo customizado (Auth0 ➜ bridge ➜ sessão Supabase), essa bridge precisa ser **idempotente** e tolerante a “usuário já existe”.
+- O erro atual quebra exatamente essa etapa de troca de sessão.
 
-Apos o login via Auth0, o header continua mostrando "Fazer Login". Os logs da edge function `auth0-bridge` mostram que a funcao e chamada **mais de 10 vezes** em sequencia rapida. Apenas a primeira chamada cria a sessao com sucesso; as demais entram em race condition e provavelmente invalidam a sessao anterior ao gerar novos magic links.
+3) Há um segundo problema no frontend:
+- `setBridgeCalled(true)` acontece antes do sucesso real do bridge.
+- Se a bridge falhar uma vez (500), o flag fica marcado e pode bloquear nova tentativa de forma indevida naquela sessão.
 
-### Causa raiz
+Plano de correção (implementação):
 
-No `AuthContext.tsx`, tres problemas:
+Fase 1 — Corrigir a Edge Function `auth0-bridge` para fluxo idempotente
+Arquivo: `supabase/functions/auth0-bridge/index.ts`
 
-1. **Reset prematuro do `bridgeCalledRef`**: O useEffect que reseta `bridgeCalledRef.current = false` quando `isAuthenticated` muda e acionado durante transicoes de estado do Auth0, permitindo que o bridge seja chamado novamente.
+- Remover a dependência de `profiles` como fonte primária para descobrir se usuário já existe.
+- Novo fluxo:
+  1. Validar token Auth0.
+  2. Tentar `admin.createUser(...)`.
+  3. Se erro for `email_exists`, **não falhar**; continuar o fluxo.
+  4. Gerar link (`generateLink`) e verificar OTP (`verifyOtp`) normalmente.
+  5. Obter `supabaseUserId` de `sessionData.session.user.id` (fonte confiável).
+  6. Garantir perfil mínimo em `profiles` com `upsert` por `id` (name/email/avatar), sem sobrescrever campos de perfil já preenchidos desnecessariamente.
+- Adicionar logs claros para cada etapa e para retorno de erro final (incluindo motivo).
+- Resultado esperado: login funciona mesmo para usuários já existentes sem depender de `profiles.email`.
 
-2. **Sem verificacao de sessao existente**: O efeito que chama o bridge nao verifica se ja existe uma sessao Supabase ativa antes de chamar a edge function. Em cada reload, mesmo com sessao valida, o bridge e invocado novamente.
+Fase 2 — Ajustar robustez no `AuthContext`
+Arquivo: `src/contexts/AuthContext.tsx`
 
-3. **Chamadas simultaneas**: Nao ha mutex/lock para prevenir chamadas concorrentes ao bridge. Multiplas chamadas geram multiplos magic links, e apenas o ultimo verifyOtp produz uma sessao valida — mas as chamadas posteriores podem sobreescrever a sessao da anterior.
+- Alterar o controle do “bridge já chamado” para marcar sucesso **somente após** `setSession` concluído com sucesso.
+- Se `auth0-bridge` falhar ou `setSession` falhar:
+  - limpar o flag de bridge para permitir nova tentativa.
+- Manter mutex (`bridgeInProgressRef`) para evitar concorrência.
+- Preservar o check de sessão existente antes de invocar bridge.
+- Opcional de robustez: guardar flag por `sub` (usuário Auth0) para evitar colisão entre contas diferentes na mesma sessão de navegador.
 
-### Plano de correcao
+Fase 3 — Verificação de configuração Auth0 (checklist)
+Sem alterar código nesta fase, apenas validar no Dashboard Auth0:
+- Allowed Callback URLs
+- Allowed Logout URLs
+- Allowed Web Origins
+incluindo a origem do preview atual e a origem final de produção quando houver.
 
-**Editar `src/contexts/AuthContext.tsx`**:
+Observação: isso não explica o 500 atual, mas evita problemas de sessão Auth0 em refresh/silent auth.
 
-1. **Verificar sessao Supabase existente antes de chamar o bridge**
-   - No inicio do `callBridge`, verificar `supabase.auth.getSession()`
-   - Se ja houver uma sessao valida, pular a chamada ao bridge e usar a sessao existente
-   - Isso evita chamadas desnecessarias ao bridge apos reload da pagina
+Fase 4 — Validação end-to-end e evidências de sucesso
+Teste funcional completo:
+1. Login com usuário já existente (o caso que hoje falha).
+2. Confirmar que o header sai de “Fazer Login” para usuário autenticado.
+3. Refresh da página e confirmar permanência da sessão.
+4. Logout e novo login.
 
-2. **Adicionar mutex para evitar chamadas concorrentes**
-   - Usar um segundo ref (`bridgeInProgressRef`) como lock
-   - Setar `true` no inicio de `callBridge`, `false` ao final
-   - Se ja estiver em progresso, retornar sem fazer nada
+Validação por logs:
+- `auth0-bridge` deve retornar `POST 200` (não 500).
+- Sem sequência repetida de erro “already exists + profile not found”.
+- Idealmente uma chamada efetiva por tentativa de login, sem rajada concorrente.
 
-3. **Corrigir o reset do `bridgeCalledRef`**
-   - Remover o useEffect separado que reseta `bridgeCalledRef` quando `isAuthenticated` muda
-   - Mover o reset para dentro do `handleSignOut`, onde ja esta sendo feito corretamente
-   - Isso evita que transicoes intermediarias de estado do Auth0 resetem o flag
+Arquivos que serão alterados:
+- `supabase/functions/auth0-bridge/index.ts`
+- `src/contexts/AuthContext.tsx`
 
-4. **Melhorar o tratamento do `setSession`**
-   - Apos `setSession` com sucesso, setar o `user` imediatamente usando os dados retornados pelo bridge (sem esperar o `onAuthStateChange`)
-   - Isso garante que o header atualize instantaneamente
-
-### Detalhes tecnicos
-
-Mudancas no useEffect principal do bridge:
-
-```text
-// Antes de chamar o bridge, verificar sessao existente:
-const { data: existingSession } = await supabase.auth.getSession();
-if (existingSession?.session) {
-  // Sessao ja existe, setar usuario e retornar
-  const supaUser = existingSession.session.user;
-  setUser({ id: supaUser.id, email: supaUser.email, ... });
-  setIsLoading(false);
-  return;
-}
-
-// Adicionar lock de concorrencia:
-if (bridgeInProgressRef.current) return;
-bridgeInProgressRef.current = true;
-try {
-  // ... chamada ao bridge existente ...
-} finally {
-  bridgeInProgressRef.current = false;
-}
-```
-
-Remocao do useEffect problemático:
-
-```text
-// REMOVER este useEffect inteiro:
-useEffect(() => {
-  if (!isAuthenticated) {
-    bridgeCalledRef.current = false;
-  }
-}, [isAuthenticated]);
-```
-
-### Arquivos alterados
-
-- `src/contexts/AuthContext.tsx` — unico arquivo a ser modificado
+Risco principal e mitigação:
+- Risco: sobrescrever dados de perfil no `upsert`.
+- Mitigação: inserir/atualizar apenas campos mínimos quando ausentes (não forçar overwrite de perfil já editado pelo usuário).
