@@ -27,6 +27,15 @@ const AdminSettings: React.FC = () => {
   const handleSave = async () => {
     if (!settings) return;
     setSaving(true);
+
+    // Verificar sessão antes de salvar
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) {
+      toast.error('Sessão expirada. Faça login novamente.');
+      setSaving(false);
+      return;
+    }
+
     const { error } = await supabase.from('app_settings').update({
       maintenance_mode: settings.maintenance_mode,
       maintenance_title: settings.maintenance_title,
@@ -36,7 +45,13 @@ const AdminSettings: React.FC = () => {
       allow_admin_access: settings.allow_admin_access,
       free_listings_enabled: settings.free_listings_enabled,
     }).eq('id', settings.id);
-    if (error) { toast.error('Erro ao salvar'); } else { toast.success('Configurações salvas'); }
+
+    if (error) {
+      logger.error('Erro ao salvar configurações:', error);
+      toast.error(`Erro ao salvar: ${error.message}`);
+    } else {
+      toast.success('Configurações salvas');
+    }
     setSaving(false);
   };
 
