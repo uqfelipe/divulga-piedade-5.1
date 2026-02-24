@@ -1,53 +1,45 @@
 
 
-# Adicionar login social com Apple, Facebook, Microsoft e TikTok
+# Esconder a UI padrao do Clerk e manter apenas os botoes personalizados
 
-## Requisito do Clerk Dashboard (acao manual)
-Antes do codigo funcionar, voce precisa habilitar cada provedor no Clerk Dashboard:
-1. Acesse **Configure > Social Connections**
-2. Habilite: **Apple**, **Facebook**, **Microsoft** e **TikTok**
-3. Cada provedor pode exigir credenciais OAuth proprias (Client ID e Secret) configuradas no respectivo console de desenvolvedor
+## Problema
+Quando o usuario clica em login social (Google, Apple, Facebook), o Clerk mostra sua propria tela "Create your account" em vez de redirecionar direto para o provedor OAuth. Isso acontece porque `authenticateWithRedirect` pode acionar a UI do Clerk quando detecta que o usuario nao tem conta.
 
-## Alteracoes no codigo
+## Solucao
 
-### 1. AuthContext - Adicionar funcoes para cada provedor
+### 1. Forcar redirecionamento direto para o provedor OAuth
 **Arquivo: `src/contexts/AuthContext.tsx`**
 
-- Criar uma funcao generica `signInWithOAuth(strategy)` que aceita a strategy do Clerk (`oauth_apple`, `oauth_facebook`, `oauth_microsoft`, `oauth_tiktok`)
-- Reutilizar a mesma logica do `signInWithGoogle`: tenta `signIn.authenticateWithRedirect`, fallback para `signUp.authenticateWithRedirect`
-- Exportar funcoes individuais: `signInWithApple`, `signInWithFacebook`, `signInWithMicrosoft`, `signInWithTikTok`
-- Atualizar a interface `AuthContextType` com as novas funcoes
+Alterar a funcao `signInWithOAuth` para usar `authenticateWithRedirect` tanto no signIn quanto no signUp simultaneamente, e adicionar o parametro `unsafeMetadata` com `{ skipForm: true }` para evitar que o Clerk mostre formularios intermediarios. Tambem usar `signUp.authenticateWithRedirect` como primeira tentativa quando o provedor nao encontra o usuario, garantindo que a conta seja criada automaticamente sem exibir a tela do Clerk.
 
-### 2. EmailLoginForm - Adicionar botoes sociais
-**Arquivo: `src/components/auth/EmailLoginForm.tsx`**
+### 2. Ocultar completamente a UI do Clerk via CSS
+**Arquivo: `src/index.css`**
 
-- Adicionar icones SVG para Apple, Facebook, Microsoft e TikTok
-- Criar botoes para cada provedor abaixo do botao do Google
-- Cada botao chama a respectiva funcao de login do AuthContext
-- Manter o mesmo estilo visual dos botoes (h-14, rounded-xl, etc.)
-- Adicionar estados de loading individuais para cada botao
+Adicionar regras CSS globais para esconder qualquer elemento do Clerk que possa aparecer:
+- `.cl-rootBox`, `.cl-card`, `.cl-modalBackdrop`, `.cl-internal-*` com `display: none !important`
+- Isso garante que mesmo se o Clerk tentar renderizar algo, nao sera visivel
 
-### 3. SignupForm - Adicionar os mesmos botoes
-**Arquivo: `src/components/auth/SignupForm.tsx`**
+### 3. Melhorar a configuracao do ClerkProvider
+**Arquivo: `src/App.tsx`**
 
-- Replicar os botoes sociais na tela de cadastro para consistencia
+Atualizar o `appearance` do ClerkProvider para esconder mais elementos e adicionar `signUpForceRedirectUrl` e `signInForceRedirectUrl` para forcar redirecionamento.
 
-### Detalhes tecnicos
+### 4. Remover botao Google duplicado da pagina de Signup
+**Arquivo: `src/pages/Signup.tsx`**
 
-A funcao generica sera:
+A pagina de Signup tem um botao Google hardcoded (linhas 13-51, 171-183) ALEM do componente `SocialLoginButtons` dentro do `SignupForm`. Remover o botao Google duplicado e o separador, ja que o `SignupForm` ja inclui o `SocialLoginButtons` com os 3 provedores (Google, Apple, Facebook).
 
-```text
-signInWithOAuth(strategy: string):
-  1. Tenta signIn.authenticateWithRedirect({ strategy, redirectUrl: '/sso-callback', redirectUrlComplete: '/' })
-  2. Se falhar, tenta signUp.authenticateWithRedirect com os mesmos parametros
-  3. Retorna { error, data }
-```
+### 5. Manter apenas Google, Apple e Facebook
+**Arquivo: `src/components/auth/SocialLoginButtons.tsx`**
 
-Strategies do Clerk:
-- Apple: `oauth_apple`
-- Facebook: `oauth_facebook`  
-- Microsoft: `oauth_microsoft`
-- TikTok: `oauth_tiktok`
+Ja esta correto com apenas os 3 provedores. Nenhuma alteracao necessaria.
 
-O callback SSO (`/sso-callback`) ja existente trata todos os provedores OAuth automaticamente, nao precisa de alteracao.
+## Resumo das alteracoes
+
+| Arquivo | Alteracao |
+|---|---|
+| `src/index.css` | CSS global para esconder UI do Clerk |
+| `src/App.tsx` | Melhorar appearance config do ClerkProvider |
+| `src/contexts/AuthContext.tsx` | Ajustar signInWithOAuth para evitar tela intermediaria |
+| `src/pages/Signup.tsx` | Remover botao Google duplicado |
 
