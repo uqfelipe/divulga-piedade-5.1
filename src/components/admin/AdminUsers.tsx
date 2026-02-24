@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -52,7 +51,6 @@ const AdminUsers: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [banDetailUser, setBanDetailUser] = useState<UserProfile | null>(null);
   const navigate = useNavigate();
-  const { session } = useAuth();
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -117,7 +115,8 @@ const AdminUsers: React.FC = () => {
     if (!deleteConfirmUser) return;
     setIsDeleting(true);
     try {
-      if (!session?.access_token) { toast.error('Sessão expirada'); return; }
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { toast.error('Sessão expirada'); return; }
 
       const response = await fetch(
         `https://cdowwstpzmyyiacuwpti.supabase.co/functions/v1/admin-delete-user`,

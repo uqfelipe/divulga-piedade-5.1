@@ -195,15 +195,26 @@ export const useSignupForm = ({ onSuccess }: UseSignupFormProps = {}) => {
     setIsSignupLoading(true);
 
     try {
-      // 1. Create user via Clerk Backend API + bridge to Supabase
-      const { error: signUpError, data: signUpData } = await signUpWithEmail(signupEmail, signupPassword, signupName);
+      // 1. Create user via Clerk
+      const { error: signUpError, data: signUpData } = await signUpWithEmail(signupEmail, signupPassword);
 
       if (signUpError) {
         toast({ title: "Erro no cadastro", description: signUpError.message, variant: "destructive" });
         return;
       }
 
-      const userId = signUpData?.user_id;
+      if (signUpData?.needsVerification) {
+        toast({ title: "Verificação necessária", description: "Verifique seu email para confirmar o cadastro.", variant: "destructive" });
+        return;
+      }
+
+      // 2. Wait for bridge to complete (session should be set by AuthContext effect)
+      // Give it time to bridge
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      // 3. Get the current session to find user ID
+      const { data: { session } } = await supabase.auth.getSession();
+      const userId = session?.user?.id;
 
       if (userId) {
         let avatarUrl: string | null = null;

@@ -1,49 +1,53 @@
 
 
-# Usar Paginas Padrao do Clerk para Login e Cadastro
+# Adicionar login social com Apple, Facebook, Microsoft e TikTok
 
-## Resumo
-Substituir as paginas customizadas de login (`/login`) e cadastro (`/cadastro`) pelos componentes nativos do Clerk (`<SignIn />` e `<SignUp />`), que ja incluem formularios de email/senha, login social, e gerenciamento de sessao integrado.
+## Requisito do Clerk Dashboard (acao manual)
+Antes do codigo funcionar, voce precisa habilitar cada provedor no Clerk Dashboard:
+1. Acesse **Configure > Social Connections**
+2. Habilite: **Apple**, **Facebook**, **Microsoft** e **TikTok**
+3. Cada provedor pode exigir credenciais OAuth proprias (Client ID e Secret) configuradas no respectivo console de desenvolvedor
 
-## Alteracoes
+## Alteracoes no codigo
 
-### 1. `src/main.tsx` - Remover supressao da UI do Clerk
-Remover todo o bloco `appearance` que esconde os componentes visuais do Clerk (as regras `display: 'none'`). Isso permitira que `<SignIn />` e `<SignUp />` renderizem normalmente.
+### 1. AuthContext - Adicionar funcoes para cada provedor
+**Arquivo: `src/contexts/AuthContext.tsx`**
 
-### 2. `src/pages/Login.tsx` - Usar `<SignIn />` do Clerk
-Substituir todo o conteudo customizado (EmailLoginForm, SocialLoginButtons, etc.) pelo componente `<SignIn />` importado de `@clerk/react-router`. Manter o layout visual (background, logo, animacoes) mas trocar o card interno pelo componente do Clerk.
+- Criar uma funcao generica `signInWithOAuth(strategy)` que aceita a strategy do Clerk (`oauth_apple`, `oauth_facebook`, `oauth_microsoft`, `oauth_tiktok`)
+- Reutilizar a mesma logica do `signInWithGoogle`: tenta `signIn.authenticateWithRedirect`, fallback para `signUp.authenticateWithRedirect`
+- Exportar funcoes individuais: `signInWithApple`, `signInWithFacebook`, `signInWithMicrosoft`, `signInWithTikTok`
+- Atualizar a interface `AuthContextType` com as novas funcoes
 
-### 3. `src/pages/Signup.tsx` - Usar `<SignUp />` do Clerk
-Mesmo tratamento: substituir o `SignupForm` customizado pelo componente `<SignUp />` do Clerk.
+### 2. EmailLoginForm - Adicionar botoes sociais
+**Arquivo: `src/components/auth/EmailLoginForm.tsx`**
 
-### 4. `src/main.tsx` - Atualizar rotas do Clerk
-Configurar `signInUrl="/login"` e `signUpUrl="/cadastro"` no `ClerkProvider` (ja estao configurados).
+- Adicionar icones SVG para Apple, Facebook, Microsoft e TikTok
+- Criar botoes para cada provedor abaixo do botao do Google
+- Cada botao chama a respectiva funcao de login do AuthContext
+- Manter o mesmo estilo visual dos botoes (h-14, rounded-xl, etc.)
+- Adicionar estados de loading individuais para cada botao
 
-### 5. `src/routes/index.tsx` - Manter rotas existentes
-As rotas `/login`, `/cadastro` e `/sso-callback` permanecem iguais.
+### 3. SignupForm - Adicionar os mesmos botoes
+**Arquivo: `src/components/auth/SignupForm.tsx`**
 
-### 6. `src/contexts/AuthContext.tsx` - Simplificar
-Os metodos `signInWithEmailPassword`, `signInWithGoogle`, `signInWithApple`, `signInWithFacebook` e `signUpWithEmail` podem ser mantidos para compatibilidade, mas nao serao mais chamados pelas paginas de login/cadastro (o Clerk gerencia isso internamente).
+- Replicar os botoes sociais na tela de cadastro para consistencia
 
-## Secao Tecnica
+### Detalhes tecnicos
 
-**Componentes Clerk utilizados:**
-- `import { SignIn } from "@clerk/react-router"` - Formulario completo de login
-- `import { SignUp } from "@clerk/react-router"` - Formulario completo de cadastro
+A funcao generica sera:
 
-**Props importantes:**
-- `routing="path"` e `path="/login"` para que o Clerk gerencie sub-rotas internas
-- `signUpUrl="/cadastro"` para linkar ao cadastro
-- `appearance` pode ser customizado localmente para ajustar cores ao tema do app
+```text
+signInWithOAuth(strategy: string):
+  1. Tenta signIn.authenticateWithRedirect({ strategy, redirectUrl: '/sso-callback', redirectUrlComplete: '/' })
+  2. Se falhar, tenta signUp.authenticateWithRedirect com os mesmos parametros
+  3. Retorna { error, data }
+```
 
-**O que muda no fluxo:**
-- Login por email/senha, Google, Apple, Facebook serao gerenciados diretamente pelo Clerk
-- O `AuthContext` continuara funcionando normalmente pois escuta `isSignedIn` do Clerk
-- O provisionamento do usuario no Supabase (via `get_my_uid()`) continua automatico apos login
+Strategies do Clerk:
+- Apple: `oauth_apple`
+- Facebook: `oauth_facebook`  
+- Microsoft: `oauth_microsoft`
+- TikTok: `oauth_tiktok`
 
-**O que NAO muda:**
-- Integracao Supabase Third-Party Auth
-- RLS policies
-- Resolucao de usuario no AuthContext
-- Rotas protegidas
+O callback SSO (`/sso-callback`) ja existente trata todos os provedores OAuth automaticamente, nao precisa de alteracao.
 

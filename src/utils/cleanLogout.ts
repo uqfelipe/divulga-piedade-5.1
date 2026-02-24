@@ -1,3 +1,4 @@
+import { supabase } from '@/integrations/supabase/client';
 import { logger } from './logger';
 
 interface LogoutOptions {
@@ -17,7 +18,11 @@ export async function cleanLogout(options: LogoutOptions = {}): Promise<void> {
   const startTime = performance.now();
 
   try {
-    // 1. Limpar cookies (Supabase/Clerk)
+    // 1. Invalidar sessão no servidor
+    logger.info('[Logout] Invalidating server session...');
+    await supabase.auth.signOut();
+
+    // 2. Limpar cookies (Supabase gerencia automaticamente)
     logger.info('[Logout] Clearing cookies...');
     document.cookie.split(';').forEach(cookie => {
       const [name] = cookie.split('=');

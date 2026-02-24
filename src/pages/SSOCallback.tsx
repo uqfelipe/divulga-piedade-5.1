@@ -1,4 +1,4 @@
-import { AuthenticateWithRedirectCallback } from "@clerk/react-router";
+import { AuthenticateWithRedirectCallback } from "@clerk/clerk-react";
 
 const SSOCallback = () => {
   return (

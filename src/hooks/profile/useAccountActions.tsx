@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { logger } from "@/utils/logger";
 
 export const useAccountActions = () => {
-  const { signOut, user, session } = useAuth();
+  const { signOut, user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -30,12 +30,13 @@ export const useAccountActions = () => {
     setDeleteDialogOpen(true);
   };
 
-
   const confirmDeleteAccount = async () => {
     if (!user) return;
 
     setIsDeleting(true);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
       const { error } = await supabase.functions.invoke('delete-user-account', {
         headers: {
           Authorization: `Bearer ${session?.access_token}`

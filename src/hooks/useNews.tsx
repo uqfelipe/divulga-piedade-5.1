@@ -3,7 +3,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { uploadImageToSupabase } from '@/utils/imageUpload';
 import { logger } from '@/utils/logger';
-import { useAuth } from '@/contexts/AuthContext';
 
 export interface News {
   id: string;
@@ -24,7 +23,6 @@ export interface News {
 
 export const useNews = () => {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
 
   const { data: news = [], isLoading, error } = useQuery({
     queryKey: ['news'],
@@ -59,6 +57,7 @@ export const useNews = () => {
       images?: File[];
       video?: File;
     }) => {
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 
       const imageUrls: string[] = [];
@@ -122,6 +121,7 @@ export const useNews = () => {
       video?: File;
       imagesToDelete?: string[];
     }) => {
+      const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado');
 
       // Deletar imagens antigas se necessário

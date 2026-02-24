@@ -165,6 +165,14 @@ export const useProfileEditActions = () => {
     try {
       const isUpdatingName = !nameChanged && editName !== name;
       
+      const { error: authError } = await supabase.auth.updateUser({
+        data: { 
+          name: editName
+        }
+      });
+      
+      if (authError) throw authError;
+      
       const { error: profileError } = await supabase
         .from("profiles")
         .update({ 

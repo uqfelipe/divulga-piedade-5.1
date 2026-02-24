@@ -8,10 +8,11 @@ const SUPABASE_PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
  * Tenta fazer upload da imagem via Edge Function imgbb-upload (ImgBB server-side).
  * Retorna a URL do ImgBB ou null em caso de falha.
  */
-async function uploadParaImgBBViaEdgeFunction(file: File, accessToken?: string): Promise<string | null> {
+async function uploadParaImgBBViaEdgeFunction(file: File): Promise<string | null> {
   try {
-    if (!accessToken) {
-      logger.warn('[Upload] Sem token de acesso, pulando ImgBB');
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      logger.warn('[Upload] Sem sessão ativa, pulando ImgBB');
       return null;
     }
 
@@ -23,7 +24,7 @@ async function uploadParaImgBBViaEdgeFunction(file: File, accessToken?: string):
     const response = await fetch(functionUrl, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${accessToken}`,
+        Authorization: `Bearer ${session.access_token}`,
       },
       body: formData,
     });
@@ -69,7 +70,7 @@ async function uploadParaSupabase(file: File, userId?: string): Promise<string> 
  * Faz upload de múltiplas imagens de anúncios de venda.
  * Tenta ImgBB via Edge Function primeiro; fallback automático para Supabase Storage.
  */
-export const uploadSellItemImages = async (files: File[], userId?: string, accessToken?: string): Promise<string[]> => {
+export const uploadSellItemImages = async (files: File[], userId?: string): Promise<string[]> => {
   try {
     const uploadPromises = files.map(async (file) => {
       try {
@@ -81,7 +82,7 @@ export const uploadSellItemImages = async (files: File[], userId?: string, acces
         const compressedFile = await compressImage(file, options);
 
         // Tentar ImgBB via Edge Function
-        const imgbbUrl = await uploadParaImgBBViaEdgeFunction(compressedFile, accessToken);
+        const imgbbUrl = await uploadParaImgBBViaEdgeFunction(compressedFile);
         if (imgbbUrl) return imgbbUrl;
 
         // Fallback: Supabase Storage

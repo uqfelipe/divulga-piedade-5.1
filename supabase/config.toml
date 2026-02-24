@@ -36,13 +36,5 @@ verify_jwt = false
 [functions.firebase-auth-bridge]
 verify_jwt = false
 
-
-[functions.clerk-webhook]
+[functions.clerk-auth-bridge]
 verify_jwt = false
-
-[functions.clerk-signup]
-verify_jwt = false
-
-[auth.third_party.clerk]
-enabled = true
-domain = "loved-bengal-82.clerk.accounts.dev"
