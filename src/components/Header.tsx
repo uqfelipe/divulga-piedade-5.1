@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, BellDot, User, LogOut, HelpCircle, Store, Shield, Trash2 } from 'lucide-react';
+import { ArrowLeft, BellDot, User, LogIn, LogOut, HelpCircle, Store, Shield, Trash2 } from 'lucide-react';
 import { useUserRole } from '@/hooks/useUserRole';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '@/contexts/AuthContext';
@@ -199,8 +199,8 @@ const Header: React.FC<HeaderProps> = ({
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button variant="outline" size="sm" onClick={() => navigate('/login')} className="rounded-full px-4">
-              <LogOut className="mr-2 h-4 w-4" />
+            <Button onClick={() => navigate('/login')} size="sm" className="rounded-full px-5 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-md hover:shadow-lg transition-all duration-200 hover:scale-105">
+              <LogIn className="h-4 w-4" />
               Fazer Login
             </Button>
           )
