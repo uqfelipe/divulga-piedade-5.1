@@ -61,7 +61,7 @@ const checkCacheSize = () => {
 queryClient.getQueryCache().subscribe(() => checkCacheSize());
 
 /**
- * Main App component that sets up the providers and routing
+ * Main App component - sets up providers and routing
  */
 const App = () => {
   return (
