@@ -35,16 +35,19 @@ export const useAccountActions = () => {
 
     setIsDeleting(true);
     try {
-      const getToken = (window as any).__getAuth0Token;
-      const token = typeof getToken === 'function' ? await getToken() : null;
-      
-      const { error } = await supabase.functions.invoke('delete-user-account', {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
+      const { data, error } = await supabase.functions.invoke('delete-user-account');
 
-      if (error) throw error;
+      if (error) {
+        const msg = error.message || '';
+        if (msg.includes('401') || msg.includes('Unauthorized') || msg.includes('JWT')) {
+          throw new Error('Sua sessão expirou. Faça login novamente.');
+        }
+        throw error;
+      }
+
+      if (data && !data.success) {
+        throw new Error(`Exclusão falhou: ${(data.errors || []).join(', ')}`);
+      }
 
       // Desconecta imediatamente
       await signOut();

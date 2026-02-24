@@ -115,30 +115,33 @@ const AdminUsers: React.FC = () => {
     if (!deleteConfirmUser) return;
     setIsDeleting(true);
     try {
-      const getToken = (window as any).__getAuth0Token;
-      const token = typeof getToken === 'function' ? await getToken() : null;
-      if (!token) { toast.error('Sessão expirada'); return; }
+      const { data, error } = await supabase.functions.invoke('admin-delete-user', {
+        body: { targetUserId: deleteConfirmUser.id },
+      });
 
-      const response = await fetch(
-        `https://cdowwstpzmyyiacuwpti.supabase.co/functions/v1/admin-delete-user`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`,
-          },
-          body: JSON.stringify({ targetUserId: deleteConfirmUser.id }),
+      if (error) {
+        // Check if it's a session/auth error
+        const msg = error.message || '';
+        if (msg.includes('401') || msg.includes('Unauthorized') || msg.includes('JWT')) {
+          toast.error('Sua sessão expirou. Faça login novamente.');
+        } else {
+          toast.error(msg || 'Erro ao deletar usuário');
         }
-      );
-
-      const result = await response.json();
-      if (!response.ok) {
-        toast.error(result.error || 'Erro ao deletar usuário');
         return;
       }
 
+      if (data && !data.success) {
+        toast.error(`Exclusão falhou parcialmente: ${(data.errors || []).join(', ')}`);
+        return;
+      }
+
+      if (data?.errors?.length > 0) {
+        toast.warning(`Usuário deletado com avisos: ${data.errors.join(', ')}`);
+      } else {
+        toast.success(`Usuário "${deleteConfirmUser.name}" deletado com sucesso`);
+      }
+
       setUsers(prev => prev.filter(u => u.id !== deleteConfirmUser.id));
-      toast.success(`Usuário "${deleteConfirmUser.name}" deletado com sucesso`);
       setDeleteConfirmUser(null);
     } catch {
       toast.error('Erro ao deletar usuário');
