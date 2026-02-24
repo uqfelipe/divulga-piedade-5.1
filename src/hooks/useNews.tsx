@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { uploadImageToSupabase } from '@/utils/imageUpload';
+import { uploadImagem } from '@/services/uploadImage';
 import { useAuth } from '@/contexts/AuthContext';
 import { logger } from '@/utils/logger';
 
@@ -64,14 +64,15 @@ export const useNews = () => {
       const imageUrls: string[] = [];
       if (images && images.length > 0) {
         for (const image of images) {
-          const url = await uploadImageToSupabase(image, 'news-images', user.id);
+          const { url } = await uploadImagem(image, 'news-images', user.id, 'post');
           if (url) imageUrls.push(url);
         }
       }
 
       let video_url = null;
       if (video) {
-        video_url = await uploadImageToSupabase(video, 'news-images', user.id);
+        const videoResult = await uploadImagem(video, 'news-images', user.id);
+        video_url = videoResult.url;
       }
 
       const { data, error } = await supabase
@@ -136,14 +137,15 @@ export const useNews = () => {
       const imageUrls: string[] = [];
       if (images && images.length > 0) {
         for (const image of images) {
-          const url = await uploadImageToSupabase(image, 'news-images', user.id);
+          const { url } = await uploadImagem(image, 'news-images', user.id, 'post');
           if (url) imageUrls.push(url);
         }
       }
 
       let video_url = null;
       if (video) {
-        video_url = await uploadImageToSupabase(video, 'news-images', user.id);
+        const videoResult = await uploadImagem(video, 'news-images', user.id);
+        video_url = videoResult.url;
       }
 
       const { data, error } = await supabase

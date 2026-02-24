@@ -12,7 +12,7 @@ import { ArrowLeft, Save, Loader2, Camera, Car, Image as ImageIcon } from 'lucid
 import { toast } from 'sonner';
 import LoadingScreen from '@/components/common/LoadingScreen';
 import { Navigate } from 'react-router-dom';
-import { uploadImageToSupabase } from '@/utils/imageUpload';
+import { uploadImagem } from '@/services/uploadImage';
 
 interface DriverForm {
   id?: number;
@@ -97,7 +97,7 @@ const AdminDriverForm: React.FC = () => {
   const handleImageUpload = async (file: File, field: UploadField, preset: 'avatar' | 'post' | 'cover') => {
     setUploading(prev => ({ ...prev, [field]: true }));
     try {
-      const url = await uploadImageToSupabase(file, 'driver-documents', 'drivers', preset);
+      const { url } = await uploadImagem(file, 'driver-documents', 'drivers', preset);
       if (url) {
         updateField(field, url);
         toast.success('Imagem enviada com sucesso');

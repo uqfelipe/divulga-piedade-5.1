@@ -79,7 +79,7 @@ const AdFormPage: React.FC<AdFormPageProps> = ({ editingAd, form, setForm, onSav
     setUploadingImage(true);
     try {
       // Upload inteligente: ImgBB <= 30MB, Supabase > 30MB
-      const { url } = await uploadImagem(file, 'advertisement-images');
+      const { url } = await uploadImagem(file, 'advertisement-images', undefined, 'post');
       setForm(f => ({ ...f, image_url: url }));
       toast.success('Imagem enviada com sucesso');
     } catch {

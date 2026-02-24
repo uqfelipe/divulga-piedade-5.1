@@ -61,7 +61,7 @@ export const useCoverActions = () => {
 
     try {
       // Upload inteligente: ImgBB <= 30MB, Supabase > 30MB
-      const { url: publicUrl } = await uploadImagem(coverFile, 'profile-covers', user.id);
+      const { url: publicUrl } = await uploadImagem(coverFile, 'profile-covers', user.id, 'cover');
 
       // Moderação de IA antes de salvar no perfil
       try {
