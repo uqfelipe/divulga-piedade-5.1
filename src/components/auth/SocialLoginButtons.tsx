@@ -76,7 +76,7 @@ const SocialLoginButtons = ({ disabled = false }: SocialLoginButtonsProps) => {
           ) : (
             provider.icon
           )}
-          Entrar com {provider.label}
+          Continuar com {provider.label}
         </Button>
       ))}
     </div>
