@@ -166,7 +166,7 @@ Deno.serve(async (req) => {
 
       // Update avatar from Google if signing in via OAuth
       if (avatarUrl && mode === 'google') {
-        await supabaseAdmin.auth.admin.updateUser(supabaseUserId, {
+        await supabaseAdmin.auth.admin.updateUserById(supabaseUserId, {
           user_metadata: {
             ...existingUser.user_metadata,
             avatar_url: avatarUrl,
