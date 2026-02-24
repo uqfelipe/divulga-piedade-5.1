@@ -1,31 +1,42 @@
 
+## Remover chamadas `supabase.auth` e usar Clerk diretamente
 
-## Corrigir erro "You're already signed in" no login com Google
+### Contexto
+O app ja usa Clerk como provedor de autenticacao, mas ainda existem chamadas residuais a `supabase.auth.*` em 9 arquivos. Essas chamadas precisam ser substituidas pelo AuthContext (que ja encapsula o Clerk) ou pelo Clerk diretamente.
 
-### Problema
-Quando o usuario tenta fazer login com Google, o Clerk retorna o erro "You're already signed in" porque ja existe uma sessao ativa no Clerk. A pagina de login nao esta verificando se o usuario ja esta autenticado para redireciona-lo automaticamente.
+### Arquivos que precisam ser alterados
 
-### Solucao
+| Arquivo | Chamada atual | Substituicao |
+|---|---|---|
+| `src/utils/cleanLogout.ts` | `supabase.auth.signOut()` | Remover essa chamada (o Clerk ja faz signOut no AuthContext) |
+| `src/utils/sellItemImageUpload.ts` | `supabase.auth.getSession()` para obter `access_token` | Receber `access_token` como parametro da funcao, passado pelo chamador via AuthContext `session.access_token` |
+| `src/hooks/useNews.tsx` | `supabase.auth.getUser()` para obter `user.id` | Usar `user.id` do AuthContext passado como parametro ou via hook |
+| `src/hooks/useGameScore.tsx` | `supabase.auth.getUser()` | Usar `user` do AuthContext |
+| `src/hooks/useBusinessAnalytics.tsx` | `supabase.auth.getSession()` | Usar `session` do AuthContext |
+| `src/components/admin/AdminUsers.tsx` | `supabase.auth.getSession()` | Usar `session` do AuthContext |
+| `src/hooks/useSellItems.tsx` | `supabase.auth.getUser()` (2 chamadas) | Usar `user` do AuthContext |
+| `src/hooks/profile/useProfileEditActions.tsx` | `supabase.auth.updateUser()` | Remover (nao funciona com Third-Party Auth; o perfil ja e atualizado na tabela `profiles`) |
+| `src/hooks/profile/useAccountActions.tsx` | `supabase.auth.getSession()` | Usar `session` do AuthContext |
 
-Duas correcoes complementares:
+### Detalhes tecnicos
 
-### 1. Redirecionar usuario autenticado para fora da pagina de login
+**1. `cleanLogout.ts`** - Remover `supabase.auth.signOut()` pois com Third-Party Auth o Supabase nao gerencia sessoes. O logout do Clerk ja e feito no `AuthContext.handleSignOut()`.
 
-**Arquivo: `src/pages/Login.tsx`**
-- Importar `useAuth` do AuthContext
-- Se `user` ja existir (sessao ativa), redirecionar para `/` automaticamente com `Navigate`
+**2. `sellItemImageUpload.ts`** - A funcao `uploadParaImgBBViaEdgeFunction` precisa do `access_token` para chamar a edge function. Alterar a assinatura para receber o token como parametro. Atualizar todos os chamadores para passar `session?.access_token`.
 
-### 2. Tratar o erro "already signed in" no fluxo OAuth
+**3. `useNews.tsx`** - Substituir `supabase.auth.getUser()` por `user` do AuthContext (ja disponivel via `useAuth()`).
 
-**Arquivo: `src/contexts/AuthContext.tsx`**
-- Na funcao `signInWithOAuth`, verificar se `isSignedIn` ja e `true`
-- Se sim, nao tentar autenticar novamente - apenas redirecionar para home
+**4. `useGameScore.tsx`** - Mesmo padrao: usar `user` do AuthContext.
 
-### Resumo tecnico
+**5. `useBusinessAnalytics.tsx`** - Substituir `supabase.auth.getSession()` por `session` do AuthContext.
 
-| Arquivo | Mudanca |
-|---|---|
-| `src/pages/Login.tsx` | Adicionar redirect se usuario ja autenticado |
-| `src/contexts/AuthContext.tsx` | No `signInWithOAuth`, verificar `isSignedIn` antes de iniciar o fluxo OAuth |
+**6. `AdminUsers.tsx`** - Substituir `supabase.auth.getSession()` por `session` do AuthContext.
 
-Isso resolve tanto o caso de acessar a pagina de login ja logado quanto o caso de clicar nos botoes sociais com sessao ativa.
+**7. `useSellItems.tsx`** - Substituir as 2 chamadas a `supabase.auth.getUser()` por `user` do AuthContext.
+
+**8. `useProfileEditActions.tsx`** - Remover a chamada `supabase.auth.updateUser()` pois com Clerk o `auth.users` do Supabase nao e editavel diretamente. A atualizacao do nome ja e feita na tabela `profiles`.
+
+**9. `useAccountActions.tsx`** - Substituir `supabase.auth.getSession()` por `session` do AuthContext.
+
+### Resultado
+Apos essas mudancas, nenhum arquivo do frontend usara `supabase.auth.*`. Toda autenticacao passara exclusivamente pelo Clerk via AuthContext.
