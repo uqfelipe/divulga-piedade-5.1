@@ -1,86 +1,65 @@
 
 
-# Plano: Edge Function Ponte Auth0 → Supabase Auth
+# Plano: Corrigir Edge Function auth0-bridge e Garantir Mapeamento Consistente
 
-## Resumo
+## Problema Identificado
 
-Criar uma edge function (`auth0-bridge`) que recebe o token JWT do Auth0, valida-o, e usa a Supabase Admin API para criar/encontrar o usuario correspondente no Supabase Auth. O frontend recebe de volta uma sessao Supabase nativa, fazendo com que `auth.uid()` retorne um UUID valido e todo o RLS funcione normalmente.
-
-## Como funciona
+A edge function `auth0-bridge` esta falhando porque o secret `VITE_AUTH0_DOMAIN` contem uma URL completa (ex: `https://divulgapiedade.us.auth0.com/api/v2/`) em vez de apenas o dominio. Isso gera uma URL invalida para o JWKS:
 
 ```text
-+----------+      Auth0 JWT       +-----------------+     Admin API     +---------------+
-| Frontend | ------------------> | auth0-bridge    | ----------------> | Supabase Auth |
-|          | <------------------ | (edge function) | <---------------- |               |
-|          |   Supabase session   |                 |   access_token    |               |
-+----------+                      +-----------------+   refresh_token   +---------------+
+ERRADO:  https://https//divulgapiedade.us.auth0.com/api/v2//.well-known/jwks.json
+CORRETO: https://divulgapiedade.us.auth0.com/.well-known/jwks.json
 ```
 
-1. Usuario faz login via Auth0 (ja funciona)
-2. Frontend pega o token Auth0 e chama `auth0-bridge`
-3. A edge function valida o JWT do Auth0 via JWKS
-4. Busca/cria usuario no Supabase Auth usando `admin.createUser` ou `admin.listUsers`
-5. Gera token de sessao com `admin.generateLink` (magic link) ou cria sessao direta
-6. Retorna `access_token` + `refresh_token` ao frontend
-7. Frontend usa `supabase.auth.setSession()` com os tokens
-8. A partir dai, `auth.uid()` retorna UUID e RLS funciona
+## Sobre o "mesmo user ID"
+
+Os IDs do Auth0 sao strings como `google-oauth2|10129105261334754...` e o Supabase exige UUIDs (ex: `a1b2c3d4-e5f6-...`). Nao e possivel usar o mesmo ID literal. A ponte resolve isso mapeando por **email**: cada usuario Auth0 sempre recebe o **mesmo UUID** no Supabase, de forma consistente e permanente.
+
+## Correcoes
+
+### 1. Corrigir o secret `VITE_AUTH0_DOMAIN`
+
+O valor do secret precisa ser apenas o dominio, sem protocolo ou path:
+- **Correto:** `divulgapiedade.us.auth0.com`
+- **Errado:** `https://divulgapiedade.us.auth0.com/api/v2/`
+
+### 2. Tornar a edge function mais robusta
+
+Atualizar `supabase/functions/auth0-bridge/index.ts` para:
+
+- Limpar automaticamente o valor do `VITE_AUTH0_DOMAIN` removendo `https://`, `http://`, e paths extras (protecao contra configuracao errada)
+- Adicionar log do JWKS URL para facilitar debug futuro
+- Melhorar a busca de usuario existente (a abordagem atual lista 1000 usuarios, o que nao escala -- usar filtro direto por email via a tabela `profiles` como fallback)
+
+### 3. Garantir mapeamento Auth0 sub no perfil
+
+Salvar o `auth0_sub` (ex: `google-oauth2|123...`) no `user_metadata` do Supabase Auth (ja esta sendo feito) para rastreabilidade entre os dois sistemas.
 
 ## Detalhes Tecnicos
 
-### 1. Edge Function `auth0-bridge`
+### Alteracoes em `supabase/functions/auth0-bridge/index.ts`:
 
-**Arquivo:** `supabase/functions/auth0-bridge/index.ts`
+```text
+Linha 14: Adicionar limpeza do dominio
+  - Remover "https://", "http://", barras finais, e paths como "/api/v2/"
+  - Garantir que so reste "divulgapiedade.us.auth0.com"
 
-**Logica:**
-- Recebe `POST` com `{ auth0Token }` no body
-- Valida o JWT do Auth0 usando a JWKS URL (`https://divulgapiedade.us.auth0.com/.well-known/jwks.json`)
-- Extrai `sub`, `email`, `name`, `picture` do token
-- Usa service role para buscar usuario existente por email em `auth.users`
-- Se nao existir, cria com `adminClient.auth.admin.createUser({ email, email_confirm: true, user_metadata: { name, picture, auth0_sub } })`
-- Gera link de login com `adminClient.auth.admin.generateLink({ type: 'magiclink', email })`
-- Ou usa a abordagem de criar usuario com senha aleatoria e fazer `signInWithPassword` internamente
-- Retorna `{ access_token, refresh_token, user }` ao frontend
+Linha 15: O JWKS_URL sera construido corretamente apos a limpeza
 
-**Config (config.toml):** `verify_jwt = false` (validacao manual do Auth0 JWT)
+Linha 132: Melhorar busca por email
+  - Manter listUsers como fallback mas adicionar log de debug
+```
 
-### 2. Alteracoes no Frontend
+### Nenhuma alteracao no banco de dados
 
-**`src/integrations/supabase/client.ts`:**
-- Remover o `accessToken` callback (voltar ao padrao do Supabase Auth nativo)
-- O cliente usara a sessao nativa do Supabase
+O mapeamento por email ja funciona. Cada usuario Auth0 recebe um UUID Supabase consistente. O `auth0_sub` e salvo no `user_metadata` para referencia cruzada.
 
-**`src/contexts/AuthContext.tsx`:**
-- Apos Auth0 autenticar, chamar a edge function `auth0-bridge` com o token
-- Usar `supabase.auth.setSession()` com os tokens retornados
-- O `user.id` agora sera o UUID do Supabase (nao o `sub` do Auth0)
-- Manter listener `onAuthStateChange` para gerenciar estado
-- Atualizar `updateUserIP` para usar o UUID correto
+### Resultado esperado
 
-### 3. Mapeamento de usuarios existentes
-
-- A bridge usa o **email** como chave de mapeamento
-- Se ja existe um usuario no Supabase Auth com aquele email, reutiliza
-- Se nao existe, cria novo
-- O `handle_new_user` trigger existente cria automaticamente o perfil na tabela `profiles`
-
-### 4. Nenhuma alteracao no banco de dados
-
-- Nao e necessario mudar tabelas, RLS policies, views ou functions
-- `auth.uid()` volta a retornar UUID nativo do Supabase
-- Todas as policies existentes continuam funcionando
-
-### 5. Seguranca
-
-- O token Auth0 e validado criptograficamente via JWKS antes de qualquer acao
-- A edge function usa service role internamente (nunca exposto ao frontend)
-- O frontend so recebe tokens Supabase nativos
-- Senhas dos usuarios-ponte sao aleatorias e nao acessiveis
-
-### Ordem de implementacao
-
-1. Criar edge function `auth0-bridge`
-2. Adicionar `[functions.auth0-bridge] verify_jwt = false` ao config.toml
-3. Atualizar `src/integrations/supabase/client.ts` — remover accessToken callback
-4. Atualizar `src/contexts/AuthContext.tsx` — chamar bridge apos Auth0 login e usar `setSession`
-5. Testar fluxo completo de login
+Apos a correcao:
+1. O JWKS sera buscado na URL correta
+2. O token Auth0 sera validado com sucesso
+3. O usuario sera mapeado/criado no Supabase Auth com um UUID
+4. A sessao Supabase sera retornada ao frontend
+5. `auth.uid()` retornara o UUID e o RLS funcionara normalmente
 
