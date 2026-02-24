@@ -238,19 +238,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return { error: { message: 'Serviço de autenticação não disponível.' }, data: null };
       }
 
+      const baseUrl = 'https://divulgapiedade.com';
+
       // Try signUp first to avoid Clerk showing "Create your account" form
       try {
         await signUp.authenticateWithRedirect({
           strategy: strategy as any,
-          redirectUrl: '/sso-callback',
-          redirectUrlComplete: '/',
+          redirectUrl: `${baseUrl}/sso-callback`,
+          redirectUrlComplete: `${baseUrl}/`,
         });
       } catch (signUpError: any) {
         logger.log(`Sign-up redirect failed for ${providerName}, trying sign-in:`, signUpError);
         await signIn.authenticateWithRedirect({
           strategy: strategy as any,
-          redirectUrl: '/sso-callback',
-          redirectUrlComplete: '/',
+          redirectUrl: `${baseUrl}/sso-callback`,
+          redirectUrlComplete: `${baseUrl}/`,
         });
       }
 
