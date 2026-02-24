@@ -89,7 +89,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     user: auth0User,
     loginWithRedirect,
     logout: auth0Logout,
-    getAccessTokenSilently,
+    getIdTokenClaims,
   } = useAuth0();
 
   // getAccessToken now returns the Supabase session token
@@ -129,7 +129,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       const callBridge = async () => {
         try {
-          const auth0Token = await getAccessTokenSilently();
+          const claims = await getIdTokenClaims();
+          if (!claims?.__raw) {
+            logger.error('No ID token available');
+            setIsLoading(false);
+            return;
+          }
+          const auth0Token = claims.__raw;
 
           const { data, error } = await supabase.functions.invoke('auth0-bridge', {
             body: { auth0Token },
@@ -172,7 +178,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setIsLoading(false);
       });
     }
-  }, [isAuthenticated, isAuth0Loading, auth0User, getAccessTokenSilently]);
+  }, [isAuthenticated, isAuth0Loading, auth0User, getIdTokenClaims]);
 
   // Reset bridge flag when user logs out
   useEffect(() => {
