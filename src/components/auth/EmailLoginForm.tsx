@@ -69,7 +69,7 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
         let avatarUrl = "";
         if (avatarFile) {
           try {
-            const result = await uploadImagem(avatarFile, "avatars", undefined, "avatar");
+            const result = await uploadImagem(avatarFile, "avatars", "registration", "avatar");
             avatarUrl = result.url;
           } catch (uploadErr: any) {
             toast({ title: "Erro ao enviar foto", description: uploadErr.message || "Não foi possível enviar a foto. Tente novamente.", variant: "destructive" });
