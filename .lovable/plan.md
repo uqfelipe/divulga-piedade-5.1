@@ -1,61 +1,80 @@
 
 
-## Corrigir foto de perfil: busca automatica via WhatsApp e atualizacao manual
+## Corrigir login: sessao nao persiste apos autenticacao Auth0
 
-Dois problemas identificados:
+### Problema
 
-### Problema 1: Foto do WhatsApp nunca e buscada automaticamente
-A edge function `fetch-whatsapp-avatar` existe no backend, mas **nenhuma pagina do app a chama**. Quando o usuario salva o WhatsApp (no perfil, no CompleteSellProfile ou no CompleteProfile), a funcao nao e invocada para buscar a foto automaticamente.
+Apos o login via Auth0, o header continua mostrando "Fazer Login". Os logs da edge function `auth0-bridge` mostram que a funcao e chamada **mais de 10 vezes** em sequencia rapida. Apenas a primeira chamada cria a sessao com sucesso; as demais entram em race condition e provavelmente invalidam a sessao anterior ao gerar novos magic links.
 
-### Problema 2: Foto nao atualiza apos upload manual
-O `useProfileData` adiciona `?t=${Date.now()}` ao `avatarUrl` em cada render, o que causa re-renders infinitos e conflito de cache. Alem disso, o `handleAvatarUpdate` faz `window.location.reload()` com setTimeout de 500ms, que compete com `queryClient.invalidateQueries`.
+### Causa raiz
 
----
+No `AuthContext.tsx`, tres problemas:
+
+1. **Reset prematuro do `bridgeCalledRef`**: O useEffect que reseta `bridgeCalledRef.current = false` quando `isAuthenticated` muda e acionado durante transicoes de estado do Auth0, permitindo que o bridge seja chamado novamente.
+
+2. **Sem verificacao de sessao existente**: O efeito que chama o bridge nao verifica se ja existe uma sessao Supabase ativa antes de chamar a edge function. Em cada reload, mesmo com sessao valida, o bridge e invocado novamente.
+
+3. **Chamadas simultaneas**: Nao ha mutex/lock para prevenir chamadas concorrentes ao bridge. Multiplas chamadas geram multiplos magic links, e apenas o ultimo verifyOtp produz uma sessao valida — mas as chamadas posteriores podem sobreescrever a sessao da anterior.
 
 ### Plano de correcao
 
-**1. Criar hook `useWhatsAppAvatar` para buscar foto automaticamente**
-- Novo arquivo `src/hooks/profile/useWhatsAppAvatar.ts`
-- Recebe o numero de WhatsApp e o userId
-- Chama a edge function `fetch-whatsapp-avatar` quando o WhatsApp e salvo
-- Se retornar uma URL, atualiza `profiles.avatar_url` somente se o usuario ainda nao tiver foto manual
+**Editar `src/contexts/AuthContext.tsx`**:
 
-**2. Integrar a busca automatica nas paginas de cadastro**
-- `src/pages/CompleteSellProfile.tsx`: apos salvar o WhatsApp com sucesso, chamar o hook para buscar a foto
-- `src/pages/CompleteProfile.tsx`: idem
-- `src/pages/Profile.tsx`: ao salvar WhatsApp no campo editavel, chamar a busca automatica (somente se avatar_url estiver vazio)
+1. **Verificar sessao Supabase existente antes de chamar o bridge**
+   - No inicio do `callBridge`, verificar `supabase.auth.getSession()`
+   - Se ja houver uma sessao valida, pular a chamada ao bridge e usar a sessao existente
+   - Isso evita chamadas desnecessarias ao bridge apos reload da pagina
 
-**3. Corrigir o cache-busting do avatar no `useProfileData`**
-- Remover `?t=${Date.now()}` do `displayProfile.avatarUrl` (causa re-render infinito pois `Date.now()` muda a cada render)
-- Usar a URL direta do `profile.avatar_url` sem timestamp
+2. **Adicionar mutex para evitar chamadas concorrentes**
+   - Usar um segundo ref (`bridgeInProgressRef`) como lock
+   - Setar `true` no inicio de `callBridge`, `false` ao final
+   - Se ja estiver em progresso, retornar sem fazer nada
 
-**4. Corrigir o fluxo de atualizacao manual no `useAvatarActions`**
-- Remover o `setTimeout(() => window.location.reload(), 500)` 
-- Manter apenas o `queryClient.invalidateQueries` que ja forca o refetch correto dos dados
-- Adicionar uma key de cache (`avatarVersion`) no estado local para forcar re-render do componente Avatar sem reload da pagina inteira
+3. **Corrigir o reset do `bridgeCalledRef`**
+   - Remover o useEffect separado que reseta `bridgeCalledRef` quando `isAuthenticated` muda
+   - Mover o reset para dentro do `handleSignOut`, onde ja esta sendo feito corretamente
+   - Isso evita que transicoes intermediarias de estado do Auth0 resetem o flag
 
----
+4. **Melhorar o tratamento do `setSession`**
+   - Apos `setSession` com sucesso, setar o `user` imediatamente usando os dados retornados pelo bridge (sem esperar o `onAuthStateChange`)
+   - Isso garante que o header atualize instantaneamente
 
 ### Detalhes tecnicos
 
-**useWhatsAppAvatar.ts** tera esta logica:
+Mudancas no useEffect principal do bridge:
+
 ```text
-1. Recebe whatsappNumber (limpo, so digitos) e userId
-2. Chama supabase.functions.invoke('fetch-whatsapp-avatar', { body: { phone: number } })
-3. Se avatar_url retornado e nao-nulo:
-   a. Verifica se o usuario ja tem avatar_url no perfil
-   b. Se nao tiver, atualiza profiles.avatar_url com a URL do WhatsApp
-   c. Invalida a query ['profile', userId]
+// Antes de chamar o bridge, verificar sessao existente:
+const { data: existingSession } = await supabase.auth.getSession();
+if (existingSession?.session) {
+  // Sessao ja existe, setar usuario e retornar
+  const supaUser = existingSession.session.user;
+  setUser({ id: supaUser.id, email: supaUser.email, ... });
+  setIsLoading(false);
+  return;
+}
+
+// Adicionar lock de concorrencia:
+if (bridgeInProgressRef.current) return;
+bridgeInProgressRef.current = true;
+try {
+  // ... chamada ao bridge existente ...
+} finally {
+  bridgeInProgressRef.current = false;
+}
 ```
 
-**displayProfile.avatarUrl** passara de:
+Remocao do useEffect problemático:
+
 ```text
-profile.avatar_url ? `${profile.avatar_url}?t=${Date.now()}` : ...
-```
-Para:
-```text
-profile.avatar_url || user?.avatarUrl || ""
+// REMOVER este useEffect inteiro:
+useEffect(() => {
+  if (!isAuthenticated) {
+    bridgeCalledRef.current = false;
+  }
+}, [isAuthenticated]);
 ```
 
-**handleAvatarUpdate** removera o `window.location.reload()` e confiara no `invalidateQueries` + callback `onAvatarUploaded` que ja faz `refetch()` na pagina Profile.
+### Arquivos alterados
 
+- `src/contexts/AuthContext.tsx` — unico arquivo a ser modificado
