@@ -1,11 +1,18 @@
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import EmailLoginForm from "@/components/auth/EmailLoginForm";
 import backgroundImage from "@/assets/background-divulga-piedade.webp";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Login = () => {
+  const { user } = useAuth();
+
+  if (user) {
+    return <Navigate to="/" replace />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
       {/* Left Side - Visual Area */}
