@@ -1,6 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { compressImage, compressionPresets, supportsWebP } from "./imageCompression";
 import { logger } from "./logger";
 import { uploadImagem } from "@/services/uploadImage";
 
@@ -18,24 +17,13 @@ export const uploadBusinessImageFromAsset = async (
     const response = await fetch(imagePath);
     const blob = await response.blob();
 
-    // Criar File a partir do blob para compressão
+    // Criar File a partir do blob
     const file = new File([blob], `image.${type === 'avatar' ? 'png' : 'jpg'}`, { type: blob.type });
-
-    // Comprimir imagem
-    const preset = type === 'avatar' ? compressionPresets.avatar : compressionPresets.cover;
-    const options = supportsWebP() ? preset : { ...preset, outputFormat: 'jpeg' as const };
-
-    let processedFile: File;
-    try {
-      processedFile = await compressImage(file, options);
-    } catch {
-      processedFile = file;
-    }
 
     logger.log(`Uploading ${type} for business ${businessId}`);
 
-    // Usar o serviço inteligente (ImgBB ou Supabase)
-    const { url } = await uploadImagem(processedFile, 'business-images', `${businessId}`);
+    // Usar o serviço inteligente com compressão integrada
+    const { url } = await uploadImagem(file, 'business-images', `${businessId}`, type);
 
     logger.log(`Upload successful:`, url);
     return url;

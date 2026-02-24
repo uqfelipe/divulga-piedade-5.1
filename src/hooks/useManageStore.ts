@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-import { uploadImageToSupabase } from '@/utils/imageUpload';
+import { uploadImagem } from '@/services/uploadImage';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { logger } from '@/utils/logger';
@@ -198,7 +198,7 @@ export const useManageStore = () => {
   // Upload product image
   const uploadProductImage = async (file: File) => {
     if (!business) return '';
-    const url = await uploadImageToSupabase(file, 'product-images', `business-${business.business_id}`, 'product');
+    const { url } = await uploadImagem(file, 'product-images', `business-${business.business_id}`, 'product');
     if (!url) return '';
     const safe = await moderateStoreImage(url, 'Imagem de produto');
     if (!safe) return '';
@@ -232,7 +232,7 @@ export const useManageStore = () => {
     if (!business) return null;
     setSaving(true);
     try {
-      const url = await uploadImageToSupabase(file, 'business-images', `business-${business.business_id}`, 'avatar');
+      const { url } = await uploadImagem(file, 'business-images', `business-${business.business_id}`, 'avatar');
       if (!url) throw new Error('Falha no upload');
       const safe = await moderateStoreImage(url, 'Logo da loja');
       if (!safe) return null;
@@ -253,7 +253,7 @@ export const useManageStore = () => {
     if (!business) return null;
     setSaving(true);
     try {
-      const url = await uploadImageToSupabase(file, 'business-images', `business-${business.business_id}`, 'cover');
+      const { url } = await uploadImagem(file, 'business-images', `business-${business.business_id}`, 'cover');
       if (!url) throw new Error('Falha no upload');
       const safe = await moderateStoreImage(url, 'Foto de capa da loja');
       if (!safe) return null;
@@ -274,7 +274,7 @@ export const useManageStore = () => {
     if (!business) return null;
     setSaving(true);
     try {
-      const url = await uploadImageToSupabase(file, 'business-images', `business-${business.business_id}`, 'post');
+      const { url } = await uploadImagem(file, 'business-images', `business-${business.business_id}`, 'post');
       if (!url) throw new Error('Falha no upload');
       const safe = await moderateStoreImage(url, 'Foto da galeria');
       if (!safe) return null;

@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Save, Loader2, Camera, Car, Image as ImageIcon, AlertCircle, Eye, Star, Phone, MessageCircle, ChevronDown, X } from 'lucide-react';
 import { toast } from 'sonner';
 import LoadingScreen from '@/components/common/LoadingScreen';
-import { uploadImageToSupabase } from '@/utils/imageUpload';
+import { uploadImagem } from '@/services/uploadImage';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -102,7 +102,7 @@ const DriverEditProfile: React.FC = () => {
   const handleImageUpload = async (file: File, field: UploadField, preset: 'avatar' | 'post' | 'cover') => {
     setUploading(prev => ({ ...prev, [field]: true }));
     try {
-      const url = await uploadImageToSupabase(file, 'driver-documents', 'drivers', preset);
+      const { url } = await uploadImagem(file, 'driver-documents', 'drivers', preset);
       if (url) {
         updateField(field, url);
         toast.success('Imagem enviada com sucesso');

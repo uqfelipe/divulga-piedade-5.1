@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { uploadImageToSupabase } from '@/utils/imageUpload';
+import { uploadImagem } from '@/services/uploadImage';
 
 export const useBusinessImageUpload = (businessId: number) => {
   const [uploading, setUploading] = useState(false);
@@ -9,10 +9,11 @@ export const useBusinessImageUpload = (businessId: number) => {
   const uploadAvatar = async (file: File) => {
     setUploading(true);
     try {
-      const imageUrl = await uploadImageToSupabase(
+      const { url: imageUrl } = await uploadImagem(
         file, 
         'business-images',
-        `business-${businessId}`
+        `business-${businessId}`,
+        'avatar'
       );
       
       if (!imageUrl) throw new Error('Falha no upload');
@@ -41,10 +42,11 @@ export const useBusinessImageUpload = (businessId: number) => {
   const uploadCover = async (file: File) => {
     setUploading(true);
     try {
-      const imageUrl = await uploadImageToSupabase(
+      const { url: imageUrl } = await uploadImagem(
         file,
         'business-images',
-        `business-${businessId}`
+        `business-${businessId}`,
+        'cover'
       );
       
       if (!imageUrl) throw new Error('Falha no upload');

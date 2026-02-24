@@ -48,7 +48,7 @@ export const useAvatarActions = () => {
       }
 
       // Upload inteligente: ImgBB <= 30MB, Supabase > 30MB
-      const { url } = await uploadImagem(avatarFile, 'avatars', user.id);
+      const { url } = await uploadImagem(avatarFile, 'avatars', user.id, 'avatar');
       return `${url}?t=${Date.now()}`;
     } catch (error) {
       logger.error("Error uploading avatar:", error);

@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
+import { compressImage, compressionPresets, supportsWebP } from '@/utils/imageCompression';
 
 const IMGBB_API_KEY = import.meta.env.VITE_IMGBB_API_KEY;
 const LIMITE_IMGBB_MB = 30;
@@ -20,6 +21,8 @@ export interface UploadResult {
   origem: 'imgbb' | 'supabase';
 }
 
+export type CompressionPreset = 'avatar' | 'cover' | 'post' | 'product' | 'thumbnail';
+
 // ─── VALIDAÇÃO ──────────────────────────────────────────────────────────────
 export function validarImagem(file: File): void {
   if (!file) {
@@ -37,6 +40,22 @@ export function validarImagem(file: File): void {
     throw new Error(
       `Imagem muito grande. Máximo permitido: ${TAMANHO_MAXIMO_MB}MB`
     );
+  }
+}
+
+// ─── COMPRESSÃO ─────────────────────────────────────────────────────────────
+async function comprimirImagem(file: File, preset: CompressionPreset): Promise<File> {
+  if (!file.type.startsWith('image/')) return file;
+
+  try {
+    const options = supportsWebP()
+      ? compressionPresets[preset]
+      : { ...compressionPresets[preset], outputFormat: 'jpeg' as const };
+
+    return await compressImage(file, options);
+  } catch (error) {
+    logger.warn('[Upload] Falha na compressão, usando arquivo original:', error);
+    return file;
   }
 }
 
@@ -101,35 +120,41 @@ async function uploadParaSupabase(
 
 // ─── FUNÇÃO PRINCIPAL EXPORTADA ──────────────────────────────────────────────
 /**
- * Faz upload inteligente de imagem:
+ * Faz upload inteligente de imagem com compressão opcional:
+ * - Se `preset` for fornecido, comprime a imagem antes do upload
  * - Arquivo <= 30MB → tenta ImgBB, com fallback automático para Supabase
  * - Arquivo > 30MB  → vai direto para Supabase Storage
  *
  * @param file   Arquivo de imagem a ser enviado
  * @param bucket Bucket do Supabase Storage (usado como fallback ou para arquivos grandes)
  * @param userId ID do usuário (usado para organizar arquivos no Supabase)
+ * @param preset Preset de compressão ('avatar' | 'cover' | 'post' | 'product' | 'thumbnail')
  * @returns      { url: string, origem: 'imgbb' | 'supabase' }
  */
 export async function uploadImagem(
   file: File,
   bucket: string = 'posts-images',
-  userId?: string
+  userId?: string,
+  preset?: CompressionPreset
 ): Promise<UploadResult> {
-  const tamanhoMB = file.size / 1024 / 1024;
+  // Comprimir se preset fornecido
+  const processedFile = preset ? await comprimirImagem(file, preset) : file;
+
+  const tamanhoMB = processedFile.size / 1024 / 1024;
 
   // Arquivo grande → direto para Supabase
   if (tamanhoMB > LIMITE_IMGBB_MB) {
     logger.log(
       `[Upload] Arquivo grande (${tamanhoMB.toFixed(1)}MB) → usando Supabase Storage diretamente`
     );
-    const url = await uploadParaSupabase(file, bucket, userId);
+    const url = await uploadParaSupabase(processedFile, bucket, userId);
     return { url, origem: 'supabase' };
   }
 
   // Arquivo pequeno → tenta ImgBB primeiro
   if (IMGBB_API_KEY) {
     try {
-      const url = await uploadParaImgBB(file);
+      const url = await uploadParaImgBB(processedFile);
       logger.log('[Upload] Upload realizado via ImgBB ✅');
       return { url, origem: 'imgbb' };
     } catch (erroImgBB) {
@@ -145,6 +170,6 @@ export async function uploadImagem(
   }
 
   // Fallback: Supabase Storage
-  const url = await uploadParaSupabase(file, bucket, userId);
+  const url = await uploadParaSupabase(processedFile, bucket, userId);
   return { url, origem: 'supabase' };
 }
