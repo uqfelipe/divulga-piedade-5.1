@@ -118,56 +118,58 @@ const Header: React.FC<HeaderProps> = ({
       )}
       
       <div className="flex items-center gap-2 md:gap-4 justify-end">
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="ghost" size="icon" className="relative h-10 w-10 rounded-full bg-accent/60" aria-label="Notificações">
-              <BellDot className="w-5 h-5" />
-              {unreadCount > 0 && (
-                <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center bg-primary text-white">
-                  <span className="text-xs">{unreadCount}</span>
-                </Badge>
-              )}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-72 p-0" align="end">
-            <div className="p-4 border-b border-border">
-              <h3 className="font-semibold">Notificações</h3>
-            </div>
-            <div className="py-2">
-              {latestNotifications.length > 0 ? (
-                latestNotifications.map((notification) => (
-                  <div key={notification.id} className="group px-4 py-2 hover:bg-accent transition-colors cursor-pointer flex gap-3 items-start relative" onClick={navigateToNotifications}>
-                    <div className="mt-1 bg-primary/10 p-2 rounded-full">
-                      <BellDot className="h-4 w-4 text-primary" />
+        {user && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="relative h-10 w-10 rounded-full bg-accent/60" aria-label="Notificações">
+                <BellDot className="w-5 h-5" />
+                {unreadCount > 0 && (
+                  <Badge className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center bg-primary text-white">
+                    <span className="text-xs">{unreadCount}</span>
+                  </Badge>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-72 p-0" align="end">
+              <div className="p-4 border-b border-border">
+                <h3 className="font-semibold">Notificações</h3>
+              </div>
+              <div className="py-2">
+                {latestNotifications.length > 0 ? (
+                  latestNotifications.map((notification) => (
+                    <div key={notification.id} className="group px-4 py-2 hover:bg-accent transition-colors cursor-pointer flex gap-3 items-start relative" onClick={navigateToNotifications}>
+                      <div className="mt-1 bg-primary/10 p-2 rounded-full">
+                        <BellDot className="h-4 w-4 text-primary" />
+                      </div>
+                      <div className="flex-1 pr-6">
+                        <p className="text-sm font-medium">{notification.title}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{notification.message}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true, locale: ptBR })}
+                        </p>
+                        {!notification.read && <div className="mt-1 w-2 h-2 bg-primary rounded-full" />}
+                      </div>
+                      {notification.can_delete !== false && (
+                        <button
+                          className="absolute top-2 right-2 p-1 rounded opacity-0 group-hover:opacity-100 hover:bg-destructive/10 text-destructive transition-opacity"
+                          onClick={(e) => { e.stopPropagation(); deleteNotification(notification.id); }}
+                          title="Remover notificação"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
-                    <div className="flex-1 pr-6">
-                      <p className="text-sm font-medium">{notification.title}</p>
-                      <p className="text-xs text-muted-foreground mt-1">{notification.message}</p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true, locale: ptBR })}
-                      </p>
-                      {!notification.read && <div className="mt-1 w-2 h-2 bg-primary rounded-full" />}
-                    </div>
-                    {notification.can_delete !== false && (
-                      <button
-                        className="absolute top-2 right-2 p-1 rounded opacity-0 group-hover:opacity-100 hover:bg-destructive/10 text-destructive transition-opacity"
-                        onClick={(e) => { e.stopPropagation(); deleteNotification(notification.id); }}
-                        title="Remover notificação"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <div className="px-4 py-8 text-center text-sm text-muted-foreground">Nenhuma notificação</div>
-              )}
-            </div>
-            <div className="p-2 border-t border-border">
-              <Button variant="ghost" size="sm" className="w-full text-xs" onClick={navigateToNotifications}>Ver todas as notificações</Button>
-            </div>
-          </PopoverContent>
-        </Popover>
+                  ))
+                ) : (
+                  <div className="px-4 py-8 text-center text-sm text-muted-foreground">Nenhuma notificação</div>
+                )}
+              </div>
+              <div className="p-2 border-t border-border">
+                <Button variant="ghost" size="sm" className="w-full text-xs" onClick={navigateToNotifications}>Ver todas as notificações</Button>
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
         
         <ThemeToggle />
         
