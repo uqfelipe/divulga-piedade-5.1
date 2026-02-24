@@ -1,45 +1,53 @@
 
-# Corrigir sessao nao mantida apos login
 
-## Problema raiz
-A edge function `clerk-auth-bridge` cria um JWT customizado com um `session_id` aleatorio que nao existe na tabela `auth.sessions` do Supabase. Quando o cliente chama `supabase.auth.setSession()`, o Supabase tenta validar essa sessao no servidor e retorna erro 403 ("Session not found"). Por isso o usuario nao aparece logado.
+# Adicionar login social com Apple, Facebook, Microsoft e TikTok
 
-## Solucao
-Substituir a geracao de JWT customizado por uma autenticacao real no Supabase. A edge function vai:
+## Requisito do Clerk Dashboard (acao manual)
+Antes do codigo funcionar, voce precisa habilitar cada provedor no Clerk Dashboard:
+1. Acesse **Configure > Social Connections**
+2. Habilite: **Apple**, **Facebook**, **Microsoft** e **TikTok**
+3. Cada provedor pode exigir credenciais OAuth proprias (Client ID e Secret) configuradas no respectivo console de desenvolvedor
 
-1. Encontrar ou criar o usuario no Supabase (como ja faz hoje)
-2. Definir uma senha deterministica para o usuario (baseada no Clerk user ID + um segredo)
-3. Usar `signInWithPassword` para autenticar o usuario e obter tokens reais do Supabase (access_token e refresh_token validos)
-4. Retornar esses tokens reais para o cliente
+## Alteracoes no codigo
 
-## Alteracoes
+### 1. AuthContext - Adicionar funcoes para cada provedor
+**Arquivo: `src/contexts/AuthContext.tsx`**
 
-### Arquivo: `supabase/functions/clerk-auth-bridge/index.ts`
-- Remover toda a funcao `createSupabaseJWT` (nao sera mais necessaria)
-- Remover a referencia ao `JWT_SECRET`
-- Apos encontrar/criar o usuario, gerar uma senha deterministica usando HMAC-SHA256 do Clerk user ID com o `SUPABASE_SERVICE_ROLE_KEY` como segredo
-- Atualizar a senha do usuario no Supabase usando `admin.updateUserById`
-- Criar um segundo cliente Supabase (nao-admin) para chamar `auth.signInWithPassword` com email + senha deterministica
-- Retornar o `access_token`, `refresh_token` e `expires_in` reais da sessao
+- Criar uma funcao generica `signInWithOAuth(strategy)` que aceita a strategy do Clerk (`oauth_apple`, `oauth_facebook`, `oauth_microsoft`, `oauth_tiktok`)
+- Reutilizar a mesma logica do `signInWithGoogle`: tenta `signIn.authenticateWithRedirect`, fallback para `signUp.authenticateWithRedirect`
+- Exportar funcoes individuais: `signInWithApple`, `signInWithFacebook`, `signInWithMicrosoft`, `signInWithTikTok`
+- Atualizar a interface `AuthContextType` com as novas funcoes
 
-### Arquivo: `src/contexts/AuthContext.tsx`
-- Ajustar `scheduleTokenRefresh` para usar `supabase.auth.refreshSession()` nativo em vez de chamar o bridge novamente (ja que temos tokens reais, o refresh funciona naturalmente)
-- Simplificar o fluxo geral, pois com sessoes reais o Supabase gerencia a persistencia automaticamente
+### 2. EmailLoginForm - Adicionar botoes sociais
+**Arquivo: `src/components/auth/EmailLoginForm.tsx`**
+
+- Adicionar icones SVG para Apple, Facebook, Microsoft e TikTok
+- Criar botoes para cada provedor abaixo do botao do Google
+- Cada botao chama a respectiva funcao de login do AuthContext
+- Manter o mesmo estilo visual dos botoes (h-14, rounded-xl, etc.)
+- Adicionar estados de loading individuais para cada botao
+
+### 3. SignupForm - Adicionar os mesmos botoes
+**Arquivo: `src/components/auth/SignupForm.tsx`**
+
+- Replicar os botoes sociais na tela de cadastro para consistencia
 
 ### Detalhes tecnicos
 
-```text
-Fluxo atual (quebrado):
-  Clerk login -> Bridge gera JWT fake -> setSession() -> Supabase rejeita (session_id inexistente) -> usuario nao logado
+A funcao generica sera:
 
-Fluxo corrigido:
-  Clerk login -> Bridge faz signInWithPassword real -> retorna tokens validos -> setSession() -> Supabase aceita -> usuario logado
+```text
+signInWithOAuth(strategy: string):
+  1. Tenta signIn.authenticateWithRedirect({ strategy, redirectUrl: '/sso-callback', redirectUrlComplete: '/' })
+  2. Se falhar, tenta signUp.authenticateWithRedirect com os mesmos parametros
+  3. Retorna { error, data }
 ```
 
-A senha deterministica e calculada assim:
-- Input: Clerk user ID (ex: "user_2abc...")
-- Chave: SUPABASE_SERVICE_ROLE_KEY (segredo do servidor)
-- Resultado: HMAC-SHA256 convertido em hex, usado como senha
-- Isso garante que a mesma senha e gerada para o mesmo usuario sempre, sem precisar armazenar nada
+Strategies do Clerk:
+- Apple: `oauth_apple`
+- Facebook: `oauth_facebook`  
+- Microsoft: `oauth_microsoft`
+- TikTok: `oauth_tiktok`
 
-O refresh de token passa a usar o mecanismo nativo do Supabase (`refreshSession()`), eliminando a necessidade de chamar o bridge periodicamente.
+O callback SSO (`/sso-callback`) ja existente trata todos os provedores OAuth automaticamente, nao precisa de alteracao.
+
