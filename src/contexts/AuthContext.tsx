@@ -54,14 +54,6 @@ interface AuthContextType {
     error: any | null;
     data: any | null;
   }>;
-  signUpWithEmail: (email: string, password: string) => Promise<{
-    error: any | null;
-    data: any | null;
-  }>;
-  resetPassword: (email: string) => Promise<{
-    error: any | null;
-    data: any | null;
-  }>;
   signOut: () => Promise<void>;
   getAccessToken: () => Promise<string | null>;
 }
@@ -219,36 +211,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signInWithGoogle = () => signInWithOAuth('google-oauth2');
   const signInWithApple = () => signInWithOAuth('apple');
 
-  const signUpWithEmail = async (_email: string, _password: string) => {
-    try {
-      await loginWithRedirect({
-        authorizationParams: {
-          login_hint: _email,
-          screen_hint: 'signup',
-        },
-      });
-      return { error: null, data: null };
-    } catch (error: any) {
-      logger.error("Email signup error:", error);
-      return { error: { message: error?.message || 'Erro no cadastro.' }, data: null };
-    }
-  };
-
-  const resetPassword = async (email: string) => {
-    try {
-      setIsLoading(true);
-      const { data, error } = await supabase.functions.invoke("send-recovery-email", {
-        body: { email: email.toLowerCase().trim() }
-      });
-      if (error) throw error;
-      return { error: null, data: data };
-    } catch (error: any) {
-      logger.error("Password reset error:", error);
-      return { error: { message: error?.message || 'Erro na recuperação de senha.' }, data: null };
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
 
   const handleSignOut = async () => {
@@ -277,8 +239,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     signInWithEmailPassword,
     signInWithGoogle,
     signInWithApple,
-    signUpWithEmail,
-    resetPassword,
     
     signOut: handleSignOut,
     getAccessToken,
