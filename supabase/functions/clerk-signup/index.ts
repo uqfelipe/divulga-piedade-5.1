@@ -5,19 +5,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-async function generateDeterministicPassword(clerkUserId: string, secret: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(clerkUserId));
-  const hashArray = Array.from(new Uint8Array(signature));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -41,7 +28,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Step 1: Create user in Clerk via Backend API
+    // Create user in Clerk via Backend API
     const clerkRes = await fetch('https://api.clerk.com/v1/users', {
       method: 'POST',
       headers: {
@@ -61,7 +48,6 @@ Deno.serve(async (req) => {
       const errorData = await clerkRes.json().catch(() => null);
       console.error('Clerk create user error:', clerkRes.status, errorData);
 
-      // Check if user already exists
       const errorMessage = errorData?.errors?.[0]?.message || errorData?.errors?.[0]?.long_message || 'Erro ao criar conta';
       const errorCode = errorData?.errors?.[0]?.code;
 
@@ -79,80 +65,15 @@ Deno.serve(async (req) => {
     }
 
     const clerkUser = await clerkRes.json();
-    const clerkUserId = clerkUser.id;
 
-    // Step 2: Bridge to Supabase (same logic as clerk-auth-bridge)
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-
-    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-
-    const deterministicPassword = await generateDeterministicPassword(clerkUserId, serviceRoleKey);
-
-    // Check if Supabase user already exists with this email
-    const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
-    const existingUser = existingUsers?.users?.find(
-      (u) => u.email?.toLowerCase() === email.toLowerCase()
-    );
-
-    let supabaseUserId: string;
-
-    if (existingUser) {
-      supabaseUserId = existingUser.id;
-      await supabaseAdmin.auth.admin.updateUserById(supabaseUserId, {
-        password: deterministicPassword,
-        user_metadata: {
-          ...existingUser.user_metadata,
-          name: name,
-        },
-      });
-    } else {
-      const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
-        email: email,
-        email_confirm: true,
-        password: deterministicPassword,
-        user_metadata: {
-          name: name,
-          full_name: name,
-        },
-      });
-
-      if (createError || !newUser?.user) {
-        console.error('Supabase create user error:', createError);
-        return new Response(
-          JSON.stringify({ error: 'Erro ao criar usuário no sistema: ' + (createError?.message || 'Desconhecido') }),
-          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-
-      supabaseUserId = newUser.user.id;
-    }
-
-    // Step 3: Sign in to get real Supabase session tokens
-    const supabaseClient = createClient(supabaseUrl, anonKey);
-
-    const { data: signInData, error: signInError } = await supabaseClient.auth.signInWithPassword({
-      email: email,
-      password: deterministicPassword,
-    });
-
-    if (signInError || !signInData.session) {
-      console.error('SignInWithPassword error:', signInError);
-      return new Response(
-        JSON.stringify({ error: 'Erro ao criar sessão: ' + (signInError?.message || 'Desconhecido') }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    // With Third-Party Auth, Supabase will auto-create the user
+    // when the frontend makes its first authenticated request.
+    // No need to bridge to Supabase here.
 
     return new Response(
       JSON.stringify({
-        access_token: signInData.session.access_token,
-        refresh_token: signInData.session.refresh_token,
-        expires_in: signInData.session.expires_in,
-        user_id: supabaseUserId,
+        clerk_user_id: clerkUser.id,
+        email: email,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
