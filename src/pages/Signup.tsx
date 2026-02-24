@@ -1,10 +1,12 @@
 import React from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { SignUp } from "@clerk/react-router";
+import SignupForm from "@/components/auth/SignupForm";
 import backgroundImage from "@/assets/background-divulga-piedade.webp";
 
 const Signup = () => {
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
       {/* Left Side - Visual Area */}
@@ -65,7 +67,7 @@ const Signup = () => {
         </div>
       </motion.div>
 
-      {/* Right Side - Clerk SignUp */}
+      {/* Right Side - Signup Form */}
       <div className="flex-1 flex items-center justify-center bg-background p-4 lg:p-8 relative">
         <div 
           className="absolute inset-0 lg:hidden bg-cover bg-center opacity-10"
@@ -80,7 +82,7 @@ const Signup = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
-          className="w-full max-w-md relative z-10 flex flex-col items-center"
+          className="w-full max-w-md relative z-10"
         >
           {/* Mobile Logo */}
           <motion.div 
@@ -99,12 +101,41 @@ const Signup = () => {
             </p>
           </motion.div>
 
-          <SignUp 
-            routing="path" 
-            path="/cadastro" 
-            signInUrl="/login"
-            forceRedirectUrl="/"
-          />
+          {/* Desktop Welcome Text */}
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            className="hidden lg:block text-center mb-8"
+          >
+            <h2 className="text-2xl font-semibold text-foreground mb-2">
+              Criar conta
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              Preencha seus dados para se cadastrar
+            </p>
+          </motion.div>
+
+          {/* Card */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.4, delay: 0.4 }}
+          >
+            <Card className="border-border/40 shadow-xl shadow-primary/5 rounded-2xl backdrop-blur-sm bg-card/95">
+              <CardContent className="p-6">
+                <SignupForm />
+
+                {/* Login Link */}
+                <p className="text-center text-sm text-muted-foreground mt-5">
+                  Já tem conta?{" "}
+                  <Link to="/login" className="text-primary hover:text-primary/80 hover:underline font-medium transition-colors">
+                    Entrar
+                  </Link>
+                </p>
+              </CardContent>
+            </Card>
+          </motion.div>
 
           {/* Copyright */}
           <motion.p 
