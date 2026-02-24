@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
+import { Loader2, Mail, Lock, User, Eye, EyeOff, Camera } from "lucide-react";
+import { uploadImagem, validarImagem } from "@/services/uploadImage";
 
 interface EmailLoginFormProps {
   mode: "login" | "register";
@@ -21,6 +22,24 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAvatarSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      validarImagem(file);
+      setAvatarFile(file);
+      const reader = new FileReader();
+      reader.onload = (ev) => setAvatarPreview(ev.target?.result as string);
+      reader.readAsDataURL(file);
+    } catch (err: any) {
+      toast({ title: "Erro na imagem", description: err.message, variant: "destructive" });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,8 +49,12 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
       toast({ title: "Nome obrigatório", description: "Informe seu nome para criar a conta.", variant: "destructive" });
       return;
     }
+    if (mode === "register" && !avatarFile) {
+      toast({ title: "Foto obrigatória", description: "Adicione uma foto de perfil para criar a conta.", variant: "destructive" });
+      return;
+    }
     if (!email.trim()) {
-      toast({ title: "E-mail obrigatório", variant: "destructive" });
+      toast({ title: "E-mail obrigatório", description: "Informe seu e-mail.", variant: "destructive" });
       return;
     }
     if (password.length < 6) {
@@ -42,9 +65,30 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
     setLoading(true);
     try {
       if (mode === "register") {
-        const { error, needsVerification } = await signUpWithEmail(email, password, name);
+        // Upload avatar first
+        let avatarUrl = "";
+        if (avatarFile) {
+          try {
+            const result = await uploadImagem(avatarFile, "avatars", undefined, "avatar");
+            avatarUrl = result.url;
+          } catch (uploadErr: any) {
+            toast({ title: "Erro ao enviar foto", description: uploadErr.message || "Não foi possível enviar a foto. Tente novamente.", variant: "destructive" });
+            setLoading(false);
+            return;
+          }
+        }
+
+        const { error, needsVerification } = await signUpWithEmail(email, password, name, avatarUrl);
         if (error) {
-          toast({ title: "Erro ao criar conta", description: error.message, variant: "destructive" });
+          let msg = error.message;
+          if (msg.includes("already registered") || msg.includes("already been registered")) {
+            msg = "Este e-mail já está cadastrado. Tente fazer login.";
+          } else if (msg.includes("valid email")) {
+            msg = "Informe um e-mail válido.";
+          } else if (msg.includes("password")) {
+            msg = "A senha não atende aos requisitos mínimos.";
+          }
+          toast({ title: "Erro ao criar conta", description: msg, variant: "destructive" });
         } else if (needsVerification) {
           setRegistrationSuccess(true);
         }
@@ -54,11 +98,12 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
           let msg = error.message;
           if (msg.includes("Invalid login")) msg = "E-mail ou senha incorretos.";
           if (msg.includes("Email not confirmed")) msg = "Verifique seu e-mail antes de fazer login.";
+          if (msg.includes("Invalid credentials")) msg = "E-mail ou senha incorretos.";
           toast({ title: "Erro no login", description: msg, variant: "destructive" });
         }
       }
     } catch {
-      toast({ title: "Erro inesperado", description: "Tente novamente.", variant: "destructive" });
+      toast({ title: "Erro inesperado", description: "Algo deu errado. Tente novamente.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -85,21 +130,47 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {mode === "register" && (
-        <div className="space-y-2">
-          <Label htmlFor="name" className="text-sm font-medium">Nome</Label>
-          <div className="relative">
-            <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              id="name"
-              type="text"
-              placeholder="Seu nome completo"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="pl-10 h-12 rounded-xl"
-              disabled={loading}
+        <>
+          {/* Avatar upload */}
+          <div className="flex flex-col items-center gap-2">
+            <Label className="text-sm font-medium">Foto de perfil *</Label>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="relative w-20 h-20 rounded-full border-2 border-dashed border-muted-foreground/40 hover:border-primary/60 transition-colors flex items-center justify-center overflow-hidden bg-muted"
+            >
+              {avatarPreview ? (
+                <img src={avatarPreview} alt="Prévia da foto" className="w-full h-full object-cover" />
+              ) : (
+                <Camera className="w-6 h-6 text-muted-foreground" />
+              )}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarSelect}
+              className="hidden"
             />
+            <p className="text-xs text-muted-foreground">Toque para adicionar sua foto</p>
           </div>
-        </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="name" className="text-sm font-medium">Nome</Label>
+            <div className="relative">
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                id="name"
+                type="text"
+                placeholder="Seu nome completo"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="pl-10 h-12 rounded-xl"
+                disabled={loading}
+              />
+            </div>
+          </div>
+        </>
       )}
 
       <div className="space-y-2">

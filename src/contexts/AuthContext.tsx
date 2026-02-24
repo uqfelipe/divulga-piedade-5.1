@@ -17,7 +17,7 @@ interface AuthContextType {
   user: AppUser | null;
   isLoading: boolean;
   loginMethod: 'email' | 'auth0' | null;
-  signUpWithEmail: (email: string, password: string, name: string) => Promise<{
+  signUpWithEmail: (email: string, password: string, name: string, avatarUrl?: string) => Promise<{
     error: any | null;
     needsVerification: boolean;
   }>;
@@ -233,18 +233,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   // --- Email/Password methods (Supabase Auth native) ---
 
-  const signUpWithEmail = async (email: string, password: string, name: string) => {
+  const signUpWithEmail = async (email: string, password: string, name: string, avatarUrl?: string) => {
     try {
+      const metadata: Record<string, string> = {
+        name,
+        full_name: name,
+        sign_up_method: 'email',
+      };
+      if (avatarUrl) {
+        metadata.avatar_url = avatarUrl;
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: window.location.origin,
-          data: {
-            name,
-            full_name: name,
-            sign_up_method: 'email',
-          },
+          data: metadata,
         },
       });
 
