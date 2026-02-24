@@ -21,7 +21,7 @@ const CreateSellItemCard: React.FC = () => {
   const { toast } = useToast();
   const pendingCount = usePendingPaymentsCount();
   
-  const displayName = user?.user_metadata?.name || user?.email?.split('@')[0] || "Usuário";
+  const displayName = user?.name || user?.email?.split('@')[0] || "Usuário";
   const displayAvatar = user 
     ? (profileAvatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(displayName) + '&background=random')
     : defaultAvatarImg;

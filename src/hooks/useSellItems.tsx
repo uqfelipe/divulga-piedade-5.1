@@ -140,7 +140,7 @@ export const useSellItems = () => {
         price: finalPrice,
         user_id: user.id,
         seller_id: user.id,
-        seller_name: profileData?.name || user.user_metadata?.name || user.email?.split('@')[0] || 'Anônimo',
+        seller_name: profileData?.name || user.name || user.email?.split('@')[0] || 'Anônimo',
         seller_avatar: profileData?.avatar_url || null,
       };
 

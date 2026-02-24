@@ -10,9 +10,10 @@ const SUPABASE_PROJECT_ID = import.meta.env.VITE_SUPABASE_PROJECT_ID;
  */
 async function uploadParaImgBBViaEdgeFunction(file: File): Promise<string | null> {
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.access_token) {
-      logger.warn('[Upload] Sem sessão ativa, pulando ImgBB');
+    // With Third-Party Auth, the Clerk JWT is auto-injected by the Supabase client
+    const token = await (window as any).Clerk?.session?.getToken();
+    if (!token) {
+      logger.warn('[Upload] Sem sessão Clerk ativa, pulando ImgBB');
       return null;
     }
 
@@ -24,7 +25,7 @@ async function uploadParaImgBBViaEdgeFunction(file: File): Promise<string | null
     const response = await fetch(functionUrl, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${session.access_token}`,
+        Authorization: `Bearer ${token}`,
       },
       body: formData,
     });

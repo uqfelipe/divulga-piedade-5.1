@@ -1,33 +1,10 @@
 
-import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
-import { User, Session } from "@supabase/supabase-js";
+import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { cleanLogout } from '@/utils/cleanLogout';
 import { logger } from '@/utils/logger';
 import { useAuth as useClerkAuth, useUser as useClerkUser, useSignIn, useSignUp } from "@clerk/clerk-react";
-
-// Helper to call the Clerk Auth Bridge edge function
-const callClerkBridge = async (clerkToken: string, mode: 'google' | 'email'): Promise<{
-  access_token: string;
-  refresh_token: string;
-  expires_in: number;
-  user_id: string;
-}> => {
-  const { data, error } = await supabase.functions.invoke('clerk-auth-bridge', {
-    body: { clerkToken, mode },
-  });
-
-  if (error) {
-    throw new Error(error.message || 'Erro na ponte de autenticação');
-  }
-
-  if (data?.error) {
-    throw new Error(data.error);
-  }
-
-  return data;
-};
 
 // Função para obter o IP do usuário
 const getUserIP = async (): Promise<string | null> => {
@@ -56,9 +33,15 @@ const updateUserIP = async (userId: string) => {
   }
 };
 
+export interface AppUser {
+  id: string;
+  email: string | null;
+  name: string | null;
+  avatarUrl: string | null;
+}
+
 interface AuthContextType {
-  user: User | null;
-  session: Session | null;
+  user: AppUser | null;
   isLoading: boolean;
   signInWithEmailPassword: (email: string, password: string) => Promise<{
     error: any | null;
@@ -94,111 +77,44 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<AppUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
-  
-  const bridgingRef = useRef(false);
 
   // Clerk hooks
-  const { isSignedIn, isLoaded: isClerkLoaded, getToken: getClerkToken, signOut: clerkSignOut } = useClerkAuth();
+  const { isSignedIn, isLoaded: isClerkLoaded, signOut: clerkSignOut } = useClerkAuth();
   const { user: clerkUser } = useClerkUser();
   const { signIn, setActive: setSignInActive } = useSignIn();
   const { signUp, setActive: setSignUpActive } = useSignUp();
 
-  // With real Supabase sessions, autoRefreshToken handles refresh natively.
-  // No manual scheduleTokenRefresh needed.
-
-  // Bridge Clerk session to Supabase
-  const bridgeToSupabase = useCallback(async () => {
-    if (bridgingRef.current) return;
-    bridgingRef.current = true;
-
-    try {
-      const clerkToken = await getClerkToken();
-      if (!clerkToken) {
-        logger.error('No Clerk token available');
-        setIsLoading(false);
-        bridgingRef.current = false;
-        return;
-      }
-
-      const bridgeData = await callClerkBridge(clerkToken, 'google');
-
-      await supabase.auth.setSession({
-        access_token: bridgeData.access_token,
-        refresh_token: bridgeData.refresh_token,
-      });
-
-      // Real Supabase sessions auto-refresh via autoRefreshToken
-    } catch (err) {
-      logger.error('Bridge to Supabase failed:', err);
-      setIsLoading(false);
-    } finally {
-      bridgingRef.current = false;
-    }
-  }, [getClerkToken]);
-
-  // Listen for Supabase auth state changes
-  useEffect(() => {
-    let mounted = true;
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!mounted) return;
-
-      setSession(session);
-      setUser(session?.user ?? null);
-
-      if (event === 'SIGNED_OUT') {
-        navigate('/login');
-      }
-
-      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
-        setTimeout(() => {
-          updateUserIP(session.user.id);
-        }, 0);
-      }
-
-      setIsLoading(false);
-    });
-
-    supabase.auth.getSession()
-      .then(({ data: { session } }) => {
-        if (!mounted) return;
-        setSession(session);
-        setUser(session?.user ?? null);
-        // Don't set isLoading false yet if Clerk is still loading
-        if (isClerkLoaded && !isSignedIn) {
-          setIsLoading(false);
-        } else if (session) {
-          setIsLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (!mounted) return;
-        logger.error('Auth initialization error:', err);
-        setIsLoading(false);
-      });
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, [navigate, isClerkLoaded, isSignedIn]);
-
-  // When Clerk auth state changes, bridge to Supabase
+  // Derive user state from Clerk
   useEffect(() => {
     if (!isClerkLoaded) return;
 
-    if (isSignedIn && clerkUser && !session) {
-      bridgeToSupabase();
-    }
+    if (isSignedIn && clerkUser) {
+      const appUser: AppUser = {
+        id: clerkUser.id,
+        email: clerkUser.primaryEmailAddress?.emailAddress ?? null,
+        name: clerkUser.fullName ?? clerkUser.firstName ?? null,
+        avatarUrl: clerkUser.imageUrl ?? null,
+      };
+      setUser(appUser);
+      setIsLoading(false);
 
-    if (!isSignedIn && isClerkLoaded && !session) {
+      // Provision profile in Supabase on first access
+      supabase.rpc('get_my_uid').then(({ error }) => {
+        if (error) {
+          logger.error('Error provisioning profile via get_my_uid:', error);
+        }
+      });
+
+      // Update IP
+      updateUserIP(clerkUser.id);
+    } else {
+      setUser(null);
       setIsLoading(false);
     }
-  }, [isSignedIn, isClerkLoaded, clerkUser, session, bridgeToSupabase]);
+  }, [isSignedIn, isClerkLoaded, clerkUser]);
 
   const signInWithEmailPassword = async (email: string, password: string) => {
     try {
@@ -215,7 +131,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (result.status === 'complete' && result.createdSessionId) {
         await setSignInActive!({ session: result.createdSessionId });
-        // Bridge will be triggered by the effect watching isSignedIn
         return { error: null, data: result };
       }
 
@@ -286,7 +201,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       // May need email verification
       if (result.status === 'missing_requirements') {
-        // Prepare email verification
         await result.prepareEmailAddressVerification({ strategy: 'email_code' });
         return { error: null, data: { needsVerification: true, signUp: result } };
       }
@@ -304,7 +218,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const resetPassword = async (email: string) => {
     try {
       setIsLoading(true);
-      // Use the existing send-recovery-email edge function (independent of auth provider)
       const { data, error } = await supabase.functions.invoke("send-recovery-email", {
         body: { email: email.toLowerCase().trim() }
       });
@@ -353,7 +266,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const value = {
     user,
-    session,
     isLoading,
     signInWithEmailPassword,
     signInWithGoogle,

@@ -280,7 +280,7 @@ const CreateSellItem: React.FC = () => {
       }
 
       // Buscar dados do perfil para o anúncio
-      const sellerName = profile?.name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'Anônimo';
+      const sellerName = profile?.name || user?.name || user?.email?.split('@')[0] || 'Anônimo';
       const sellerAvatar = profile?.avatar_url || null;
 
       // Preparar dados do anúncio

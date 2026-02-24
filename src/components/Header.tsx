@@ -57,7 +57,7 @@ const Header: React.FC<HeaderProps> = ({
   const { isAdmin } = useUserRole();
   const { hasBusiness } = useHasStore();
   
-  const displayName = userName || user?.user_metadata?.name || 'Usuário';
+  const displayName = userName || user?.name || 'Usuário';
   const userEmail = user?.email || '';
   const displayAvatar = user 
     ? (avatarUrl || profileAvatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(displayName) + '&background=random')
