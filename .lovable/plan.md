@@ -1,45 +1,71 @@
 
-# Corrigir Login Auth0: Token Opaco vs JWT
+
+# Corrigir auth0-bridge: updateUser não é função
 
 ## Problema
 
-O `Auth0Provider` no `App.tsx` esta configurado com `audience: "https://cdowwstpzmyyiacuwpti.supabase.co"`. Quando voce define um `audience`, o Auth0 retorna um **access token opaco** (nao e um JWT), a menos que exista uma API registrada no painel do Auth0 com essa mesma URL.
+O login no Auth0 funciona (usuarios aparecem no painel Auth0), mas a bridge falha ao tentar criar a sessão Supabase. O erro nos logs é:
 
-O `AuthContext.tsx` chama `getAccessTokenSilently()` que retorna esse token opaco e envia para a bridge. A bridge tenta validar como JWT e falha com "Invalid JWT format".
+```
+adminClient.auth.admin.updateUser is not a function
+```
 
-## Solucao
+Isso acontece porque a versão do `@supabase/supabase-js` importada via `esm.sh` (sem versão exata) não expõe o método `updateUser`. Além disso, o `listUsers({ perPage: 1000 })` é ineficiente.
 
-Usar `getIdTokenClaims()` em vez de `getAccessTokenSilently()`. O **ID Token** do Auth0 e sempre um JWT valido com as claims do usuario (email, name, picture) -- exatamente o que a bridge precisa.
+## Solução
 
-## Alteracoes
+Reescrever a edge function `auth0-bridge` com as seguintes correções:
 
-### 1. `src/contexts/AuthContext.tsx` (linha ~132)
+### 1. Fixar versão do Supabase JS
 
 Trocar:
 ```
-const auth0Token = await getAccessTokenSilently();
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 ```
 Por:
 ```
-const claims = await getIdTokenClaims();
-if (!claims?.__raw) {
-  logger.error('No ID token available');
-  setIsLoading(false);
-  return;
-}
-const auth0Token = claims.__raw;
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 ```
 
-E atualizar o destructuring do `useAuth0()` para incluir `getIdTokenClaims` em vez de (ou alem de) `getAccessTokenSilently`.
+### 2. Buscar usuario pelo email na tabela `profiles` (em vez de listUsers)
 
-### 2. `src/App.tsx` (opcional mas recomendado)
+Em vez de listar todos os usuários do Auth, consultar a tabela `profiles` pelo email usando o service role client. Isso é mais rápido e escala.
 
-Remover a propriedade `audience` do `Auth0Provider` pois nao e necessaria para a ponte funcionar. O ID token nao depende de audience.
+### 3. Remover chamada a `updateUser` para usuarios existentes
 
-## Resultado
+Se o usuário já existe, não precisa atualizar metadata -- basta gerar a sessão diretamente. O trigger `handle_new_user` já cuida de manter o perfil atualizado.
 
-1. Apos login no Google via Auth0, o SDK retorna o ID Token (JWT)
-2. O frontend envia o JWT para a bridge
-3. A bridge valida o JWT com JWKS, extrai email/name/picture
-4. A bridge cria/encontra o usuario Supabase e retorna a sessao
-5. O header mostra o avatar do usuario em vez de "Fazer Login"
+### 4. Tratar erro de usuario duplicado no `createUser`
+
+Se o `createUser` falhar porque o email já existe (race condition ou usuário criado por outro método), buscar o usuário existente e prosseguir.
+
+## Arquivo editado
+
+- `supabase/functions/auth0-bridge/index.ts`
+
+## Fluxo corrigido
+
+```text
+Auth0 JWT recebido
+       |
+  Validar via JWKS
+       |
+  Extrair email do payload
+       |
+  Buscar na tabela profiles pelo email
+       |
+  +-- Encontrou? --> Usar o ID existente
+  |
+  +-- Nao encontrou? --> createUser no Supabase Auth
+       |
+  generateLink (magiclink) com o email
+       |
+  verifyOtp para obter session tokens
+       |
+  Retornar access_token + refresh_token
+```
+
+## Resultado esperado
+
+Apos a correção, os usuários que fazem login pelo Auth0 (Google) terão a sessão Supabase criada corretamente, e o app mostrará o avatar/nome no header em vez de "Fazer Login".
+
