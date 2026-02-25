@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import SocialLoginButtons from "@/components/auth/SocialLoginButtons";
 import EmailLoginForm from "@/components/auth/EmailLoginForm";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 
 const Login = () => {
   const { user } = useAuth();
@@ -51,20 +51,32 @@ const Login = () => {
           </p>
         </div>
 
-        {/* Social Login First */}
-        <SocialLoginButtons />
+        <AnimatePresence>
+          {mode === "login" && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.3 }}
+              className="space-y-7 overflow-hidden"
+            >
+              {/* Social Login */}
+              <SocialLoginButtons />
 
-        {/* Separator */}
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-border/40" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-3 text-muted-foreground tracking-wider">
-              ou continue com e-mail
-            </span>
-          </div>
-        </div>
+              {/* Separator */}
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-border/40" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-background px-3 text-muted-foreground tracking-wider">
+                    ou continue com e-mail
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Email/Password Form */}
         <EmailLoginForm
