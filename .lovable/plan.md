@@ -1,71 +1,139 @@
 
 
-# Refinamento do Modo Escuro
+# Selecao de Cidade Obrigatoria no Cadastro e Primeiro Acesso Social
 
-## Diagnostico
+## Resumo
 
-O modo escuro atual tem varios problemas visuais que fazem a interface parecer "flat" e sem vida comparado ao modo claro:
-
-1. **Sombras eliminadas**: A regra `.dark .shadow-sm, .shadow, .shadow-md` remove TODAS as sombras e substitui por bordas planas - mata a profundidade visual dos cards
-2. **Accent sem personalidade**: O `--accent` no dark mode e um cinza generico (`240 3.7% 15.9%`) sem tonalidade azul, perdendo a identidade da marca
-3. **Card hover invisivel**: O `.card-hover:hover` usa `rgba(0,0,0,0.06)` que e invisivel em fundos escuros
-4. **Gradientes nao adaptados**: `.divulga-gradient-light` e `.soft-gradient` nao tem versao dark
-5. **Fundo muito escuro e plano**: O background e card sao quase iguais (`5%` vs `8%` lightness), sem separacao visual
+Adicionar uma selecao obrigatoria de cidades (multi-select) durante o cadastro por e-mail e no primeiro acesso via Google/iCloud. As opcoes sao: **Piedade de Caratinga**, **Caratinga** e **Pederneira**. O usuario pode selecionar uma ou mais cidades. Para logins sociais, ao detectar que o perfil esta incompleto (sem telefone, sem foto ou sem cidade), o usuario sera redirecionado para uma tela de completar perfil.
 
 ## Alteracoes
 
-### 1. `src/index.css` - Variaveis e regras dark mode
+### 1. Banco de dados - Nenhuma migracao necessaria
 
-**Variaveis `.dark`:**
-- `--background`: manter `240 10% 3.9%` (fundo principal bem escuro)
-- `--card`: aumentar para `240 10% 10%` (mais separacao visual do fundo)
-- `--accent`: trocar de cinza generico para azul sutil `214 30% 18%` (identidade da marca)
-- `--accent-foreground`: usar `214 70% 75%` (texto sobre accent com contraste)
-- `--border`: subir levemente para `240 5% 18%` (bordas mais visiveis)
-- `--input`: alinhar com border `240 5% 18%`
-- `--muted`: ajustar para `240 5% 14%` (mais contraste com card)
-- `--divulga-bg`: alinhar com background `240 10% 3.9%`
-- `--divulga-card`: alinhar com card `240 10% 10%`
+O campo `city` (text) na tabela `profiles` ja existe. As cidades selecionadas serao armazenadas como texto separado por virgula (ex: `"Piedade de Caratinga, Caratinga"`). Isso mantem compatibilidade total com todo o codigo existente que usa `profile.city`.
 
-**Regra de sombras dark (linhas 183-187):**
-- Remover a regra que elimina todas as sombras
-- Substituir por sombras sutis escuras: `shadow-[0_2px_8px_rgba(0,0,0,0.3)]` via CSS
-- Manter a borda sutil mas com sombra junto
+### 2. `src/components/auth/EmailLoginForm.tsx` - Adicionar selecao de cidades
 
-**Card hover dark:**
-- Adicionar `.dark .card-hover:hover` com `box-shadow: 0 4px 20px rgba(0,0,0,0.4)`
+- Adicionar um campo de multi-select com checkboxes para as 3 cidades no modo "register"
+- As cidades ficam em um array constante: `["Piedade de Caratinga", "Caratinga", "Pederneira"]`
+- Estado: `selectedCities: string[]`
+- Validacao: pelo menos 1 cidade selecionada
+- Visual: checkboxes estilizados com `@radix-ui/react-checkbox` (ja instalado)
+- As cidades selecionadas sao passadas como metadados no `signUp` via `user_metadata.city`
+- Atualizar a chamada `signUpWithEmail` para aceitar um parametro `city` e incluir nos metadados
 
-**Gradientes dark:**
-- `.dark .divulga-gradient-light`: gradient com tons escuros do azul
-- `.dark .soft-gradient`: gradient sutil com tons da marca
+### 3. `src/contexts/AuthContext.tsx` - Passar cidade nos metadados de signup
 
-**Glow effects dark:**
-- `.dark .divulga-glow`: aumentar opacidade do glow para compensar fundo escuro
+- Atualizar `signUpWithEmail` para aceitar o parametro opcional `city: string`
+- Incluir `city` no objeto `metadata` passado ao `supabase.auth.signUp`
+- O trigger `handle_new_user` no banco ja faz upsert do perfil, mas nao lida com `city`. Precisamos atualizar o trigger.
 
-### 2. `src/components/Header.tsx` - Shadow dark mode
-- Ajustar o shadow inline para funcionar em dark: usar `dark:shadow-[0_1px_3px_rgba(0,0,0,0.3)]`
+### 4. Trigger `handle_new_user` - Atualizar para salvar cidade
 
-### 3. `src/components/BottomNavigation.tsx` - Shadow dark mode
-- Ajustar shadow do nav para dark: `dark:shadow-[0_-2px_10px_rgba(0,0,0,0.3)]`
+- Adicionar o campo `city` ao INSERT do trigger, lendo de `new.raw_user_meta_data->>'city'`
+- No ON CONFLICT, manter a logica de nao sobrescrever se ja existir (CASE WHEN ... IS NULL)
 
-### 4. `src/components/DriverCard.tsx` - Cores dark mode
-- O `bg-amber-50` do rating badge ja tem `dark:bg-amber-500/10` - OK
-- Verificar que `border-l` funciona bem com as novas cores
+### 5. Nova pagina `src/pages/CompleteSocialProfile.tsx` - Completar perfil social
 
-### 5. `src/components/businesses/BusinessCard.tsx` - Cores dark mode
-- O status badge `text-green-600` ja tem `dark:text-green-400` - OK  
-- Garantir que `border-border/50` fica visivel com o novo valor de border
+Pagina exibida para usuarios de login social que ainda nao tem telefone, foto ou cidade preenchidos. Campos:
 
-### 6. `src/components/news/NewsCard.tsx` - Card dark hover
-- O `hover:shadow-xl` precisa funcionar em dark mode com a remocao da regra que mata sombras
+- **Foto de perfil** (se nao tiver `avatar_url`) - upload com camera
+- **Telefone/WhatsApp** (obrigatorio se nao preenchido) - input com mascara
+- **Cidades** (obrigatorio) - multi-select com checkboxes
+- Botao "Salvar e Continuar"
 
-## Resumo de arquivos
+Ao salvar, atualiza o perfil no Supabase e redireciona para a home.
 
-| Arquivo | Alteracao |
-|---------|-----------|
-| `src/index.css` | Variaveis dark, regra de sombras, gradientes dark, hover dark |
-| `src/components/Header.tsx` | Shadow compativel com dark |
-| `src/components/BottomNavigation.tsx` | Shadow compativel com dark |
+### 6. `src/routes/index.tsx` - Adicionar rota
 
-Total: 3 arquivos
+- Adicionar rota `/complete-social-profile` como ProtectedRoute
+- Importar `CompleteSocialProfile` via lazy loading
+
+### 7. `src/contexts/AuthContext.tsx` - Redirecionar apos login social
+
+- Apos o bridge completar com sucesso (dentro do `callBridge`), verificar se o perfil do usuario esta completo (tem whatsapp e city)
+- Se incompleto, fazer `navigate('/complete-social-profile')` automaticamente
+- A verificacao sera feita consultando o perfil no Supabase logo apos o bridge
+
+### 8. Componente reutilizavel `src/components/auth/CityMultiSelect.tsx`
+
+Componente de multi-select de cidades reutilizado tanto no `EmailLoginForm` quanto no `CompleteSocialProfile`:
+
+- Lista de checkboxes com as 3 cidades
+- Prop `value: string[]` e `onChange: (cities: string[]) => void`
+- Visual consistente com o design system (checkboxes Radix, labels, espacamento 8pt)
+
+## Fluxo do usuario
+
+### Cadastro por e-mail:
+```text
+Tela de Login -> Modo "Criar conta"
+  -> Foto (obrigatoria)
+  -> Nome
+  -> Selecionar cidades (checkboxes, min 1)
+  -> E-mail
+  -> Senha
+  -> "Criar conta"
+  -> Verificar e-mail
+```
+
+### Login social (primeira vez):
+```text
+Login Google/Apple -> Auth0 Bridge -> Sessao criada
+  -> Verificar perfil: falta telefone/foto/cidade?
+    -> SIM: Redirecionar para /complete-social-profile
+      -> Preencher campos faltantes
+      -> "Salvar e Continuar" -> Home
+    -> NAO: Home (normal)
+```
+
+## Detalhes tecnicos
+
+### Armazenamento no banco
+- Campo `city` (text) recebe as cidades selecionadas separadas por virgula
+- Exemplo: `"Piedade de Caratinga, Caratinga"`
+- Funcoes existentes como `isSellProfileComplete` e `isGameProfileComplete` continuam funcionando pois verificam `hasValue(profile.city)`
+
+### Trigger atualizado
+```sql
+ALTER FUNCTION public.handle_new_user() ...
+-- Adiciona:
+city = NULLIF(TRIM(new.raw_user_meta_data->>'city'), '')
+-- No ON CONFLICT:
+city = CASE 
+  WHEN profiles.city IS NULL AND EXCLUDED.city IS NOT NULL 
+  THEN EXCLUDED.city 
+  ELSE profiles.city 
+END
+```
+
+### Verificacao de perfil social incompleto
+```typescript
+// Apos bridge, buscar perfil
+const { data: profileData } = await supabase
+  .from('profiles')
+  .select('whatsapp, city, avatar_url')
+  .eq('id', userId)
+  .maybeSingle();
+
+const needsCompletion = !profileData?.whatsapp || !profileData?.city;
+const needsAvatar = !profileData?.avatar_url;
+
+if (needsCompletion || needsAvatar) {
+  navigate('/complete-social-profile');
+}
+```
+
+## Arquivos alterados
+
+| Arquivo | Tipo |
+|---------|------|
+| `src/components/auth/CityMultiSelect.tsx` | Novo componente |
+| `src/components/auth/EmailLoginForm.tsx` | Adicionar selecao de cidades |
+| `src/contexts/AuthContext.tsx` | Parametro city no signup + redirect social |
+| `src/pages/CompleteSocialProfile.tsx` | Nova pagina |
+| `src/routes/index.tsx` | Nova rota |
+| Trigger `handle_new_user` | Migracao SQL |
+
+Total: 5 arquivos + 1 migracao SQL
 
