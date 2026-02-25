@@ -1,7 +1,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { cityToDisplay } from "@/utils/cityHelpers";
+import { cityToDisplay, parseCityFromDb } from "@/utils/cityHelpers";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfileActions } from "@/hooks/profile/useProfileActions";
 import { useProfileData } from "@/hooks/profile/useProfileData";
@@ -16,7 +16,8 @@ import { logger } from "@/utils/logger";
 import { formatPhoneNumber as formatPhone, unformatPhoneNumber as unformatPhone } from "@/utils/phoneValidator";
 import { useWhatsAppAvatar } from "@/hooks/profile/useWhatsAppAvatar";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Camera, Mail, ShieldCheck, MessageCircle, LogOut, ChevronRight, BadgeCheck, Edit, Check, X, Clock, Crown, MessageCircleMore, Megaphone } from "lucide-react";
+import { Camera, Mail, ShieldCheck, MessageCircle, LogOut, ChevronRight, BadgeCheck, Edit, Check, X, Clock, Crown, MessageCircleMore, Megaphone, MapPin } from "lucide-react";
+import CityMultiSelect from "@/components/auth/CityMultiSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VerifiedBadge } from "@/components/common/VerifiedBadge";
@@ -56,6 +57,11 @@ const Profile = () => {
   const [isUpdatingUsername, setIsUpdatingUsername] = useState(false);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const { isChecking, isAvailable, validationError, checkAvailability, resetValidation } = useUsernameValidation(user?.id);
+
+  // City editing
+  const [isEditingCity, setIsEditingCity] = useState(false);
+  const [editCities, setEditCities] = useState<string[]>([]);
+  const [isUpdatingCity, setIsUpdatingCity] = useState(false);
 
   // Logout
   const [showLogoutAlert, setShowLogoutAlert] = useState(false);
@@ -439,6 +445,43 @@ const Profile = () => {
                 <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
                   <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
                   <span className="text-sm text-foreground truncate">{displayProfile.email}</span>
+                </div>
+
+                {/* City editable */}
+                <div className="flex items-center gap-3 bg-muted/50 rounded-xl px-4 py-3 border border-border/50">
+                  <MapPin className="w-4 h-4 text-muted-foreground shrink-0" />
+                  {isEditingCity ? (
+                    <div className="flex flex-col gap-2 flex-1 min-w-0">
+                      <CityMultiSelect
+                        value={editCities}
+                        onChange={setEditCities}
+                        disabled={isUpdatingCity}
+                      />
+                      <div className="flex items-center gap-1 justify-end">
+                        <Button size="icon" variant="ghost" className="h-6 w-6 text-green-600 shrink-0" disabled={isUpdatingCity || editCities.length === 0} onClick={async () => {
+                          if (!user) return;
+                          setIsUpdatingCity(true);
+                          try {
+                            const { error } = await supabase.from('profiles').update({ city: editCities as any }).eq('id', user.id);
+                            if (error) throw error;
+                            sonnerToast.success("Cidade atualizada!");
+                            refetch();
+                          } catch { sonnerToast.error("Erro ao atualizar."); } finally {
+                            setIsUpdatingCity(false);
+                            setIsEditingCity(false);
+                          }
+                        }}><Check className="w-3.5 h-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-6 w-6 text-destructive shrink-0" onClick={() => setIsEditingCity(false)} disabled={isUpdatingCity}><X className="w-3.5 h-3.5" /></Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <span className="text-sm text-foreground truncate">{cityToDisplay(profile?.city) || "Adicionar cidade"}</span>
+                      <button onClick={() => { setEditCities(parseCityFromDb(profile?.city)); setIsEditingCity(true); }} className="p-0.5 text-muted-foreground hover:text-primary transition-colors shrink-0 ml-auto">
+                        <Edit className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
