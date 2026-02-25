@@ -9,6 +9,7 @@ import { useUserAvatar } from '@/hooks/useUserAvatar';
 import { useSEO } from '@/hooks/useSEO';
 import { useHomeData } from '@/hooks/useHomeData';
 import LazySection from '../components/common/LazySection';
+import AnimatedSection from '../components/common/AnimatedSection';
 
 import BusinessSection from '../components/home/BusinessSection';
 import DriversSection, { VehicleFilter } from '../components/home/DriversSection';
@@ -38,38 +39,54 @@ const Index = () => {
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
         <Header userName={user?.name || "Usuário"} avatarUrl={avatarUrl} />
         <SearchBar />
-        <Suspense fallback={<div className="mb-8 mt-4" style={{ minHeight: '200px' }}><Skeleton className="h-44 w-full rounded-xl" /></div>}>
-          <RandomAdvertisement />
-        </Suspense>
-        {isLoadingBusinesses ? (
-          <div style={{ minHeight: '280px' }}>
-            <Skeleton className="h-64 w-full rounded-xl mb-8" />
-          </div>
-        ) : (
-          <BusinessSection 
-            businesses={businesses} 
-            isFavorite={isFavorite} 
-            onFavoriteToggle={handleFavoriteToggle} 
-          />
-        )}
-        <Suspense fallback={null}>
-          <PharmacyShiftSection />
-        </Suspense>
-        <Suspense fallback={<div className="mb-6" style={{ minHeight: '280px' }}><Skeleton className="h-48 w-full rounded-xl" /></div>}>
-          <HomeBusScheduleSection />
-        </Suspense>
-        <DriversSection vehicleFilter={vehicleFilter} setVehicleFilter={setVehicleFilter} />
+        <AnimatedSection delay={0}>
+          <Suspense fallback={<div className="mb-8 mt-4" style={{ minHeight: '200px' }}><Skeleton className="h-44 w-full rounded-xl" /></div>}>
+            <RandomAdvertisement />
+          </Suspense>
+        </AnimatedSection>
+        <AnimatedSection delay={0.1}>
+          {isLoadingBusinesses ? (
+            <div style={{ minHeight: '280px' }}>
+              <Skeleton className="h-64 w-full rounded-xl mb-8" />
+            </div>
+          ) : (
+            <BusinessSection 
+              businesses={businesses} 
+              isFavorite={isFavorite} 
+              onFavoriteToggle={handleFavoriteToggle} 
+            />
+          )}
+        </AnimatedSection>
+        <AnimatedSection delay={0.05}>
+          <Suspense fallback={null}>
+            <PharmacyShiftSection />
+          </Suspense>
+        </AnimatedSection>
+        <AnimatedSection delay={0.05}>
+          <Suspense fallback={<div className="mb-6" style={{ minHeight: '280px' }}><Skeleton className="h-48 w-full rounded-xl" /></div>}>
+            <HomeBusScheduleSection />
+          </Suspense>
+        </AnimatedSection>
+        <AnimatedSection>
+          <DriversSection vehicleFilter={vehicleFilter} setVehicleFilter={setVehicleFilter} />
+        </AnimatedSection>
         {user && (
-          <LazySection minHeight="280px" className="mb-6">
-            <UsersSection />
-          </LazySection>
+          <AnimatedSection>
+            <LazySection minHeight="280px" className="mb-6">
+              <UsersSection />
+            </LazySection>
+          </AnimatedSection>
         )}
-        <LazySection minHeight="280px" className="mb-6">
-          <NewsSection />
-        </LazySection>
-        <LazySection minHeight="280px" className="mb-6">
-          <SellItemsSection />
-        </LazySection>
+        <AnimatedSection>
+          <LazySection minHeight="280px" className="mb-6">
+            <NewsSection />
+          </LazySection>
+        </AnimatedSection>
+        <AnimatedSection>
+          <LazySection minHeight="280px" className="mb-6">
+            <SellItemsSection />
+          </LazySection>
+        </AnimatedSection>
       </main>
       <ScrollToTop />
       <BottomNavigation />
