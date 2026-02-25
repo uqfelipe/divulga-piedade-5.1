@@ -426,7 +426,7 @@ const CreateSellItem: React.FC = () => {
                     name="itemType"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Tipo de anúncio</FormLabel>
+                        <FormLabel>Tipo de anúncio <span className="text-destructive">*</span></FormLabel>
                         <RadioGroup
                           onValueChange={field.onChange}
                           defaultValue={field.value}
@@ -471,7 +471,7 @@ const CreateSellItem: React.FC = () => {
                     name="title"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Título do anúncio</FormLabel>
+                        <FormLabel>Título do anúncio <span className="text-destructive">*</span></FormLabel>
                         <FormControl>
                           <Input {...field} />
                         </FormControl>
@@ -487,7 +487,7 @@ const CreateSellItem: React.FC = () => {
                       name="price"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Preço (R$)</FormLabel>
+                          <FormLabel>Preço (R$) <span className="text-destructive">*</span></FormLabel>
                           <FormControl>
                             <Input 
                               type="text"
@@ -514,7 +514,7 @@ const CreateSellItem: React.FC = () => {
                     name="location"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Localização</FormLabel>
+                        <FormLabel>Localização <span className="text-destructive">*</span></FormLabel>
                         <FormControl>
                           <Input {...field} placeholder="Bairro, cidade" />
                         </FormControl>
@@ -540,7 +540,7 @@ const CreateSellItem: React.FC = () => {
                     name="whatsapp"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>WhatsApp para contato</FormLabel>
+                        <FormLabel>WhatsApp para contato <span className="text-destructive">*</span></FormLabel>
                         <FormControl>
                           <Input 
                             {...field}
@@ -563,7 +563,7 @@ const CreateSellItem: React.FC = () => {
                     name="description"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Descrição completa</FormLabel>
+                        <FormLabel>Descrição completa <span className="text-destructive">*</span></FormLabel>
                         <FormControl>
                           <Textarea 
                             {...field}
@@ -578,7 +578,7 @@ const CreateSellItem: React.FC = () => {
                   {/* Image upload area */}
                   <div className="space-y-2">
                     <Label htmlFor="item-images">
-                      Imagens ({selectedImages.length + existingImageUrls.length}/5) - Mínimo 1
+                      Imagens ({selectedImages.length + existingImageUrls.length}/5) - Mínimo 1 <span className="text-destructive">*</span>
                     </Label>
                     
                     {/* Existing images from pending payment */}
