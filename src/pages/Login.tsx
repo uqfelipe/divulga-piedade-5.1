@@ -36,11 +36,23 @@ const Login = () => {
       >
         {/* Logo */}
         <div className="text-center space-y-2">
-          <Link to="/">
-            <h1 className="font-sans text-3xl font-extrabold tracking-tight bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-              Divulga Piedade
-            </h1>
-          </Link>
+          <AnimatePresence>
+            {mode === "login" && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3 }}
+                className="overflow-hidden"
+              >
+                <Link to="/">
+                  <h1 className="font-sans text-3xl font-extrabold tracking-tight bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+                    Divulga Piedade
+                  </h1>
+                </Link>
+              </motion.div>
+            )}
+          </AnimatePresence>
           <p className="text-lg font-semibold text-foreground">
             {mode === "login" ? "Bem-vindo de volta 👋" : "Crie sua conta ✨"}
           </p>
