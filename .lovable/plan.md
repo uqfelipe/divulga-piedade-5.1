@@ -1,40 +1,51 @@
 
+## Adicionar CityMultiSelect nos anuncios (sell_items)
 
-## Corrigir validacao de perfil no botao "Anunciar Item"
+### Resumo
+Permitir que o usuario selecione em quais cidades o anuncio deve aparecer, usando o componente `CityMultiSelect` ja existente. A coluna `city` sera adicionada na tabela `sell_items` como `jsonb` (mesmo padrao da tabela `profiles`).
 
-### Problema
-Quando o usuario clica em "Anunciar Item" na pagina `/sell-items`, o componente `CreateSellItemCard` verifica se o perfil tem WhatsApp e foto. Porem, se os dados do perfil ainda estao carregando (`profile` e `null`/`undefined`), a verificacao falha e redireciona o usuario para `/complete-sell-profile` mesmo que ele ja tenha esses dados preenchidos.
+### Mudancas no banco de dados
 
-### Solucao
-Adicionar verificacao do estado de carregamento (`isLoading`) antes de validar os campos do perfil. Se os dados ainda estao carregando, aguardar antes de tomar a decisao.
-
-### Mudanca
-
-**`src/components/sellItems/CreateSellItemCard.tsx`**
-
-- Extrair `isLoading` do hook `useProfileData()`
-- Na funcao `handleNavigateToCreateSellItem`, antes de verificar WhatsApp e avatar:
-  - Se `isLoading` for `true`, exibir um toast informativo pedindo para aguardar e retornar sem redirecionar
-  - Somente validar os campos quando `profile` ja estiver carregado
-
+**Migracao SQL**: Adicionar coluna `city` (jsonb) na tabela `sell_items`
 ```text
-Antes:
-  const { profile } = useProfileData();
-  ...
-  const hasWhatsapp = profile?.whatsapp ...
-  const hasAvatar = profile?.avatar_url ...
-
-Depois:
-  const { profile, isLoading: profileLoading } = useProfileData();
-  ...
-  if (profileLoading) {
-    toast({ title: "Aguarde", description: "Carregando seus dados..." });
-    return;
-  }
-  const hasWhatsapp = profile?.whatsapp ...
-  const hasAvatar = profile?.avatar_url ...
+ALTER TABLE sell_items ADD COLUMN city jsonb;
 ```
 
-### Arquivo editado
-- `src/components/sellItems/CreateSellItemCard.tsx` (unica mudanca)
+### Mudancas no codigo
 
+**1. `src/pages/CreateSellItem.tsx`**
+- Importar `CityMultiSelect`
+- Adicionar estado `selectedCities` (inicializado com dados do perfil do usuario ou do `editingData`)
+- Inserir o componente `CityMultiSelect` no formulario, entre o campo "Localizacao" e o campo "WhatsApp"
+- Incluir `city: selectedCities` no objeto `sellItemData` enviado para publicacao/pagamento
+- Incluir `city: selectedCities` no insert direto (usuarios verificados/admins)
+- Validar que pelo menos uma cidade foi selecionada antes de submeter
+
+**2. `src/hooks/useSellItems.tsx`**
+- Adicionar `city` a interface `SellItem`
+- Incluir `city` no `createSellItem` quando fizer o insert
+
+**3. `src/types/sellItem.ts`**
+- Adicionar campo `city: string[] | null` ao tipo
+
+**4. `src/pages/SellItemPayment.tsx`**
+- Garantir que `city` e passado no `sellItemData` ao criar o item apos pagamento confirmado
+
+**5. `supabase/functions/misticpay-webhook/index.ts`**
+- Incluir `city` ao inserir o `sell_item` apos confirmacao do pagamento via webhook
+
+### Fluxo
+
+```text
+Usuario cria anuncio
+  -> Seleciona cidades no CityMultiSelect
+  -> Dados incluem city: ["Piedade de Caratinga", "Caratinga"]
+  -> Se verificado: insert direto com city
+  -> Se nao verificado: city vai no sell_item_data do pagamento
+     -> Webhook confirma -> insert com city
+```
+
+### Observacoes
+- O campo `city` sera opcional (nullable) para compatibilidade com anuncios existentes
+- Inicializacao padrao: usar as cidades do perfil do usuario como valor inicial
+- A filtragem por cidade no feed podera ser implementada futuramente como uma melhoria separada
