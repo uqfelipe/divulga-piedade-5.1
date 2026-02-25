@@ -104,7 +104,7 @@ export default function CompleteSocialProfile() {
       }
 
       const updateData: Record<string, any> = {
-        city: selectedCities as any,
+        city: selectedCities,
       };
       if (needsWhatsapp && whatsapp) {
         updateData.whatsapp = unformatPhoneNumber(whatsapp);
