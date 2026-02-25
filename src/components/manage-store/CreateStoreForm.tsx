@@ -39,7 +39,7 @@ const CreateStoreForm: React.FC<CreateStoreFormProps> = ({ onSubmit, saving }) =
   const [addressStreet, setAddressStreet] = useState('');
   const [addressNumber, setAddressNumber] = useState('');
   const [addressNeighborhood, setAddressNeighborhood] = useState('');
-  const [addressCity, setAddressCity] = useState('');
+  
   const [addressState, setAddressState] = useState('');
   const [addressZip, setAddressZip] = useState('');
   const [delivery, setDelivery] = useState(false);
@@ -112,11 +112,6 @@ const CreateStoreForm: React.FC<CreateStoreFormProps> = ({ onSubmit, saving }) =
                 </SelectContent>
             </Select>
             </div>
-            <CityMultiSelect
-              value={selectedCities}
-              onChange={setSelectedCities}
-              error={selectedCities.length === 0}
-            />
             <div>
               <Label htmlFor="description">Descrição</Label>
               <Textarea
@@ -178,15 +173,14 @@ const CreateStoreForm: React.FC<CreateStoreFormProps> = ({ onSubmit, saving }) =
               <Label htmlFor="neighborhood">Bairro</Label>
               <Input id="neighborhood" value={addressNeighborhood} onChange={e => setAddressNeighborhood(e.target.value)} />
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label htmlFor="city">Cidade</Label>
-                <Input id="city" value={addressCity} onChange={e => setAddressCity(e.target.value)} />
-              </div>
-              <div>
-                <Label htmlFor="state">Estado</Label>
-                <Input id="state" value={addressState} onChange={e => setAddressState(e.target.value)} placeholder="MG" maxLength={2} />
-              </div>
+            <CityMultiSelect
+              value={selectedCities}
+              onChange={setSelectedCities}
+              error={selectedCities.length === 0}
+            />
+            <div>
+              <Label htmlFor="state">Estado</Label>
+              <Input id="state" value={addressState} onChange={e => setAddressState(e.target.value)} placeholder="MG" maxLength={2} />
             </div>
             <div>
               <Label htmlFor="zip">CEP</Label>
