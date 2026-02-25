@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { cityToDisplay } from "@/utils/cityHelpers";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfileActions } from "@/hooks/profile/useProfileActions";
 import { useProfileData } from "@/hooks/profile/useProfileData";
@@ -70,7 +71,7 @@ const Profile = () => {
       profileActions.setAvatarUrl(profile.avatar_url || '');
       profileActions.setCpf(profile.cpf || '');
       profileActions.setWhatsapp(profile.whatsapp || '');
-      profileActions.setCity(profile.city || '');
+      profileActions.setCity(cityToDisplay(profile.city));
       profileActions.setNeighborhood(profile.neighborhood || '');
       profileActions.setStreet(profile.street || '');
       profileActions.setNumber(profile.number || '');

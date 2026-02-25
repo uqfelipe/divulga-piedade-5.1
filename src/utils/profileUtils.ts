@@ -9,11 +9,13 @@
  * - isGameProfileComplete    → era duplicada em StickHeroGame
  */
 
+import { hasCityValue } from './cityHelpers';
+
 export interface ProfileLike {
   name?: string | null;
   cpf?: string | null;
   whatsapp?: string | null;
-  city?: string | null;
+  city?: unknown;
   neighborhood?: string | null;
   bio?: string | null;
   birthday?: string | null;
@@ -55,12 +57,11 @@ export function isPublicProfileComplete(profile: ProfileLike): boolean {
   return [
     profile.name,
     profile.whatsapp,
-    profile.city,
     profile.neighborhood,
     profile.bio,
     profile.birthday,
     profile.gender,
-  ].every(hasValue);
+  ].every(hasValue) && hasCityValue(profile.city);
 }
 
 /**
@@ -73,12 +74,11 @@ export function isFullProfileComplete(profile: ProfileLike): boolean {
     profile.name,
     profile.cpf,
     profile.whatsapp,
-    profile.city,
     profile.neighborhood,
     profile.bio,
     profile.birthday,
     profile.gender,
-  ].every(hasValue);
+  ].every(hasValue) && hasCityValue(profile.city);
 }
 
 /**
@@ -90,9 +90,8 @@ export function isSellProfileComplete(profile: ProfileLike): boolean {
   return [
     profile.name,
     profile.whatsapp,
-    profile.city,
     profile.neighborhood,
-  ].every(hasValue);
+  ].every(hasValue) && hasCityValue(profile.city);
 }
 
 /**
@@ -101,5 +100,5 @@ export function isSellProfileComplete(profile: ProfileLike): boolean {
  * Campos: whatsapp, city, chave_pix
  */
 export function isGameProfileComplete(profile: ProfileLike): boolean {
-  return [profile.whatsapp, profile.city, profile.chave_pix].every(hasValue);
+  return [profile.whatsapp, profile.chave_pix].every(hasValue) && hasCityValue(profile.city);
 }

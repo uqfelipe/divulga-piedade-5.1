@@ -1405,7 +1405,7 @@ export type Database = {
         Returns: {
           avatar_url: string
           bio: string
-          city: string
+          city: Json
           cover_url: string
           created_at: string
           funcao_user: string

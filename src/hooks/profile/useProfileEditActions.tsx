@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import { validateCPF } from "@/utils/cpfValidator";
 import { formatBirthday } from "@/lib/utils";
 import { logger } from "@/utils/logger";
+import { cityToDisplay } from "@/utils/cityHelpers";
 
 export const useProfileEditActions = () => {
   const { user } = useAuth();
@@ -173,7 +174,7 @@ export const useProfileEditActions = () => {
           cpf: editCpf,
           phone: editPhone,
           whatsapp: editWhatsapp,
-          city: editCity,
+          city: (editCity.includes(',') ? editCity.split(',').map(c => c.trim()).filter(Boolean) : [editCity.trim()]) as any,
           neighborhood: editNeighborhood,
           street: editStreet,
           number: editNumber,

@@ -4,6 +4,7 @@ import { VerifiedBadge } from './common/VerifiedBadge';
 import { RoleBadge } from './common/RoleBadge';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
+import { cityToDisplay } from '@/utils/cityHelpers';
 
 interface UserCardProps {
   user: {
@@ -56,7 +57,7 @@ const UserCard: React.FC<UserCardProps> = memo(({ user, index }) => {
   const firstName = user.name.split(' ')[0];
 
   // Format location
-  const location = [user.neighborhood, user.city].filter(Boolean).join(', ');
+  const location = [user.neighborhood, cityToDisplay(user.city)].filter(Boolean).join(', ');
 
   return (
     <div 

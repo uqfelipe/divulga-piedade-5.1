@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { cityToDisplay } from "@/utils/cityHelpers";
 
 import { SellItem } from "@/hooks/useSellItems";
 import { logger } from "@/utils/logger";
@@ -14,7 +15,7 @@ export interface Profile {
   avatar_url: string | null;
   cpf: string | null;
   whatsapp: string | null;
-  city: string | null;
+  city: unknown;
   neighborhood: string | null;
   street: string | null;
   number: string | null;
@@ -124,7 +125,7 @@ export const useProfileData = () => {
     avatarUrl: profile?.avatar_url || user?.avatarUrl || "",
     cpf: profile?.cpf || "",
     whatsapp: profile?.whatsapp || "",
-    city: profile?.city || "",
+    city: cityToDisplay(profile?.city),
     neighborhood: profile?.neighborhood || "",
     street: profile?.street || "",
     number: profile?.number || "",

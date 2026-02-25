@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { parseCityFromDb, hasCityValue } from "@/utils/cityHelpers";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,12 +40,12 @@ export default function CompleteSocialProfile() {
   const existingAvatar = profile?.avatar_url || user?.avatarUrl || null;
   const needsWhatsapp = !profile?.whatsapp;
   const needsAvatar = !existingAvatar;
-  const needsCity = !profile?.city;
+  const needsCity = !hasCityValue(profile?.city);
 
   useEffect(() => {
     if (profile) {
       if (profile.whatsapp) setWhatsapp(formatPhoneNumber(profile.whatsapp));
-      if (profile.city) setSelectedCities(profile.city.split(",").map((c: string) => c.trim()).filter(Boolean));
+      if (hasCityValue(profile.city)) setSelectedCities(parseCityFromDb(profile.city));
     }
     // Set preview from existing avatar (profile or social)
     if (!avatarFile) {
@@ -102,8 +103,8 @@ export default function CompleteSocialProfile() {
         avatarUrl = `${url}?t=${Date.now()}`;
       }
 
-      const updateData: Record<string, string> = {
-        city: selectedCities.join(", "),
+      const updateData: Record<string, any> = {
+        city: selectedCities as any,
       };
       if (needsWhatsapp && whatsapp) {
         updateData.whatsapp = unformatPhoneNumber(whatsapp);
