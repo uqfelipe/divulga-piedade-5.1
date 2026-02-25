@@ -17,7 +17,7 @@ const CreateSellItemCard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { avatarUrl: profileAvatar } = useUserAvatar(user?.id);
-  const { profile } = useProfileData();
+  const { profile, isLoading: profileLoading } = useProfileData();
   const { toast } = useToast();
   const pendingCount = usePendingPaymentsCount();
   
@@ -34,6 +34,13 @@ const CreateSellItemCard: React.FC = () => {
         variant: "destructive",
       });
       navigate('/login');
+      return;
+    }
+    if (profileLoading) {
+      toast({
+        title: "Aguarde",
+        description: "Carregando seus dados...",
+      });
       return;
     }
 
