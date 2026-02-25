@@ -454,8 +454,12 @@ const Profile = () => {
                     <div className="flex flex-col gap-2 flex-1 min-w-0">
                       <CityMultiSelect
                         value={editCities}
-                        onChange={setEditCities}
+                        onChange={(cities) => {
+                          if (cities.length === 0) return;
+                          setEditCities(cities);
+                        }}
                         disabled={isUpdatingCity}
+                        error={editCities.length === 0}
                       />
                       <div className="flex items-center gap-1 justify-end">
                         <Button size="icon" variant="ghost" className="h-6 w-6 text-green-600 shrink-0" disabled={isUpdatingCity || editCities.length === 0} onClick={async () => {
