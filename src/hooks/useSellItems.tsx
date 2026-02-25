@@ -4,6 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { logger } from '@/utils/logger';
+import { parseCityFromDb } from '@/utils/cityHelpers';
+import { shouldShowSellItem } from '@/utils/sellItemCityFilter';
 
 export interface SellItem {
   id: string;
@@ -40,6 +42,21 @@ export const useSellItems = () => {
     const fetchItems = async () => {
       try {
         setLoading(true);
+
+        // Buscar cidades e role do usuário logado
+        let userCities: string[] = [];
+        let isAdminOrMod = false;
+        if (user) {
+          const [sensitiveRes, roleRes] = await Promise.all([
+            supabase.rpc('get_my_sensitive_profile_data'),
+            supabase.from('user_roles').select('role').eq('user_id', user.id),
+          ]);
+          if (sensitiveRes.data) {
+            const data = sensitiveRes.data as Record<string, unknown>;
+            userCities = parseCityFromDb(data.city);
+          }
+          isAdminOrMod = roleRes.data?.some(r => r.role === 'admin' || r.role === 'moderator') || false;
+        }
         
         const { data, error: fetchError } = await supabase
           .from('sell_items')
@@ -89,7 +106,12 @@ export const useSellItems = () => {
             };
           }) as SellItem[];
           
-          setItems(processedData);
+          // Filtrar por cidade do usuário
+          const filteredData = processedData.filter(item =>
+            shouldShowSellItem(item.city, item.seller_id, userCities, user?.id || null, isAdminOrMod)
+          );
+          
+          setItems(filteredData);
         } else {
           setItems([]);
         }
