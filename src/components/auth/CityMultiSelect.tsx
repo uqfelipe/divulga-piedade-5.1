@@ -10,9 +10,10 @@ interface CityMultiSelectProps {
   disabled?: boolean;
   error?: boolean;
   label?: string;
+  maxSelection?: number;
 }
 
-const CityMultiSelect = ({ value, onChange, disabled, error, label }: CityMultiSelectProps) => {
+const CityMultiSelect = ({ value, onChange, disabled, error, label, maxSelection }: CityMultiSelectProps) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -27,6 +28,8 @@ const CityMultiSelect = ({ value, onChange, disabled, error, label }: CityMultiS
   const toggleCity = (city: string) => {
     if (value.includes(city)) {
       onChange(value.filter((c) => c !== city));
+    } else if (maxSelection === 1) {
+      onChange([city]);
     } else {
       onChange([...value, city]);
     }

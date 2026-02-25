@@ -288,6 +288,7 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
           value={selectedCities}
           onChange={setSelectedCities}
           error={selectedCities.length === 0}
+          maxSelection={1}
         />
       </Card>
 
