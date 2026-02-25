@@ -1,0 +1,203 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { MessageCircle, Camera, Loader2 } from "lucide-react";
+import { logger } from "@/utils/logger";
+import { useAuth } from "@/contexts/AuthContext";
+import { useProfileData } from "@/hooks/profile/useProfileData";
+import LoadingScreen from "@/components/common/LoadingScreen";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import CityMultiSelect from "@/components/auth/CityMultiSelect";
+import {
+  formatPhoneNumber,
+  unformatPhoneNumber,
+  validateWhatsApp,
+} from "@/utils/phoneValidator";
+import { uploadImagem } from "@/services/uploadImage";
+
+export default function CompleteSocialProfile() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const { profile, isLoading: isLoadingProfile } = useProfileData();
+  const { toast } = useToast();
+
+  const [whatsapp, setWhatsapp] = useState("");
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [whatsappError, setWhatsappError] = useState<string | null>(null);
+  const [cityError, setCityError] = useState(false);
+
+  // Determine which fields are missing
+  const needsWhatsapp = !profile?.whatsapp;
+  const needsAvatar = !profile?.avatar_url;
+  const needsCity = !profile?.city;
+
+  useEffect(() => {
+    if (profile) {
+      if (profile.whatsapp) setWhatsapp(formatPhoneNumber(profile.whatsapp));
+      if (profile.city) setSelectedCities(profile.city.split(",").map((c: string) => c.trim()).filter(Boolean));
+      if (!avatarFile) setPreviewUrl(profile.avatar_url || "");
+    }
+  }, [profile, avatarFile]);
+
+  // If profile is complete, redirect home
+  useEffect(() => {
+    if (profile && !needsWhatsapp && !needsAvatar && !needsCity) {
+      navigate("/", { replace: true });
+    }
+  }, [profile, needsWhatsapp, needsAvatar, needsCity, navigate]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setPreviewUrl(reader.result as string);
+    reader.readAsDataURL(file);
+  };
+
+  const handleSave = async () => {
+    let hasError = false;
+
+    // Validate whatsapp if needed
+    if (needsWhatsapp) {
+      if (!whatsapp.trim()) {
+        setWhatsappError("WhatsApp é obrigatório.");
+        hasError = true;
+      } else {
+        const err = validateWhatsApp(whatsapp);
+        if (err) { setWhatsappError(err); hasError = true; }
+      }
+    }
+
+    // Validate city
+    if (selectedCities.length === 0) {
+      setCityError(true);
+      hasError = true;
+    }
+
+    // Validate avatar if needed
+    if (needsAvatar && !avatarFile) {
+      toast({ title: "Foto obrigatória", description: "Adicione uma foto de perfil.", variant: "destructive" });
+      hasError = true;
+    }
+
+    if (hasError) return;
+
+    setIsSaving(true);
+    try {
+      let avatarUrl: string | null = null;
+      if (avatarFile && user) {
+        const { url } = await uploadImagem(avatarFile, "avatars", user.id, "avatar");
+        avatarUrl = `${url}?t=${Date.now()}`;
+      }
+
+      const updateData: Record<string, string> = {
+        city: selectedCities.join(", "),
+      };
+      if (needsWhatsapp && whatsapp) {
+        updateData.whatsapp = unformatPhoneNumber(whatsapp);
+      }
+      if (avatarUrl) {
+        updateData.avatar_url = avatarUrl;
+      }
+
+      const { error } = await supabase
+        .from("profiles")
+        .update(updateData)
+        .eq("id", user?.id);
+
+      if (error) throw error;
+
+      toast({ title: "Perfil atualizado!", description: "Suas informações foram salvas." });
+      await queryClient.invalidateQueries({ queryKey: ["profile", user?.id] });
+      navigate("/", { replace: true });
+    } catch (err) {
+      logger.error("Erro ao completar perfil social:", err);
+      toast({ title: "Erro ao salvar", description: "Tente novamente.", variant: "destructive" });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  if (isLoadingProfile) return <LoadingScreen />;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5 flex items-center justify-center">
+      <div className="container max-w-md mx-auto px-4 py-8">
+        <div className="text-center mb-6">
+          <h1 className="text-2xl font-bold text-foreground">Complete seu perfil</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Preencha as informações abaixo para continuar.
+          </p>
+        </div>
+
+        <div className="bg-card rounded-2xl shadow-lg p-6 border space-y-5">
+          {/* Avatar */}
+          {needsAvatar && (
+            <div className="flex flex-col items-center gap-3">
+              <Label className="text-sm font-medium">
+                Foto de perfil <span className="text-destructive">*</span>
+              </Label>
+              <Avatar className="h-20 w-20">
+                <AvatarImage src={previewUrl} alt="Avatar" />
+                <AvatarFallback className="bg-primary/10 text-primary text-xl">
+                  {user?.name?.[0]?.toUpperCase() || "U"}
+                </AvatarFallback>
+              </Avatar>
+              <div className="relative">
+                <input type="file" id="social-avatar" className="hidden" accept="image/*" onChange={handleFileChange} disabled={isSaving} />
+                <Label htmlFor="social-avatar" className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors text-sm">
+                  <Camera className="h-4 w-4" />
+                  Adicionar Foto
+                </Label>
+              </div>
+            </div>
+          )}
+
+          {/* WhatsApp */}
+          {needsWhatsapp && (
+            <div className="space-y-2">
+              <Label htmlFor="social-whatsapp" className="flex items-center gap-2 text-sm font-medium">
+                <MessageCircle className="h-4 w-4 text-primary" />
+                WhatsApp <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="social-whatsapp"
+                type="tel"
+                placeholder="(00) 00000-0000"
+                value={whatsapp}
+                onChange={(e) => { setWhatsapp(formatPhoneNumber(e.target.value)); setWhatsappError(null); }}
+                onBlur={() => { if (whatsapp.trim()) setWhatsappError(validateWhatsApp(whatsapp)); }}
+                disabled={isSaving}
+                className={`h-12 text-base rounded-xl ${whatsappError ? "border-destructive" : ""}`}
+                inputMode="tel"
+              />
+              {whatsappError && <p className="text-xs text-destructive">{whatsappError}</p>}
+            </div>
+          )}
+
+          {/* City */}
+          <CityMultiSelect
+            value={selectedCities}
+            onChange={(v) => { setSelectedCities(v); setCityError(false); }}
+            disabled={isSaving}
+            error={cityError}
+          />
+
+          <Button onClick={handleSave} disabled={isSaving} className="w-full h-12 rounded-xl text-base font-medium">
+            {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : "Salvar e Continuar"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

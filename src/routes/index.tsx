@@ -59,6 +59,7 @@ const GameRanking = lazyWithRetry(() => import('../pages/GameRanking'));
 
 const BusinessRedirect = lazyWithRetry(() => import('../pages/BusinessRedirect'));
 const CompleteProfile = lazyWithRetry(() => import('../pages/CompleteProfile'));
+const CompleteSocialProfile = lazyWithRetry(() => import('../pages/CompleteSocialProfile'));
 const CompleteSellProfile = lazyWithRetry(() => import('../pages/CompleteSellProfile'));
 const SellItemPayment = lazyWithRetry(() => import('../pages/SellItemPayment'));
 const ManageStore = lazyWithRetry(() => import('../pages/ManageStore'));
@@ -165,6 +166,7 @@ export default function Router() {
         <Route path="/game/stick-hero" element={<Suspense fallback={<LoadingScreen />}><StickHeroGame /></Suspense>} />
         <Route path="/game/ranking" element={<Suspense fallback={<LoadingScreen />}><GameRanking /></Suspense>} />
         <Route path="/complete-profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><CompleteProfile /></Suspense></ProtectedRoute>} />
+        <Route path="/complete-social-profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><CompleteSocialProfile /></Suspense></ProtectedRoute>} />
         <Route path="/complete-sell-profile" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><CompleteSellProfile /></Suspense></ProtectedRoute>} />
         <Route path="/sell-item-payment" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><SellItemPayment /></Suspense></ProtectedRoute>} />
         <Route path="/gerenciar-loja" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><ManageStore /></Suspense></ProtectedRoute>} />
