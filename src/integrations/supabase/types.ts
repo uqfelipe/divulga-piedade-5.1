@@ -14,39 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      account_recovery: {
-        Row: {
-          avatar_url: string | null
-          created_at: string | null
-          email: string
-          encoded_password: string
-          id: string
-          name: string
-          user_id: string
-          whatsapp: string | null
-        }
-        Insert: {
-          avatar_url?: string | null
-          created_at?: string | null
-          email: string
-          encoded_password: string
-          id?: string
-          name: string
-          user_id: string
-          whatsapp?: string | null
-        }
-        Update: {
-          avatar_url?: string | null
-          created_at?: string | null
-          email?: string
-          encoded_password?: string
-          id?: string
-          name?: string
-          user_id?: string
-          whatsapp?: string | null
-        }
-        Relationships: []
-      }
       advertisements: {
         Row: {
           active: boolean | null
@@ -871,6 +838,7 @@ export type Database = {
       sell_items: {
         Row: {
           category: string | null
+          city: Json | null
           created_at: string | null
           date: string | null
           description: string | null
@@ -891,6 +859,7 @@ export type Database = {
         }
         Insert: {
           category?: string | null
+          city?: Json | null
           created_at?: string | null
           date?: string | null
           description?: string | null
@@ -911,6 +880,7 @@ export type Database = {
         }
         Update: {
           category?: string | null
+          city?: Json | null
           created_at?: string | null
           date?: string | null
           description?: string | null

@@ -27,6 +27,8 @@ import { formatPhoneNumber, phoneSchemaRequired } from '@/utils/phoneValidator';
 import { deleteStorageImages } from '@/utils/storageHelpers';
 import ElegantAlert from '@/components/common/ElegantAlert';
 import { useUserRole } from '@/hooks/useUserRole';
+import CityMultiSelect from '@/components/auth/CityMultiSelect';
+import { parseCityFromDb } from '@/utils/cityHelpers';
 import { 
   RadioGroup, 
   RadioGroupItem 
@@ -97,6 +99,10 @@ const CreateSellItem: React.FC = () => {
   const [displayPrice, setDisplayPrice] = useState<string>("");
   const [freeListingsEnabled, setFreeListingsEnabled] = useState(false);
 
+  // City selection state - initialized from editing data or user profile
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [cityError, setCityError] = useState(false);
+
   // Buscar configuração de anúncios gratuitos
   useEffect(() => {
     const fetchSettings = async () => {
@@ -128,8 +134,21 @@ const CreateSellItem: React.FC = () => {
       if (editingData.images && editingData.images.length > 0) {
         setExistingImageUrls(editingData.images);
       }
+      if (editingData.city && Array.isArray(editingData.city)) {
+        setSelectedCities(editingData.city);
+      }
     }
   }, []);
+
+  // Initialize cities from profile when not editing
+  useEffect(() => {
+    if (!isEditing && profile && selectedCities.length === 0) {
+      const profileCities = parseCityFromDb(profile.city);
+      if (profileCities.length > 0) {
+        setSelectedCities(profileCities);
+      }
+    }
+  }, [profile, isEditing]);
 
   // Watch the item type to conditionally validate price
   const watchItemType = form.watch("itemType");
@@ -226,6 +245,16 @@ const CreateSellItem: React.FC = () => {
       });
       return;
     }
+    if (selectedCities.length === 0) {
+      setCityError(true);
+      toast({
+        title: "Cidade obrigatória",
+        description: "Selecione pelo menos uma cidade para o anúncio.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setCityError(false);
     setPendingFormData(data);
     setShowConfirmAlert(true);
   };
@@ -294,6 +323,7 @@ const CreateSellItem: React.FC = () => {
         seller_name: sellerName,
         seller_avatar: sellerAvatar,
         whatsapp: data.whatsapp?.replace(/\D/g, '') || null,
+        city: selectedCities,
       };
 
       // If editing a pending payment, update the payment record
@@ -327,6 +357,7 @@ const CreateSellItem: React.FC = () => {
             seller_name: sellItemData.seller_name,
             seller_avatar: sellItemData.seller_avatar,
             whatsapp: sellItemData.whatsapp,
+            city: sellItemData.city,
             user_id: user!.id,
             seller_id: user!.id,
             is_active: true,
@@ -490,6 +521,16 @@ const CreateSellItem: React.FC = () => {
                         <FormMessage />
                       </FormItem>
                     )}
+                  />
+                  
+                  {/* City selection */}
+                  <CityMultiSelect
+                    value={selectedCities}
+                    onChange={(cities) => {
+                      setSelectedCities(cities);
+                      if (cities.length > 0) setCityError(false);
+                    }}
+                    error={cityError}
                   />
                   
                   {/* WhatsApp field */}

@@ -243,6 +243,7 @@ Deno.serve(async (req) => {
         seller_id: payment.user_id,
         seller_name: sellItemData.seller_name as string,
         seller_avatar: sellItemData.seller_avatar as string,
+        city: sellItemData.city ?? null,
       };
 
       console.log("[WEBHOOK:CREATE_ITEM]", { title: itemToCreate.title, user_id: itemToCreate.user_id, price: itemToCreate.price, item_type: itemToCreate.item_type });
