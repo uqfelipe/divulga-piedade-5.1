@@ -4,11 +4,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Mail, Lock, User, Eye, EyeOff, Camera, MapPin } from "lucide-react";
+import { Loader2, Mail, Lock, User, Eye, EyeOff, Camera } from "lucide-react";
 import { uploadImagem, validarImagem } from "@/services/uploadImage";
 import { motion, AnimatePresence } from "framer-motion";
-import { AVAILABLE_CITIES, type AvailableCity } from "@/contexts/CityContext";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface EmailLoginFormProps {
   mode: "login" | "register";
@@ -27,7 +25,6 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [selectedCity, setSelectedCity] = useState<AvailableCity | "">("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleAvatarSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -80,11 +77,6 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
             setLoading(false);
             return;
           }
-        }
-
-        // Save city to localStorage if selected
-        if (selectedCity) {
-          localStorage.setItem('selected_city', selectedCity);
         }
 
         const { error, needsVerification } = await signUpWithEmail(email, password, name, avatarUrl);
@@ -186,23 +178,6 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
                     disabled={loading}
                   />
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Cidade</Label>
-                <Select value={selectedCity} onValueChange={(v) => setSelectedCity(v as AvailableCity)}>
-                  <SelectTrigger className="h-12 rounded-xl">
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-muted-foreground" />
-                      <SelectValue placeholder="Selecione sua cidade" />
-                    </div>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {AVAILABLE_CITIES.map((city) => (
-                      <SelectItem key={city} value={city}>{city}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
             </div>
           )}

@@ -4,7 +4,6 @@ import { AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { useMaintenance } from '../contexts/MaintenanceContext';
 import { useBanCheck } from '@/hooks/useBanCheck';
-import { useCity } from '@/contexts/CityContext';
 import LoadingScreen from '../components/common/LoadingScreen';
 import AnimatedPage from '../components/AnimatedPage';
 
@@ -79,7 +78,6 @@ const Admin = lazyWithRetry(() => import('../pages/Admin'));
 const AdminDriverForm = lazyWithRetry(() => import('../pages/AdminDriverForm'));
 const Banned = lazyWithRetry(() => import('../pages/Banned'));
 const ResetPassword = lazyWithRetry(() => import('../pages/ResetPassword'));
-const SelectCity = lazyWithRetry(() => import('../pages/SelectCity'));
 
 // Protected route wrapper - redirects to login page for Auth0
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -97,14 +95,10 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 
-// Public routes that don't require city selection
-const PUBLIC_ROUTES = ['/selecionar-cidade', '/login', '/reset-password', '/politica-de-privacidade', '/politica-privacidade', '/termos-de-uso', '/termos-uso', '/banido', '/manutencao', '/install'];
-
 export default function Router() {
   const location = useLocation();
   const { isUnderMaintenance, canBypass } = useMaintenance();
   const isBanned = useBanCheck();
-  const { needsCitySelection } = useCity();
 
   // Detect Auth0 "user is blocked" error from URL params
   const searchParams = new URLSearchParams(location.search);
@@ -134,16 +128,10 @@ export default function Router() {
   if (isBanned === true && location.pathname !== '/banido') {
     return <Navigate to="/banido" replace />;
   }
-
-  // Redirect to city selection if needed
-  if (needsCitySelection && !PUBLIC_ROUTES.includes(location.pathname)) {
-    return <Navigate to="/selecionar-cidade" replace />;
-  }
   
   return (
     <AnimatePresence mode="wait" initial={false}>
       <Routes location={location} key={location.pathname}>
-        <Route path="/selecionar-cidade" element={<Suspense fallback={<LoadingScreen />}><SelectCity /></Suspense>} />
         <Route path="/banido" element={<Suspense fallback={<LoadingScreen />}><Banned /></Suspense>} />
         <Route path="/manutencao" element={<Suspense fallback={<LoadingScreen />}><Maintenance /></Suspense>} />
         <Route path="/" element={<Suspense fallback={<LoadingScreen />}><AnimatedPage><Home /></AnimatedPage></Suspense>} />

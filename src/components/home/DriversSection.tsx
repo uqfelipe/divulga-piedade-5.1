@@ -13,7 +13,6 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import { Json } from '@/integrations/supabase/types';
-import { useCity } from '@/contexts/CityContext';
 
 export type VehicleFilter = 'all' | 'Carro' | 'Moto' | 'Caminhão' | 'Van';
 
@@ -47,7 +46,6 @@ const DriversSection: React.FC<DriversSectionProps> = ({
   const [drivers, setDrivers] = useState<DbDriver[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { selectedCity } = useCity();
   
   useEffect(() => {
     async function fetchDrivers() {
@@ -58,10 +56,6 @@ const DriversSection: React.FC<DriversSectionProps> = ({
           .from('drivers_public')
           .select('*')
           .eq('available', true);
-        
-        if (selectedCity) {
-          query = query.eq('city', selectedCity);
-        }
         
         if (vehicleFilter !== 'all') {
           query = query.eq('vehicle_type', vehicleFilter);
@@ -85,7 +79,7 @@ const DriversSection: React.FC<DriversSectionProps> = ({
     }
     
     fetchDrivers();
-  }, [vehicleFilter, selectedCity]);
+  }, [vehicleFilter]);
   
   const handleFilterChange = (value: VehicleFilter) => {
     setVehicleFilter(value);

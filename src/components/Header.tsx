@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowLeft, BellDot, User, LogOut, HelpCircle, Store, Shield, Trash2, MapPin } from 'lucide-react';
+import React from 'react';
+import { ArrowLeft, BellDot, User, LogOut, HelpCircle, Store, Shield, Trash2 } from 'lucide-react';
 import { useUserRole } from '@/hooks/useUserRole';
 import { ThemeToggle } from './ThemeToggle';
 import { useAuth } from '@/contexts/AuthContext';
@@ -27,14 +27,6 @@ import { ptBR } from 'date-fns/locale';
 import { useUserAvatar } from '@/hooks/useUserAvatar';
 import { useHasStore } from '@/hooks/useHasStore';
 import defaultAvatarImg from '@/assets/default-avatar.png';
-import { useCity, AVAILABLE_CITIES } from '@/contexts/CityContext';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 
 interface HeaderProps {
   userName?: string;
@@ -64,8 +56,6 @@ const Header: React.FC<HeaderProps> = ({
   const { avatarUrl: profileAvatar } = useUserAvatar(user?.id);
   const { isAdmin } = useUserRole();
   const { hasBusiness } = useHasStore();
-  const { selectedCity, setSelectedCity } = useCity();
-  const [cityDialogOpen, setCityDialogOpen] = useState(false);
   
   const displayName = userName || user?.name || 'Usuário';
   const userEmail = user?.email || '';
@@ -113,41 +103,8 @@ const Header: React.FC<HeaderProps> = ({
           </Button>
         )}
         {!centerTitle && (
-          <div className="flex items-center gap-2">
-            <div className="font-extrabold text-lg md:text-xl text-primary cursor-pointer transition-colors hover:text-primary/80 whitespace-nowrap tracking-tight" onClick={handleTitleClick}>
-              {title}
-            </div>
-            {selectedCity && (
-              <Dialog open={cityDialogOpen} onOpenChange={setCityDialogOpen}>
-                <DialogTrigger asChild>
-                  <button className="flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors bg-accent/60 rounded-full px-2.5 py-1">
-                    <MapPin className="w-3 h-3" />
-                    <span className="max-w-[100px] truncate">{selectedCity}</span>
-                  </button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-xs">
-                  <DialogHeader>
-                    <DialogTitle>Trocar cidade</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-2 pt-2">
-                    {AVAILABLE_CITIES.map((city) => (
-                      <button
-                        key={city}
-                        onClick={() => { setSelectedCity(city); setCityDialogOpen(false); }}
-                        className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all ${
-                          city === selectedCity 
-                            ? 'border-primary bg-primary/10 text-primary font-semibold' 
-                            : 'border-border hover:border-primary/40 hover:bg-accent'
-                        }`}
-                      >
-                        <MapPin className="w-4 h-4" />
-                        <span className="text-sm">{city}</span>
-                      </button>
-                    ))}
-                  </div>
-                </DialogContent>
-              </Dialog>
-            )}
+          <div className="font-extrabold text-lg md:text-xl text-primary cursor-pointer transition-colors hover:text-primary/80 whitespace-nowrap tracking-tight" onClick={handleTitleClick}>
+            {title}
           </div>
         )}
       </div>
