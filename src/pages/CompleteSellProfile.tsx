@@ -108,7 +108,7 @@ export default function CompleteSellProfile() {
       return;
     }
 
-    if (!avatarPreview || (!profile?.avatar_url && !avatarFile)) {
+    if (!avatarPreview && !avatarFile) {
       toast({
         title: "Foto obrigatória",
         description: "Por favor, adicione uma foto de perfil.",
