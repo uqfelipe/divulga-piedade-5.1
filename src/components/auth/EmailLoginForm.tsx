@@ -87,7 +87,7 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
           }
         }
 
-        const cityString = selectedCities.join(", ");
+        const cityString = JSON.stringify(selectedCities);
         const { error, needsVerification } = await signUpWithEmail(email, password, name, avatarUrl, cityString);
         if (error) {
           let msg = error.message;
