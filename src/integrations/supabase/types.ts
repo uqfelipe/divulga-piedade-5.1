@@ -653,7 +653,7 @@ export type Database = {
           bio: string | null
           birthday: string | null
           chave_pix: string | null
-          city: string | null
+          city: Json | null
           cover_url: string | null
           cpf: string | null
           created_at: string | null
@@ -690,7 +690,7 @@ export type Database = {
           bio?: string | null
           birthday?: string | null
           chave_pix?: string | null
-          city?: string | null
+          city?: Json | null
           cover_url?: string | null
           cpf?: string | null
           created_at?: string | null
@@ -727,7 +727,7 @@ export type Database = {
           bio?: string | null
           birthday?: string | null
           chave_pix?: string | null
-          city?: string | null
+          city?: Json | null
           cover_url?: string | null
           cpf?: string | null
           created_at?: string | null
@@ -1287,7 +1287,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string | null
-          city: string | null
+          city: Json | null
           cover_url: string | null
           created_at: string | null
           funcao_user: string | null
@@ -1301,7 +1301,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           bio?: string | null
-          city?: string | null
+          city?: Json | null
           cover_url?: string | null
           created_at?: string | null
           funcao_user?: string | null
@@ -1315,7 +1315,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           bio?: string | null
-          city?: string | null
+          city?: Json | null
           cover_url?: string | null
           created_at?: string | null
           funcao_user?: string | null
