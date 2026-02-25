@@ -1,61 +1,35 @@
 
 
-## Corrigir salvamento de cidade como JSON array no cadastro por e-mail
+## Adicionar campo obrigatorio de cidade no formulario de criacao de comercio
 
-### Problema
-A coluna `city` agora e `jsonb`, mas o fluxo de cadastro por e-mail envia a cidade como string simples (ex: `"Caratinga, Pederneira"`). O trigger `handle_new_user()` insere essa string diretamente no campo jsonb, resultando em `NULL` ou em um valor incorreto.
+### O que sera feito
+Ao criar uma loja em `/gerenciar-loja`, o usuario sera obrigado a selecionar pelo menos uma cidade (Piedade de Caratinga, Caratinga, Pederneira) logo abaixo do campo de categoria. O campo usara o mesmo componente `CityMultiSelect` ja existente no app.
 
-### Mudancas necessarias
+### Mudancas
 
-**1. Frontend: enviar cidade como JSON array (nao como string)**
-- Arquivo: `src/components/auth/EmailLoginForm.tsx`
-  - Linha 90: trocar `selectedCities.join(", ")` por `JSON.stringify(selectedCities)` para enviar `'["Caratinga","Pederneira"]'` no metadata
-- Arquivo: `src/contexts/AuthContext.tsx`
-  - Nenhuma mudanca necessaria, pois ja repassa o valor de `city` direto para `metadata`
+**1. `src/components/manage-store/CreateStoreForm.tsx`**
+- Importar o componente `CityMultiSelect`
+- Adicionar estado `selectedCities` (array de strings)
+- Inserir o campo de selecao de cidade logo abaixo do campo "Categoria", dentro do card "Informacoes basicas"
+- Adicionar validacao: o botao "Criar minha loja" fica desabilitado se nenhuma cidade estiver selecionada
+- No `handleSubmit`, enviar `address_city` como o valor selecionado (primeira cidade ou todas concatenadas, dependendo do campo `address_city` que e `text`)
 
-**2. Trigger do banco: converter texto para jsonb array**
-- Arquivo: migracao SQL para atualizar `handle_new_user()`
-  - O campo `city` vindo de `raw_user_meta_data->>'city'` e sempre texto
-  - Precisa fazer parse: se o texto parecer um JSON array (comeca com `[`), converter com `::jsonb`; senao, transformar em array JSON a partir de texto separado por virgula
-  - Usar logica: `CASE WHEN city_text LIKE '[%' THEN city_text::jsonb ELSE to_jsonb(string_to_array(city_text, ',')) END`
+**2. Armazenamento**
+- O campo `address_city` em `business_profiles` e do tipo `text`, entao as cidades selecionadas serao salvas como texto separado por virgula (ex: "Piedade de Caratinga, Caratinga")
+- Isso mantem compatibilidade com o campo existente sem necessidade de migracao
 
-### Detalhamento tecnico
+### Detalhes tecnicos
 
-**`EmailLoginForm.tsx` (linha 90)**
-```typescript
-// DE:
-const cityString = selectedCities.join(", ");
-// PARA:
-const cityString = JSON.stringify(selectedCities);
+```
+CreateStoreForm.tsx
+├── import CityMultiSelect
+├── const [selectedCities, setSelectedCities] = useState<string[]>([])
+├── Abaixo do Select de categoria:
+│   └── <CityMultiSelect value={selectedCities} onChange={...} error={...} />
+├── Botao desabilitado se selectedCities.length === 0
+└── handleSubmit: address_city = selectedCities.join(", ")
 ```
 
-**Migracao SQL - atualizar `handle_new_user()`**
-```sql
--- Extrair city como texto e converter para jsonb array
-DECLARE
-  v_city_text TEXT;
-  v_city_jsonb JSONB;
-BEGIN
-  v_city_text := NULLIF(TRIM(new.raw_user_meta_data->>'city'), '');
-  IF v_city_text IS NOT NULL THEN
-    IF v_city_text LIKE '[%' THEN
-      v_city_jsonb := v_city_text::jsonb;
-    ELSE
-      v_city_jsonb := to_jsonb(
-        array(SELECT TRIM(x) FROM unnest(string_to_array(v_city_text, ',')) AS x WHERE TRIM(x) != '')
-      );
-    END IF;
-  END IF;
-  -- usar v_city_jsonb no INSERT
-END;
-```
-
-**3. Arquivos a alterar**
-- `src/components/auth/EmailLoginForm.tsx` - enviar cidade como JSON stringificado
-- Migracao SQL - atualizar funcao `handle_new_user()` para converter para jsonb
-
-### Resultado esperado
-- Cadastro por e-mail salva `city` como `["Caratinga", "Pederneira"]` (jsonb array)
-- Retrocompativel com valores antigos em texto separado por virgula
-- Login social tambem funciona corretamente via o mesmo trigger
+- O `CityMultiSelect` ja possui validacao visual de erro embutida
+- A validacao impede selecao vazia (mesmo padrao usado no perfil)
 
