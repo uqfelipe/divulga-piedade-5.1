@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import SocialLoginButtons from "@/components/auth/SocialLoginButtons";
 import EmailLoginForm from "@/components/auth/EmailLoginForm";
+import { motion } from "framer-motion";
 
 const Login = () => {
   const { user } = useAuth();
@@ -10,7 +11,6 @@ const Login = () => {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
-  // Redirect if already logged in
   if (user) {
     navigate("/", { replace: true });
     return null;
@@ -22,18 +22,48 @@ const Login = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm space-y-6">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 relative overflow-hidden">
+      {/* Decorative background */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/10 pointer-events-none" />
+      <div className="absolute top-0 right-0 w-72 h-72 bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none" />
+
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: [0.43, 0.13, 0.23, 0.96] }}
+        className="w-full max-w-sm space-y-7 relative z-10"
+      >
         {/* Logo */}
-        <div className="text-center">
+        <div className="text-center space-y-2">
           <Link to="/">
             <h1 className="font-playfair text-3xl font-black italic bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
               Divulga Piedade
             </h1>
           </Link>
-          <p className="mt-3 text-xl font-semibold text-foreground">
-            {mode === "login" ? "Entrar na sua conta" : "Criar sua conta"}
+          <p className="text-lg font-semibold text-foreground">
+            {mode === "login" ? "Bem-vindo de volta 👋" : "Crie sua conta ✨"}
           </p>
+          <p className="text-sm text-muted-foreground">
+            {mode === "login"
+              ? "Entre para acessar sua conta"
+              : "Junte-se à comunidade de Piedade"}
+          </p>
+        </div>
+
+        {/* Social Login First */}
+        <SocialLoginButtons />
+
+        {/* Separator */}
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-border/40" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-background px-3 text-muted-foreground tracking-wider">
+              ou continue com e-mail
+            </span>
+          </div>
         </div>
 
         {/* Email/Password Form */}
@@ -43,32 +73,19 @@ const Login = () => {
           onForgotPassword={() => setShowForgotPassword(true)}
         />
 
-        {/* Separator */}
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-border/50" />
-          </div>
-          <div className="relative flex justify-center text-xs">
-            <span className="bg-background px-3 text-muted-foreground">ou continue com</span>
-          </div>
-        </div>
-
-        {/* Social Login */}
-        <SocialLoginButtons />
-
         {/* Footer */}
-        <p className="text-center text-xs text-muted-foreground leading-relaxed">
+        <p className="text-center text-xs text-muted-foreground leading-relaxed pt-2">
           Ao continuar, você concorda com os{" "}
-          <Link to="/termos-de-uso" className="underline hover:text-foreground transition-colors">
+          <Link to="/termos-de-uso" className="text-primary/80 hover:text-primary underline underline-offset-2 transition-colors">
             Termos de Uso
           </Link>{" "}
           e a{" "}
-          <Link to="/politica-de-privacidade" className="underline hover:text-foreground transition-colors">
+          <Link to="/politica-de-privacidade" className="text-primary/80 hover:text-primary underline underline-offset-2 transition-colors">
             Política de Privacidade
           </Link>
           .
         </p>
-      </div>
+      </motion.div>
     </div>
   );
 };

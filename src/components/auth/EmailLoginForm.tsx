@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Mail, Lock, User, Eye, EyeOff, Camera } from "lucide-react";
 import { uploadImagem, validarImagem } from "@/services/uploadImage";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface EmailLoginFormProps {
   mode: "login" | "register";
@@ -129,49 +130,59 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {mode === "register" && (
-        <>
-          {/* Avatar upload */}
-          <div className="flex flex-col items-center gap-2">
-            <Label className="text-sm font-medium">Foto de perfil *</Label>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="relative w-20 h-20 rounded-full border-2 border-dashed border-muted-foreground/40 hover:border-primary/60 transition-colors flex items-center justify-center overflow-hidden bg-muted"
-            >
-              {avatarPreview ? (
-                <img src={avatarPreview} alt="Prévia da foto" className="w-full h-full object-cover" />
-              ) : (
-                <Camera className="w-6 h-6 text-muted-foreground" />
-              )}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleAvatarSelect}
-              className="hidden"
-            />
-            <p className="text-xs text-muted-foreground">Toque para adicionar sua foto</p>
-          </div>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={mode}
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          transition={{ duration: 0.3, ease: "easeInOut" }}
+        >
+          {mode === "register" && (
+            <div className="space-y-4 mb-4">
+              {/* Avatar upload */}
+              <div className="flex flex-col items-center gap-2">
+                <Label className="text-sm font-medium">Foto de perfil *</Label>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="relative w-20 h-20 rounded-full border-2 border-dashed border-muted-foreground/40 hover:border-primary/60 transition-all duration-300 flex items-center justify-center overflow-hidden bg-muted ring-2 ring-transparent hover:ring-primary/20 ring-offset-2 ring-offset-background"
+                >
+                  {avatarPreview ? (
+                    <img src={avatarPreview} alt="Prévia da foto" className="w-full h-full object-cover" />
+                  ) : (
+                    <Camera className="w-6 h-6 text-muted-foreground" />
+                  )}
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarSelect}
+                  className="hidden"
+                />
+                <p className="text-xs text-muted-foreground">Toque para adicionar sua foto</p>
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="name" className="text-sm font-medium">Nome</Label>
-            <div className="relative">
-              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                id="name"
-                type="text"
-                placeholder="Seu nome completo"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="pl-10 h-12 rounded-xl"
-                disabled={loading}
-              />
+              <div className="space-y-2">
+                <Label htmlFor="name" className="text-sm font-medium">Nome</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    id="name"
+                    type="text"
+                    placeholder="Seu nome completo"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="pl-10 h-12 rounded-xl"
+                    disabled={loading}
+                  />
+                </div>
+              </div>
             </div>
-          </div>
-        </>
-      )}
+          )}
+        </motion.div>
+      </AnimatePresence>
 
       <div className="space-y-2">
         <Label htmlFor="email" className="text-sm font-medium">E-mail</Label>
@@ -213,19 +224,21 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
       </div>
 
       {mode === "login" && (
-        <button
-          type="button"
-          onClick={onForgotPassword}
-          className="text-xs text-primary hover:underline"
-        >
-          Esqueceu a senha?
-        </button>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onForgotPassword}
+            className="text-xs text-primary/80 hover:text-primary hover:underline underline-offset-2 transition-colors"
+          >
+            Esqueceu a senha?
+          </button>
+        </div>
       )}
 
       <Button
         type="submit"
         disabled={loading}
-        className="w-full h-12 rounded-xl text-base font-medium"
+        className="w-full h-12 rounded-xl text-base font-medium shadow-md hover:shadow-lg transition-shadow"
       >
         {loading ? (
           <Loader2 className="w-5 h-5 animate-spin" />
@@ -241,7 +254,7 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
         <button
           type="button"
           onClick={onToggleMode}
-          className="text-primary font-medium hover:underline"
+          className="text-primary font-medium hover:underline underline-offset-2"
         >
           {mode === "login" ? "Criar conta" : "Entrar"}
         </button>
