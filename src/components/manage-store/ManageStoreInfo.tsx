@@ -16,6 +16,23 @@ import {
 import type { StoreBusiness } from '@/hooks/useManageStore';
 import { supabase } from '@/integrations/supabase/client';
 import { AlertCircle } from 'lucide-react';
+import CityMultiSelect from '@/components/auth/CityMultiSelect';
+import { parseCityFromDb } from '@/utils/cityHelpers';
+
+const CATEGORIES = [
+  "Alimentação",
+  "Beleza e Estética",
+  "Comércio",
+  "Educação",
+  "Esporte e Lazer",
+  "Moda e Vestuário",
+  "Oficina e Mecânica",
+  "Pet Shop e Veterinária",
+  "Saúde",
+  "Serviços",
+  "Tecnologia",
+  "Outro",
+];
 
 const HOURS_OPTIONS = Array.from({ length: 24 }, (_, h) =>
   ['00', '30'].map(m => `${String(h).padStart(2, '0')}:${m}`)
@@ -44,6 +61,7 @@ interface ManageStoreInfoProps {
 }
 
 const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, saving }) => {
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
   const [slugCopied, setSlugCopied] = useState(false);
   const [slug, setSlug] = useState('');
   const [slugStatus, setSlugStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
@@ -99,6 +117,9 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
       is_open: business.is_open !== false,
       oculto: business.oculto ?? false,
     });
+
+    // Initialize selected cities from business.city (jsonb)
+    setSelectedCities(parseCityFromDb(business.city));
 
     // Initialize opening hours
     const hours: Record<string, DayHours> = {};
@@ -169,7 +190,8 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (slugStatus === 'taken') return;
-    await onSave({ ...form, slug, opening_hours: openingHours });
+    if (selectedCities.length === 0) return;
+    await onSave({ ...form, slug, opening_hours: openingHours, city: selectedCities });
   };
 
   const slugBorderClass = slugStatus === 'taken' ? 'border-destructive' : slugStatus === 'available' ? 'border-green-500' : 'border-border';
@@ -251,8 +273,22 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
         </div>
         <div>
           <Label>Categoria</Label>
-          <Input value={form.category} onChange={e => handleChange('category', e.target.value)} placeholder="Ex: Restaurante, Loja, Serviço..." />
+          <Select value={form.category} onValueChange={(v) => handleChange('category', v)}>
+            <SelectTrigger>
+              <SelectValue placeholder="Selecione a categoria" />
+            </SelectTrigger>
+            <SelectContent>
+              {CATEGORIES.map((cat) => (
+                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
+        <CityMultiSelect
+          value={selectedCities}
+          onChange={setSelectedCities}
+          error={selectedCities.length === 0}
+        />
       </Card>
 
       {/* Contact */}
@@ -388,7 +424,7 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
         </div>
       </Card>
 
-      <Button type="submit" disabled={saving || slugStatus === 'taken' || slugStatus === 'checking'} className="w-full">
+      <Button type="submit" disabled={saving || slugStatus === 'taken' || slugStatus === 'checking' || selectedCities.length === 0} className="w-full">
         {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
         Salvar Informações
       </Button>
