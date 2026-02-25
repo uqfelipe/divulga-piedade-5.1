@@ -9,9 +9,10 @@ interface CityMultiSelectProps {
   onChange: (cities: string[]) => void;
   disabled?: boolean;
   error?: boolean;
+  label?: string;
 }
 
-const CityMultiSelect = ({ value, onChange, disabled, error }: CityMultiSelectProps) => {
+const CityMultiSelect = ({ value, onChange, disabled, error, label }: CityMultiSelectProps) => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -31,7 +32,7 @@ const CityMultiSelect = ({ value, onChange, disabled, error }: CityMultiSelectPr
     }
   };
 
-  const label = value.length === 0
+  const buttonLabel = value.length === 0
     ? "Selecione sua(s) cidade(s)"
     : value.length <= 2
       ? value.join(", ")
@@ -41,7 +42,7 @@ const CityMultiSelect = ({ value, onChange, disabled, error }: CityMultiSelectPr
     <div className="space-y-2">
       <Label className="flex items-center gap-2 text-sm font-medium">
         <MapPin className="h-4 w-4 text-primary" />
-        Cidade <span className="text-destructive">*</span>
+        {label || "Cidade"} <span className="text-destructive">*</span>
       </Label>
       <div ref={ref} className="relative">
         <button
@@ -51,7 +52,7 @@ const CityMultiSelect = ({ value, onChange, disabled, error }: CityMultiSelectPr
           className={`flex items-center justify-between w-full h-12 rounded-xl border px-3 text-sm transition-colors bg-background hover:bg-accent/50 disabled:cursor-not-allowed disabled:opacity-50 ${error ? 'border-destructive' : 'border-input'} ${open ? 'ring-2 ring-ring' : ''}`}
         >
           <span className={value.length === 0 ? "text-muted-foreground" : "text-foreground truncate"}>
-            {label}
+            {buttonLabel}
           </span>
           <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
