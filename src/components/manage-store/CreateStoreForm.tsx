@@ -117,6 +117,7 @@ const CreateStoreForm: React.FC<CreateStoreFormProps> = ({ onSubmit, saving }) =
               value={selectedCities}
               onChange={setSelectedCities}
               error={selectedCities.length === 0}
+              maxSelection={1}
             />
             <div>
               <Label htmlFor="description">Descrição</Label>
