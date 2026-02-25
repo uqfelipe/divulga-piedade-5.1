@@ -26,6 +26,7 @@ export interface SellItem {
   whatsapp?: string | null;
   seller?: string; // Para compatibilidade com componentes existentes
   is_sold?: boolean;
+  city?: string[] | null;
 }
 
 export const useSellItems = () => {
