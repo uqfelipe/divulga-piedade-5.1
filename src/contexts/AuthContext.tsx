@@ -149,7 +149,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                 .select('whatsapp, city, avatar_url')
                 .eq('id', supaUser.id)
                 .maybeSingle();
-              if (!profileCheck?.whatsapp || !profileCheck?.city || !profileCheck?.avatar_url) {
+              if (!profileCheck || !profileCheck.whatsapp || !profileCheck.city || !profileCheck.avatar_url) {
                 setIsLoading(false);
                 navigate('/complete-social-profile');
                 return;
@@ -211,7 +211,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                 .eq('id', data.user.id)
                 .maybeSingle();
 
-              if (!profileData?.whatsapp || !profileData?.city || !profileData?.avatar_url) {
+              if (!profileData || !profileData.whatsapp || !profileData.city || !profileData.avatar_url) {
                 setIsLoading(false);
                 navigate('/complete-social-profile');
                 return;
@@ -250,7 +250,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               .select('whatsapp, city, avatar_url')
               .eq('id', supaUser.id)
               .maybeSingle();
-            if (!profileCheck?.whatsapp || !profileCheck?.city || !profileCheck?.avatar_url) {
+            if (!profileCheck || !profileCheck.whatsapp || !profileCheck.city || !profileCheck.avatar_url) {
               setIsLoading(false);
               navigate('/complete-social-profile');
               return;

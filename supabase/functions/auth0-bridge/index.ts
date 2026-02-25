@@ -249,7 +249,7 @@ Deno.serve(async (req) => {
     const supabaseUserId = sessionData.session.user.id;
     console.log("Session created successfully for:", finalEmail, "userId:", supabaseUserId);
 
-    // 7. Link provider in profiles.linked_providers
+    // 7. Ensure profile exists and link provider
     const providerEntry = {
       provider,
       provider_user_id: auth0Sub,
@@ -258,11 +258,22 @@ Deno.serve(async (req) => {
 
     const { data: currentProfile } = await adminClient
       .from("profiles")
-      .select("linked_providers, avatar_url, sign_up_method")
+      .select("linked_providers, avatar_url, sign_up_method, whatsapp, city")
       .eq("id", supabaseUserId)
       .maybeSingle();
 
-    if (currentProfile) {
+    if (!currentProfile) {
+      // Profile row doesn't exist — create it
+      console.log("No profile row found, inserting for:", supabaseUserId);
+      await adminClient.from("profiles").insert({
+        id: supabaseUserId,
+        name: name,
+        email: finalEmail.toLowerCase(),
+        avatar_url: picture || null,
+        sign_up_method: provider,
+        linked_providers: [providerEntry],
+      });
+    } else {
       const existingProviders: any[] = Array.isArray(currentProfile.linked_providers)
         ? currentProfile.linked_providers
         : [];
@@ -282,9 +293,6 @@ Deno.serve(async (req) => {
         updates.avatar_url = picture;
       }
 
-      // Set sign_up_method if not yet set (for users who first registered via email)
-      // Don't overwrite existing sign_up_method
-
       if (Object.keys(updates).length > 0) {
         await adminClient
           .from("profiles")
@@ -293,6 +301,8 @@ Deno.serve(async (req) => {
         console.log("Updated profile for user:", supabaseUserId, "updates:", Object.keys(updates));
       }
     }
+
+    // 8. Return the session tokens
 
     // 8. Return the session tokens
     return new Response(
