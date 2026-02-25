@@ -1,48 +1,49 @@
 
-# Corrigir erro de upload de avatar no registro
+# Refinar a Pagina de Login
 
-## Problema
-O upload do avatar acontece **antes** de criar a conta. Como o usuario ainda nao esta autenticado, a policy de storage (`auth.role() = 'authenticated'`) bloqueia o upload com erro "new row violates row-level security policy".
+## Melhorias visuais planejadas
 
-## Solucao
+### 1. Reorganizar a ordem dos elementos
+- Colocar os **botoes sociais (Google/Apple) primeiro**, acima do formulario de email/senha
+- Isso segue o padrao moderno de login (como Patreon, Notion, etc.) onde o metodo mais rapido aparece primeiro
+- O separador "ou continue com" fica entre os botoes sociais e o formulario de email
 
-Mudar a abordagem: em vez de fazer upload para o Supabase Storage (que exige autenticacao), usar a Edge Function `imgbb-upload` como proxy para hospedar a imagem temporariamente, ou mais simples: **adicionar uma policy de INSERT permitindo uploads anonimos na pasta `registration/` do bucket `avatars`**.
+### 2. Melhorar o header/logo
+- Adicionar uma descricao sutil abaixo do titulo ("Entrar na sua conta" / "Criar sua conta")
+- Adicionar um emoji ou icone decorativo sutil para dar mais vida
 
-### Abordagem escolhida: Policy de upload anonimo restrita
+### 3. Refinar os botoes sociais
+- Adicionar bordas mais definidas e sombras sutis
+- Manter o hover scale que ja existe
 
-Criar uma nova RLS policy no storage que permite uploads anonimos **apenas** no bucket `avatars` e **apenas** em arquivos com prefixo `registration/`:
+### 4. Melhorar o formulario de email
+- Adicionar animacao suave de transicao entre login e registro (usando framer-motion, ja instalado)
+- Melhorar espacamento entre os campos
+- Estilizar o link "Esqueceu a senha?" com alinhamento a direita
+- Melhorar o botao principal com gradiente ou sombra
 
-```sql
-CREATE POLICY "Allow anonymous avatar upload for registration"
-ON storage.objects FOR INSERT
-WITH CHECK (
-  bucket_id = 'avatars'
-  AND (storage.foldername(name))[1] = 'registration'
-);
-```
+### 5. Melhorar o rodape
+- Estilizar os links de Termos e Privacidade com mais destaque
 
-Isso limita uploads anonimos a uma pasta especifica, sem afetar a seguranca dos demais buckets.
+### 6. Fundo da pagina
+- Adicionar um gradiente sutil ou padrao decorativo no fundo para nao ser tao "flat"
 
-### Alteracoes no codigo
+## Alteracoes tecnicas
 
-**`src/components/auth/EmailLoginForm.tsx`**:
-- Mudar o upload para usar a pasta `registration/` em vez do userId (que nao existe ainda)
-- Chamar `uploadImagem(avatarFile, 'avatars', undefined, 'avatar')` sem userId, gerando path como `registration/timestamp-random.webp`
+### `src/pages/Login.tsx`
+- Reorganizar a ordem: Social buttons -> Separador -> Email form
+- Adicionar gradiente de fundo sutil
+- Adicionar animacao de fade-in com framer-motion
+- Melhorar espacamento e tipografia do header
 
-**`src/services/uploadImage.ts`**:
-- Nenhuma alteracao necessaria - ja suporta `userId` como undefined
+### `src/components/auth/SocialLoginButtons.tsx`
+- Refinar estilos dos botoes (sombra sutil, bordas mais definidas)
+- Remover `mr-2` dos icones (usar gap do flex)
 
-### Fluxo atualizado
-1. Usuario seleciona foto no formulario de registro
-2. Ao clicar "Criar conta", faz upload para `avatars/registration/xxx.webp` (sem autenticacao - permitido pela nova policy)
-3. URL da imagem e passada como metadata no `signUp`
-4. Trigger `handle_new_user` salva a URL no perfil
-5. Apos verificacao de email e primeiro login, o usuario ja tem avatar
+### `src/components/auth/EmailLoginForm.tsx`
+- Alinhar "Esqueceu a senha?" a direita
+- Adicionar transicao suave entre modos login/registro
+- Melhorar o botao de submit com sombra
+- Refinar o upload de avatar com ring animado
 
-### Detalhes tecnicos
-
-Migracao SQL:
-- Adicionar policy de INSERT anonimo restrita ao bucket `avatars`, pasta `registration/`
-
-Arquivo editado:
-- `src/components/auth/EmailLoginForm.tsx` - ajustar chamada de upload para nao passar userId (usar pasta `registration/`)
+### Nenhuma alteracao de logica ou banco de dados - apenas visual/UX
