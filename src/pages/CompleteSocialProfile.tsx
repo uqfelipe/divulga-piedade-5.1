@@ -116,36 +116,33 @@ export default function CompleteSocialProfile() {
         updateData.avatar_url = existingAvatar;
       }
 
-      // Check if profile row exists
-      const { data: existingProfile } = await supabase
+      // Use upsert to handle both cases (profile exists or not)
+      const { error } = await supabase
         .from("profiles")
-        .select("id")
-        .eq("id", user?.id)
-        .maybeSingle();
-
-      let error: any;
-
-      if (existingProfile) {
-        // Profile exists — update
-        const result = await supabase
-          .from("profiles")
-          .update(updateData)
-          .eq("id", user?.id);
-        error = result.error;
-      } else {
-        // Profile doesn't exist — insert with required fields
-        const result = await supabase
-          .from("profiles")
-          .insert({
-            id: user!.id,
-            name: user?.name || "Usuário",
-            email: user?.email || "",
-            ...updateData,
-          });
-        error = result.error;
-      }
+        .upsert({
+          id: user!.id,
+          name: user?.name || "Usuário",
+          email: user?.email || "",
+          ...updateData,
+        }, { onConflict: "id" });
 
       if (error) throw error;
+
+      // Double-check: verify city was actually saved
+      const { data: savedProfile } = await supabase
+        .from("profiles")
+        .select("city, whatsapp, avatar_url")
+        .eq("id", user!.id)
+        .maybeSingle();
+
+      if (!savedProfile?.city) {
+        logger.error("City not persisted after upsert, retrying with direct update");
+        const { error: retryError } = await supabase
+          .from("profiles")
+          .update({ city: updateData.city, whatsapp: updateData.whatsapp, avatar_url: updateData.avatar_url })
+          .eq("id", user!.id);
+        if (retryError) throw retryError;
+      }
 
       toast({ title: "Perfil atualizado!", description: "Suas informações foram salvas." });
       await queryClient.invalidateQueries({ queryKey: ["profile", user?.id] });
