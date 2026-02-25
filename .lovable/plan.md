@@ -1,51 +1,19 @@
 
-## Adicionar CityMultiSelect nos anuncios (sell_items)
+## Alterar label "Cidade" para "Mostrar Publicacao em" no formulario de criacao de anuncio
 
-### Resumo
-Permitir que o usuario selecione em quais cidades o anuncio deve aparecer, usando o componente `CityMultiSelect` ja existente. A coluna `city` sera adicionada na tabela `sell_items` como `jsonb` (mesmo padrao da tabela `profiles`).
+### Problema
+O label do `CityMultiSelect` exibe "Cidade" em todos os lugares, mas no contexto de criacao de anuncio faz mais sentido exibir "Mostrar Publicacao em".
 
-### Mudancas no banco de dados
+### Solucao
+Adicionar uma prop opcional `label` ao componente `CityMultiSelect`. Quando nao fornecida, mantem o texto padrao "Cidade". No formulario de criacao de anuncio, passar `label="Mostrar Publicacao em"`.
 
-**Migracao SQL**: Adicionar coluna `city` (jsonb) na tabela `sell_items`
-```text
-ALTER TABLE sell_items ADD COLUMN city jsonb;
-```
+### Mudancas
 
-### Mudancas no codigo
+**1. `src/components/auth/CityMultiSelect.tsx`**
+- Adicionar prop opcional `label?: string` na interface `CityMultiSelectProps`
+- Usar `label || "Cidade"` no texto do `<Label>`
 
-**1. `src/pages/CreateSellItem.tsx`**
-- Importar `CityMultiSelect`
-- Adicionar estado `selectedCities` (inicializado com dados do perfil do usuario ou do `editingData`)
-- Inserir o componente `CityMultiSelect` no formulario, entre o campo "Localizacao" e o campo "WhatsApp"
-- Incluir `city: selectedCities` no objeto `sellItemData` enviado para publicacao/pagamento
-- Incluir `city: selectedCities` no insert direto (usuarios verificados/admins)
-- Validar que pelo menos uma cidade foi selecionada antes de submeter
+**2. `src/pages/CreateSellItem.tsx`**
+- Passar `label="Mostrar Publicacao em"` ao componente `CityMultiSelect`
 
-**2. `src/hooks/useSellItems.tsx`**
-- Adicionar `city` a interface `SellItem`
-- Incluir `city` no `createSellItem` quando fizer o insert
-
-**3. `src/types/sellItem.ts`**
-- Adicionar campo `city: string[] | null` ao tipo
-
-**4. `src/pages/SellItemPayment.tsx`**
-- Garantir que `city` e passado no `sellItemData` ao criar o item apos pagamento confirmado
-
-**5. `supabase/functions/misticpay-webhook/index.ts`**
-- Incluir `city` ao inserir o `sell_item` apos confirmacao do pagamento via webhook
-
-### Fluxo
-
-```text
-Usuario cria anuncio
-  -> Seleciona cidades no CityMultiSelect
-  -> Dados incluem city: ["Piedade de Caratinga", "Caratinga"]
-  -> Se verificado: insert direto com city
-  -> Se nao verificado: city vai no sell_item_data do pagamento
-     -> Webhook confirma -> insert com city
-```
-
-### Observacoes
-- O campo `city` sera opcional (nullable) para compatibilidade com anuncios existentes
-- Inicializacao padrao: usar as cidades do perfil do usuario como valor inicial
-- A filtragem por cidade no feed podera ser implementada futuramente como uma melhoria separada
+Nenhum outro arquivo sera alterado. Os demais usos do componente continuarao exibindo "Cidade" como antes.
