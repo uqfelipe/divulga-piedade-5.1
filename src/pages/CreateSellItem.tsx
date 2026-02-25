@@ -524,8 +524,9 @@ const CreateSellItem: React.FC = () => {
                   />
                   
                   {/* City selection */}
-                  <CityMultiSelect
-                    value={selectedCities}
+                   <CityMultiSelect
+                     label="Mostrar Publicação em"
+                     value={selectedCities}
                     onChange={(cities) => {
                       setSelectedCities(cities);
                       if (cities.length > 0) setCityError(false);
