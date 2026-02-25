@@ -37,7 +37,7 @@ const Login = () => {
         {/* Logo */}
         <div className="text-center space-y-2">
           <Link to="/">
-            <h1 className="font-playfair text-3xl font-black italic bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+            <h1 className="font-sans text-3xl font-extrabold tracking-tight bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
               Divulga Piedade
             </h1>
           </Link>
