@@ -5,6 +5,7 @@ import { useFavorites } from '@/contexts/FavoritesContext';
 import { useToast } from '@/hooks/use-toast';
 import { isBusinessOpen } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
+import { useCity, type AvailableCity } from '@/contexts/CityContext';
 
 export interface HomeBusinessItem {
   id: number;
@@ -19,11 +20,16 @@ export interface HomeBusinessItem {
   slug?: string;
 }
 
-const fetchBusinessesData = async (): Promise<HomeBusinessItem[]> => {
-  const { data: businessData, error: businessError } = await supabase
+const fetchBusinessesData = async (city: AvailableCity | null): Promise<HomeBusinessItem[]> => {
+  let query = supabase
     .from('business_profiles_public')
-    .select('*')
-    .limit(10);
+    .select('*');
+  
+  if (city) {
+    query = query.eq('address_city', city);
+  }
+  
+  const { data: businessData, error: businessError } = await query.limit(10);
   
   if (businessError) throw businessError;
   
@@ -55,12 +61,13 @@ export const useHomeData = () => {
   const { user } = useAuth();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
   const { toast } = useToast();
+  const { selectedCity } = useCity();
 
   const { data: businesses = [], isLoading: isLoadingBusinesses } = useQuery({
-    queryKey: ['home-businesses'],
-    queryFn: fetchBusinessesData,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 30 * 60 * 1000, // 30 minutes
+    queryKey: ['home-businesses', selectedCity],
+    queryFn: () => fetchBusinessesData(selectedCity),
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
   });
 
   // Handle favorite toggle for businesses
