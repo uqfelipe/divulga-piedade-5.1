@@ -52,6 +52,7 @@ export interface StoreBusiness {
   accepts_pix?: boolean;
   is_open?: boolean;
   oculto?: boolean;
+  city?: string[] | any;
   products?: StoreProduct[];
   ratings?: any;
 }
