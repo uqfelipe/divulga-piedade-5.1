@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { cityToDisplay } from "@/utils/cityHelpers";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ export default function CompleteProfile() {
   useEffect(() => {
     if (profile) {
       setWhatsapp(profile.whatsapp ? formatPhoneNumber(profile.whatsapp) : "");
-      setCity(profile.city || "");
+      setCity(cityToDisplay(profile.city));
       setChavePix(profile.chave_pix || "");
       // Sempre usa a foto do perfil como preview se não tiver arquivo selecionado
       if (!avatarFile) {
@@ -252,7 +253,7 @@ export default function CompleteProfile() {
 
       const updateData = {
         whatsapp: unformatPhoneNumber(whatsapp),
-        city: city.trim(),
+        city: (city.includes(',') ? city.split(',').map(c => c.trim()).filter(Boolean) : [city.trim()]) as any,
         chave_pix: tipoChavePix === "cpf" ? unformatCPF(chavePix) : 
                    tipoChavePix === "telefone" ? unformatPhoneNumber(chavePix) : 
                    chavePix.trim(),

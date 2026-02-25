@@ -15,7 +15,7 @@ export interface Profile {
   street: string | null;
   number: string | null;
   neighborhood: string | null;
-  city: string | null;
+  city: string[] | null;
   chave_pix: string | null;
   cover_url: string | null;
   is_hidden: boolean;
