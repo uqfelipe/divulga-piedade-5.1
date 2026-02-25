@@ -35,18 +35,22 @@ export default function CompleteSocialProfile() {
   const [whatsappError, setWhatsappError] = useState<string | null>(null);
   const [cityError, setCityError] = useState(false);
 
-  // Determine which fields are missing
+  // Consider avatar from profile OR from social login metadata
+  const existingAvatar = profile?.avatar_url || user?.avatarUrl || null;
   const needsWhatsapp = !profile?.whatsapp;
-  const needsAvatar = !profile?.avatar_url;
+  const needsAvatar = !existingAvatar;
   const needsCity = !profile?.city;
 
   useEffect(() => {
     if (profile) {
       if (profile.whatsapp) setWhatsapp(formatPhoneNumber(profile.whatsapp));
       if (profile.city) setSelectedCities(profile.city.split(",").map((c: string) => c.trim()).filter(Boolean));
-      if (!avatarFile) setPreviewUrl(profile.avatar_url || "");
     }
-  }, [profile, avatarFile]);
+    // Set preview from existing avatar (profile or social)
+    if (!avatarFile) {
+      setPreviewUrl(existingAvatar || "");
+    }
+  }, [profile, avatarFile, existingAvatar]);
 
   // If profile is complete, redirect home
   useEffect(() => {
@@ -67,7 +71,6 @@ export default function CompleteSocialProfile() {
   const handleSave = async () => {
     let hasError = false;
 
-    // Validate whatsapp if needed
     if (needsWhatsapp) {
       if (!whatsapp.trim()) {
         setWhatsappError("WhatsApp é obrigatório.");
@@ -78,14 +81,13 @@ export default function CompleteSocialProfile() {
       }
     }
 
-    // Validate city
     if (selectedCities.length === 0) {
       setCityError(true);
       hasError = true;
     }
 
-    // Validate avatar if needed
-    if (needsAvatar && !avatarFile) {
+    // Only require photo upload if no existing avatar at all
+    if (!existingAvatar && !avatarFile) {
       toast({ title: "Foto obrigatória", description: "Adicione uma foto de perfil.", variant: "destructive" });
       hasError = true;
     }
@@ -107,13 +109,41 @@ export default function CompleteSocialProfile() {
         updateData.whatsapp = unformatPhoneNumber(whatsapp);
       }
       if (avatarUrl) {
+        // User uploaded a new photo
         updateData.avatar_url = avatarUrl;
+      } else if (existingAvatar && !profile?.avatar_url) {
+        // Has social avatar but not saved in profile yet — persist it
+        updateData.avatar_url = existingAvatar;
       }
 
-      const { error } = await supabase
+      // Check if profile row exists
+      const { data: existingProfile } = await supabase
         .from("profiles")
-        .update(updateData)
-        .eq("id", user?.id);
+        .select("id")
+        .eq("id", user?.id)
+        .maybeSingle();
+
+      let error: any;
+
+      if (existingProfile) {
+        // Profile exists — update
+        const result = await supabase
+          .from("profiles")
+          .update(updateData)
+          .eq("id", user?.id);
+        error = result.error;
+      } else {
+        // Profile doesn't exist — insert with required fields
+        const result = await supabase
+          .from("profiles")
+          .insert({
+            id: user!.id,
+            name: user?.name || "Usuário",
+            email: user?.email || "",
+            ...updateData,
+          });
+        error = result.error;
+      }
 
       if (error) throw error;
 
@@ -141,27 +171,25 @@ export default function CompleteSocialProfile() {
         </div>
 
         <div className="bg-card rounded-2xl shadow-lg p-6 border space-y-5">
-          {/* Avatar */}
-          {needsAvatar && (
-            <div className="flex flex-col items-center gap-3">
-              <Label className="text-sm font-medium">
-                Foto de perfil <span className="text-destructive">*</span>
+          {/* Avatar — show if no existing avatar, or allow changing */}
+          <div className="flex flex-col items-center gap-3">
+            <Label className="text-sm font-medium">
+              Foto de perfil {needsAvatar && <span className="text-destructive">*</span>}
+            </Label>
+            <Avatar className="h-20 w-20">
+              <AvatarImage src={previewUrl} alt="Avatar" />
+              <AvatarFallback className="bg-primary/10 text-primary text-xl">
+                {user?.name?.[0]?.toUpperCase() || "U"}
+              </AvatarFallback>
+            </Avatar>
+            <div className="relative">
+              <input type="file" id="social-avatar" className="hidden" accept="image/*" onChange={handleFileChange} disabled={isSaving} />
+              <Label htmlFor="social-avatar" className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors text-sm">
+                <Camera className="h-4 w-4" />
+                {existingAvatar ? "Trocar Foto" : "Adicionar Foto"}
               </Label>
-              <Avatar className="h-20 w-20">
-                <AvatarImage src={previewUrl} alt="Avatar" />
-                <AvatarFallback className="bg-primary/10 text-primary text-xl">
-                  {user?.name?.[0]?.toUpperCase() || "U"}
-                </AvatarFallback>
-              </Avatar>
-              <div className="relative">
-                <input type="file" id="social-avatar" className="hidden" accept="image/*" onChange={handleFileChange} disabled={isSaving} />
-                <Label htmlFor="social-avatar" className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors text-sm">
-                  <Camera className="h-4 w-4" />
-                  Adicionar Foto
-                </Label>
-              </div>
             </div>
-          )}
+          </div>
 
           {/* WhatsApp */}
           {needsWhatsapp && (
