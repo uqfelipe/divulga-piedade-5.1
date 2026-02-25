@@ -142,11 +142,11 @@ const DriversSection: React.FC<DriversSectionProps> = ({
       {loading ? (
         <div className="flex flex-col space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-gray-100 rounded-xl p-4 h-20 animate-pulse" />
+            <div key={i} className="bg-muted rounded-xl p-4 h-20 animate-pulse" />
           ))}
         </div>
       ) : error ? (
-        <div className="text-center py-6 text-slate-500">
+        <div className="text-center py-6 text-muted-foreground">
           {error}
         </div>
       ) : drivers.length > 0 ? (
@@ -168,7 +168,7 @@ const DriversSection: React.FC<DriversSectionProps> = ({
           />
         ))
       ) : (
-        <div className="text-center py-6 text-slate-500">
+        <div className="text-center py-6 text-muted-foreground">
           Nenhum motorista encontrado
         </div>
       )}

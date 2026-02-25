@@ -35,7 +35,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen pb-20">
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
         <Header userName={user?.name || "Usuário"} avatarUrl={avatarUrl} />
         <SearchBar />
         <Suspense fallback={<div className="mb-8 mt-4" style={{ minHeight: '200px' }}><Skeleton className="h-44 w-full rounded-xl" /></div>}>

@@ -26,10 +26,13 @@ const SectionHeader: React.FC<SectionHeaderProps> = ({
       className={cn("flex justify-between items-center mb-4 animate-fade-up", className)} 
       style={{ animationDelay: delay }}
     >
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <div className="flex items-center gap-2.5">
+        <div className="h-5 w-1 bg-primary rounded-full" />
+        <h2 className="text-xl font-bold tracking-tight">{title}</h2>
+      </div>
       {showViewAll && (
-        <Link to={viewAllUrl} className="flex items-center text-primary text-sm font-semibold hover:underline" aria-label={`${viewAllText} - ${title}`}>
-          {viewAllText} <ChevronRight className="w-4 h-4 ml-1" />
+        <Link to={viewAllUrl} className="flex items-center text-primary text-sm font-semibold group" aria-label={`${viewAllText} - ${title}`}>
+          {viewAllText} <ChevronRight className="w-4 h-4 ml-0.5 transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
     </div>
