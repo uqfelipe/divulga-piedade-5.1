@@ -6,11 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { MessageCircle, User, ArrowLeft } from "lucide-react";
+import { MessageCircle, Camera, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { logger } from "@/utils/logger";
 import { useProfileData } from "@/hooks/profile/useProfileData";
 import LoadingScreen from "@/components/common/LoadingScreen";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import defaultAvatarImg from "@/assets/default-avatar.png";
 import { 
   formatPhoneNumber, 
   unformatPhoneNumber, 
@@ -33,17 +35,20 @@ export default function CompleteSellProfile() {
   const { toast } = useToast();
   const { fetchAndSetAvatar } = useWhatsAppAvatar();
 
+  const displayName = profile?.name || user?.name || user?.email?.split('@')[0] || "Usuário";
+  const hasWhatsapp = !!(profile?.whatsapp && profile.whatsapp.trim().length > 0);
+  const hasAvatar = !!(avatarPreview && avatarPreview.trim().length > 0);
+
   useEffect(() => {
     if (profile) {
       setWhatsapp(profile.whatsapp ? formatPhoneNumber(profile.whatsapp) : "");
       setAvatarPreview(profile.avatar_url || "");
       setWhatsappError(null);
       
-      // Se já tiver WhatsApp e Avatar, redirecionar automaticamente
-      const hasWhatsapp = profile.whatsapp && profile.whatsapp.trim().length > 0;
-      const hasAvatar = profile.avatar_url && profile.avatar_url.trim().length > 0;
+      const profileHasWhatsapp = profile.whatsapp && profile.whatsapp.trim().length > 0;
+      const profileHasAvatar = profile.avatar_url && profile.avatar_url.trim().length > 0;
       
-      if (hasWhatsapp && hasAvatar) {
+      if (profileHasWhatsapp && profileHasAvatar) {
         navigate('/create-sell-item');
       }
     }
@@ -78,7 +83,6 @@ export default function CompleteSellProfile() {
     if (!avatarFile) return null;
 
     try {
-      // Remove arquivos antigos do bucket
       const { data: existingFiles } = await supabase.storage
         .from('avatars')
         .list(user!.id);
@@ -88,7 +92,6 @@ export default function CompleteSellProfile() {
         await supabase.storage.from('avatars').remove(filesToDelete);
       }
 
-      // Upload inteligente: ImgBB <= 30MB, Supabase > 30MB
       const { url } = await uploadImagem(avatarFile, 'avatars', user!.id, 'avatar');
       return url;
     } catch (error) {
@@ -98,7 +101,6 @@ export default function CompleteSellProfile() {
   };
 
   const handleSave = async () => {
-    // Validar campos obrigatórios
     if (!whatsapp || !whatsapp.trim()) {
       toast({
         title: "Campo obrigatório",
@@ -117,7 +119,6 @@ export default function CompleteSellProfile() {
       return;
     }
 
-    // Validar WhatsApp
     const error = validateWhatsApp(whatsapp);
     if (error) {
       setWhatsappError(error);
@@ -134,7 +135,6 @@ export default function CompleteSellProfile() {
 
       let avatarUrl = profile?.avatar_url || "";
 
-      // Upload da foto se houver uma nova
       if (avatarFile) {
         const uploadedUrl = await uploadAvatarToStorage();
         if (!uploadedUrl) {
@@ -149,7 +149,6 @@ export default function CompleteSellProfile() {
         avatarUrl = uploadedUrl;
       }
 
-      // Primeiro, verificar se o perfil existe
       const { data: existingProfile } = await supabase
         .from("profiles")
         .select("id")
@@ -157,7 +156,6 @@ export default function CompleteSellProfile() {
         .maybeSingle();
 
       if (existingProfile) {
-        // Se existe, atualizar
         const { error: updateError } = await supabase
           .from("profiles")
           .update({ 
@@ -168,7 +166,6 @@ export default function CompleteSellProfile() {
 
         if (updateError) throw updateError;
       } else {
-        // Se não existe, criar
         const { error: insertError } = await supabase
           .from("profiles")
           .insert({ 
@@ -186,15 +183,12 @@ export default function CompleteSellProfile() {
         description: "Suas informações foram salvas com sucesso.",
       });
 
-      // Invalidar cache para recarregar o perfil
       await queryClient.invalidateQueries({ queryKey: ['profile', user?.id] });
 
-      // Buscar foto do WhatsApp automaticamente (se não tiver avatar)
       if (!avatarUrl && user?.id) {
         fetchAndSetAvatar(unformatPhoneNumber(whatsapp), user.id);
       }
 
-      // Redirecionar de volta para criar anúncio
       navigate("/create-sell-item");
     } catch (error) {
       logger.error("Erro ao completar perfil:", error);
@@ -213,35 +207,73 @@ export default function CompleteSellProfile() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-      <div className="container max-w-2xl mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <Button
-            variant="ghost"
-            onClick={() => navigate(-1)}
-            className="mb-4"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Voltar
-          </Button>
-          
-          <div className="text-center">
-            <h1 className="text-3xl sm:text-4xl font-bold mb-2">
-              Complete seu perfil
-            </h1>
-            <p className="text-base sm:text-lg text-muted-foreground">
-              Preencha as informações para publicar seu anúncio 📢
-            </p>
+    <div className="min-h-screen bg-gradient-to-b from-primary/8 via-background to-background">
+      <div className="container max-w-md mx-auto px-4 py-6">
+        {/* Back button */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate(-1)}
+          className="mb-6 -ml-2 text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4 mr-1.5" />
+          Voltar
+        </Button>
+
+        {/* Avatar + greeting */}
+        <div className="flex flex-col items-center mb-8">
+          <div className="relative group">
+            <Avatar className="w-24 h-24 border-4 border-background shadow-lg">
+              <AvatarImage 
+                src={avatarPreview || defaultAvatarImg} 
+                alt={displayName} 
+                className="object-cover"
+              />
+              <AvatarFallback className="text-2xl font-semibold bg-muted">
+                {displayName.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            {hasAvatar && (
+              <div className="absolute -bottom-1 -right-1 bg-emerald-500 text-white rounded-full p-1 shadow-md">
+                <CheckCircle2 className="h-4 w-4" />
+              </div>
+            )}
+          </div>
+          <h1 className="text-xl font-bold mt-4 text-foreground">
+            Olá, {displayName}!
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1 text-center max-w-xs">
+            Complete as informações abaixo para publicar seu anúncio
+          </p>
+        </div>
+
+        {/* Checklist status */}
+        <div className="flex gap-3 mb-6">
+          <div className={`flex-1 flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium transition-colors ${
+            hasWhatsapp 
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" 
+              : "bg-muted text-muted-foreground"
+          }`}>
+            {hasWhatsapp ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
+            WhatsApp
+          </div>
+          <div className={`flex-1 flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium transition-colors ${
+            hasAvatar 
+              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" 
+              : "bg-muted text-muted-foreground"
+          }`}>
+            {hasAvatar ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
+            Foto de perfil
           </div>
         </div>
 
-        {/* Form Card */}
-        <div className="bg-card rounded-lg shadow-lg p-6 sm:p-8 border space-y-6">
-          <div className="space-y-2">
+        {/* Form */}
+        <div className="space-y-5">
+          {/* WhatsApp field */}
+          <div className="bg-card rounded-2xl border p-4 space-y-2.5">
             <Label htmlFor="whatsapp" className="flex items-center gap-2 text-sm font-medium">
               <MessageCircle className="h-4 w-4 text-primary" />
-              WhatsApp <span className="text-red-500">*</span>
+              WhatsApp
             </Label>
             <Input
               id="whatsapp"
@@ -251,53 +283,68 @@ export default function CompleteSellProfile() {
               onChange={(e) => handleWhatsAppChange(e.target.value)}
               onBlur={handleWhatsAppBlur}
               disabled={isSaving}
-              className={`h-12 text-base ${whatsappError ? "border-destructive" : ""}`}
+              className={`h-11 text-base rounded-xl bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-primary ${whatsappError ? "ring-1 ring-destructive" : ""}`}
               autoComplete="tel"
               inputMode="tel"
             />
-            {whatsappError && <p className="text-sm text-destructive mt-1">{whatsappError}</p>}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="avatar" className="flex items-center gap-2 text-sm font-medium">
-              <User className="h-4 w-4 text-primary" />
-              Foto de Perfil <span className="text-red-500">*</span>
-            </Label>
-            <div className="flex items-center gap-4">
-              {avatarPreview && (
-                <img
-                  src={avatarPreview}
-                  alt="Preview"
-                  className="w-20 h-20 rounded-full object-cover border-2 border-border"
-                />
-              )}
-              <Input
-                id="avatar"
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarChange}
-                disabled={isSaving}
-                className="h-12 text-base"
-              />
-            </div>
-            {!profile?.avatar_url && !avatarFile && (
-              <p className="text-sm text-muted-foreground">
-                Você precisa adicionar uma foto de perfil para publicar anúncios
+            {whatsappError && (
+              <p className="text-xs text-destructive flex items-center gap-1">
+                <AlertCircle className="h-3 w-3" />
+                {whatsappError}
               </p>
             )}
           </div>
 
-          <div className="pt-4">
-            <Button 
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving} 
-              className="w-full h-12 sm:h-14 text-base sm:text-lg font-semibold"
-              size="lg"
+          {/* Avatar field */}
+          <div className="bg-card rounded-2xl border p-4 space-y-3">
+            <Label htmlFor="avatar" className="flex items-center gap-2 text-sm font-medium">
+              <Camera className="h-4 w-4 text-primary" />
+              Foto de Perfil
+            </Label>
+
+            <label
+              htmlFor="avatar"
+              className="flex items-center gap-4 cursor-pointer group"
             >
-              {isSaving ? "Salvando..." : "Salvar e Publicar 📢"}
-            </Button>
+              <Avatar className="w-14 h-14 border-2 border-dashed border-border group-hover:border-primary transition-colors">
+                <AvatarImage 
+                  src={avatarPreview || defaultAvatarImg} 
+                  alt="Preview" 
+                  className="object-cover"
+                />
+                <AvatarFallback className="bg-muted">
+                  <Camera className="h-5 w-5 text-muted-foreground" />
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
+                  {avatarFile ? "Foto selecionada ✓" : hasAvatar ? "Alterar foto" : "Escolher foto"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Toque para {hasAvatar ? "trocar" : "adicionar"} sua foto
+                </p>
+              </div>
+            </label>
+            <Input
+              id="avatar"
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              disabled={isSaving}
+              className="hidden"
+            />
           </div>
+
+          {/* Save button */}
+          <Button 
+            type="button"
+            onClick={handleSave}
+            disabled={isSaving} 
+            className="w-full h-12 text-base font-semibold rounded-2xl active:scale-[0.98] transition-transform"
+            size="lg"
+          >
+            {isSaving ? "Salvando..." : "Salvar e continuar"}
+          </Button>
         </div>
       </div>
     </div>
