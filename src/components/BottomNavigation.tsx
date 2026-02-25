@@ -88,10 +88,11 @@ const BottomNavigation: React.FC = () => {
     label: 'Ônibus',
     icon: BusIcon
   }];
-  return <nav className="fixed bottom-0 left-0 right-0 bg-background border-t border-border z-50" aria-label="Navegação principal">
+  return <nav className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t border-border/50 z-50 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]" aria-label="Navegação principal">
       <div className="flex justify-around items-center h-16 px-2 max-w-lg mx-auto">
         {/* Botão Divulgar - link direto */}
-        <Link to="/sell-items" className={`flex flex-col items-center justify-center ${isPostActive ? 'text-divulga' : 'text-muted-foreground'}`} aria-label="Divulgação">
+        <Link to="/sell-items" className={`flex flex-col items-center justify-center relative ${isPostActive ? 'text-primary font-semibold' : 'text-muted-foreground'}`} aria-label="Divulgação">
+          {isPostActive && <div className="absolute -top-0.5 w-5 h-0.5 bg-primary rounded-full" />}
           <Tag className="w-6 h-6" />
           <span className="text-xs mt-1">Divulgar</span>
         </Link>
@@ -99,7 +100,8 @@ const BottomNavigation: React.FC = () => {
         {/* Menu Notícias com Popover */}
         <Popover open={isNewsMenuOpen} onOpenChange={setIsNewsMenuOpen}>
           <PopoverTrigger asChild>
-            <button className={`flex flex-col items-center justify-center relative ${isNewsActive ? 'text-divulga' : 'text-muted-foreground'}`} aria-label="Menu essencial e notícias" aria-expanded={isNewsMenuOpen}>
+            <button className={`flex flex-col items-center justify-center relative ${isNewsActive ? 'text-primary font-semibold' : 'text-muted-foreground'}`} aria-label="Menu essencial e notícias" aria-expanded={isNewsMenuOpen}>
+              {isNewsActive && <div className="absolute -top-0.5 w-5 h-0.5 bg-primary rounded-full" />}
               <div className="relative">
                 <EssencialIcon className="w-6 h-6" />
                 <ChevronUp className={`w-3 h-3 absolute -top-1 -right-2 transition-transform duration-200 ${isNewsMenuOpen ? 'rotate-180' : ''}`} />
@@ -112,7 +114,7 @@ const BottomNavigation: React.FC = () => {
               {newsMenuItems.map(item => {
               const Icon = item.icon;
               const isActive = location.pathname === item.to;
-              return <Link key={item.to} to={item.to} onClick={() => setIsNewsMenuOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${isActive ? 'bg-divulga/10 text-divulga' : 'hover:bg-muted text-foreground'}`}>
+              return <Link key={item.to} to={item.to} onClick={() => setIsNewsMenuOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${isActive ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-foreground'}`}>
                     <Icon className="w-5 h-5" />
                     <span className="font-medium">{item.label}</span>
                   </Link>;
@@ -122,7 +124,8 @@ const BottomNavigation: React.FC = () => {
         </Popover>
 
         {/* Botão Início simples - no meio */}
-        <Link to="/" className={`flex flex-col items-center justify-center ${location.pathname === '/' ? 'text-divulga' : 'text-muted-foreground'}`} aria-label="Página inicial">
+        <Link to="/" className={`flex flex-col items-center justify-center relative ${location.pathname === '/' ? 'text-primary font-semibold' : 'text-muted-foreground'}`} aria-label="Página inicial">
+          {location.pathname === '/' && <div className="absolute -top-0.5 w-5 h-0.5 bg-primary rounded-full" />}
           <svg stroke="currentColor" width="24" height="24" viewBox="0 0 24 24" strokeWidth="2.5" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-6 h-6">
             <path d="M10 18V15C10 13.8954 10.8954 13 12 13V13C13.1046 13 14 13.8954 14 15V18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"/>
             <path d="M2 8L11.7317 3.13416C11.9006 3.04971 12.0994 3.0497 12.2683 3.13416L22 8" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"/>
@@ -134,7 +137,8 @@ const BottomNavigation: React.FC = () => {
         {/* Menu Serviços com Popover */}
         <Popover open={isServicesMenuOpen} onOpenChange={setIsServicesMenuOpen}>
           <PopoverTrigger asChild>
-            <button className={`flex flex-col items-center justify-center relative ${isServicesActive ? 'text-divulga' : 'text-muted-foreground'}`} aria-label="Menu de serviços" aria-expanded={isServicesMenuOpen}>
+            <button className={`flex flex-col items-center justify-center relative ${isServicesActive ? 'text-primary font-semibold' : 'text-muted-foreground'}`} aria-label="Menu de serviços" aria-expanded={isServicesMenuOpen}>
+              {isServicesActive && <div className="absolute -top-0.5 w-5 h-0.5 bg-primary rounded-full" />}
               <div className="relative">
                 <ServicesIcon className="w-6 h-6" />
                 <ChevronUp className={`w-3 h-3 absolute -top-1 -right-2 transition-transform duration-200 ${isServicesMenuOpen ? 'rotate-180' : ''}`} />
@@ -147,7 +151,7 @@ const BottomNavigation: React.FC = () => {
               {servicesMenuItems.map(item => {
               const Icon = item.icon;
               const isActive = location.pathname === item.to;
-              return <Link key={item.to} to={item.to} onClick={() => setIsServicesMenuOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${isActive ? 'bg-divulga/10 text-divulga' : 'hover:bg-muted text-foreground'}`}>
+              return <Link key={item.to} to={item.to} onClick={() => setIsServicesMenuOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${isActive ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-foreground'}`}>
                     <Icon className="w-5 h-5" />
                     <span className="font-medium">{item.label}</span>
                   </Link>;
@@ -159,7 +163,8 @@ const BottomNavigation: React.FC = () => {
         {/* Menu Comércios com Popover */}
         <Popover open={isCommerceMenuOpen} onOpenChange={setIsCommerceMenuOpen}>
           <PopoverTrigger asChild>
-            <button className={`flex flex-col items-center justify-center relative ${isCommerceActive ? 'text-divulga' : 'text-muted-foreground'}`} aria-label="Menu de comércios" aria-expanded={isCommerceMenuOpen}>
+            <button className={`flex flex-col items-center justify-center relative ${isCommerceActive ? 'text-primary font-semibold' : 'text-muted-foreground'}`} aria-label="Menu de comércios" aria-expanded={isCommerceMenuOpen}>
+              {isCommerceActive && <div className="absolute -top-0.5 w-5 h-0.5 bg-primary rounded-full" />}
               <div className="relative">
                 <CommerceIcon className="w-6 h-6" />
                 <ChevronUp className={`w-3 h-3 absolute -top-1 -right-2 transition-transform duration-200 ${isCommerceMenuOpen ? 'rotate-180' : ''}`} />
@@ -172,7 +177,7 @@ const BottomNavigation: React.FC = () => {
               {commerceMenuItems.map(item => {
               const Icon = item.icon;
               const isActive = location.pathname === item.to;
-              return <Link key={item.to} to={item.to} onClick={() => setIsCommerceMenuOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${isActive ? 'bg-divulga/10 text-divulga' : 'hover:bg-muted text-foreground'}`}>
+              return <Link key={item.to} to={item.to} onClick={() => setIsCommerceMenuOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${isActive ? 'bg-primary/10 text-primary' : 'hover:bg-muted text-foreground'}`}>
                     <Icon className="w-5 h-5" />
                     <span className="font-medium">{item.label}</span>
                   </Link>;

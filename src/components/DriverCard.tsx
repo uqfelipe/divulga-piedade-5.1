@@ -49,11 +49,11 @@ const DriverCard: React.FC<DriverCardProps> = memo(({ driver, index, isPinned, o
   
   return (
     <div 
-      className={`bg-card rounded-xl p-4 mb-3 flex items-center justify-between shadow-sm animate-fade-in card-hover cursor-pointer active:scale-[0.98] transition-transform ${isUnavailable ? 'opacity-60' : ''} ${isPinned ? 'ring-1 ring-primary/30' : ''}`}
+      className={`bg-card rounded-xl p-4 mb-3 flex items-center justify-between shadow-sm animate-fade-in cursor-pointer active:scale-[0.98] transition-all border-l-[3px] ${isUnavailable ? 'opacity-60 border-destructive/40' : isPinned ? 'border-primary' : 'border-primary/60'}`}
       onClick={handleDriverClick}
     >
       <div className="flex items-center">
-        <div className="relative w-10 h-10 rounded-full overflow-hidden mr-3">
+        <div className="relative w-11 h-11 rounded-full overflow-hidden mr-3 ring-2 ring-border">
           <img 
             src={avatarUrl} 
             alt={driver.name} 
@@ -63,7 +63,7 @@ const DriverCard: React.FC<DriverCardProps> = memo(({ driver, index, isPinned, o
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-medium text-base text-foreground">{driver.name}</h3>
+            <h3 className="font-semibold text-[15px] text-foreground">{driver.name}</h3>
             {isPinned && (
               <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
                 Fixado
@@ -75,7 +75,7 @@ const DriverCard: React.FC<DriverCardProps> = memo(({ driver, index, isPinned, o
               </span>
             )}
           </div>
-          <div className="flex items-center text-muted-foreground text-sm">
+          <div className="flex items-center text-muted-foreground text-sm mt-0.5">
             {getVehicleIcon()}
             <span>{vehicleDescription}{driver.vehicle_plate ? ` - ${driver.vehicle_plate}` : ''}</span>
           </div>
@@ -91,9 +91,9 @@ const DriverCard: React.FC<DriverCardProps> = memo(({ driver, index, isPinned, o
             {isPinned ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
           </button>
         )}
-        <div className="flex items-center">
-          <Star className="w-4 h-4 fill-yellow-400 text-yellow-400 mr-1" />
-          <span className="text-sm font-medium">{driver.rating}</span>
+        <div className="flex items-center bg-amber-50 dark:bg-amber-500/10 px-2 py-1 rounded-full">
+          <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400 mr-1" />
+          <span className="text-sm font-semibold">{driver.rating}</span>
         </div>
       </div>
     </div>

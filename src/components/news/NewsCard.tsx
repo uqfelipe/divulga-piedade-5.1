@@ -83,7 +83,7 @@ const NewsCard: React.FC<NewsCardProps> = ({ news, index = 0, showAuthor = true,
         className="animate-fade-up block group"
         style={{ animationDelay: `${0.3 + index * 0.1}s` }}
       >
-        <div className="bg-card rounded-2xl overflow-hidden border border-border/50 shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2 hover:border-primary/40 hover:scale-[1.02] group-hover:bg-card/95">
+        <div className="bg-card rounded-xl overflow-hidden border border-border/50 shadow-sm hover:shadow-xl transition-all duration-400 hover:-translate-y-1 hover:border-primary/30 group-hover:bg-card/95">
           <div className="relative">
             {/* Prioridade: Foto > Vídeo > Ícone de jornal */}
             {(news.images?.[0] || news.image_url) ? (
@@ -130,7 +130,7 @@ const NewsCard: React.FC<NewsCardProps> = ({ news, index = 0, showAuthor = true,
           
           <div className="p-4">
             <div className="flex items-start justify-between gap-2 mb-2">
-              <h3 className="font-semibold text-sm line-clamp-2 flex-1 group-hover:text-primary transition-all duration-300 group-hover:translate-x-1">{news.title}</h3>
+              <h3 className="font-bold text-sm line-clamp-2 flex-1 group-hover:text-primary transition-all duration-300">{news.title}</h3>
               {canManage && (
                 <DropdownMenu>
                   <DropdownMenuTrigger 

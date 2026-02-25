@@ -28,13 +28,13 @@ const SearchBar: React.FC<SearchBarProps> = ({
   return (
     <div className={`relative w-full mt-3 mb-5 ${className || ''}`}>
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-primary/50" />
         <Input
           type="text"
           placeholder={placeholder}
           value={searchTerm}
           onChange={handleInputChange}
-          className="pl-9 h-10 bg-background border border-input/50 rounded-full shadow-sm focus-visible:ring-primary"
+          className="pl-10 h-12 bg-muted/50 border-0 rounded-full focus-visible:ring-primary focus-visible:bg-background transition-colors"
         />
       </div>
     </div>

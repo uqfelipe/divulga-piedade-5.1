@@ -518,12 +518,12 @@
 
 /* Card hover effect */
 .card-hover {
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
 }
 
 /* Light theme specific enhancements */
@@ -532,7 +532,7 @@
 }
 
 .light .button-glow:hover {
-  box-shadow: 0 0 15px rgba(0, 188, 212, 0.5);
+  box-shadow: 0 0 15px hsl(214 89% 52% / 0.4);
 }
 
 .light .section-heading {
@@ -577,25 +577,25 @@
 
 /* Divulga Gradients */
 .divulga-gradient {
-  background: linear-gradient(135deg, #00BCD4 0%, #1E40AF 100%);
+  background: linear-gradient(135deg, hsl(214 89% 52%) 0%, hsl(214 70% 35%) 100%);
 }
 
 .divulga-gradient-light {
-  background: linear-gradient(135deg, #E0F7FA 0%, #B3E5FC 100%);
+  background: linear-gradient(135deg, hsl(214 70% 93%) 0%, hsl(214 60% 85%) 100%);
 }
 
 /* Divulga Glow Effects */
 .divulga-glow {
-  box-shadow: 0 0 20px rgba(0, 188, 212, 0.3);
+  box-shadow: 0 0 20px hsl(214 89% 52% / 0.3);
 }
 
 .divulga-glow:hover {
-  box-shadow: 0 0 30px rgba(0, 188, 212, 0.5);
+  box-shadow: 0 0 30px hsl(214 89% 52% / 0.5);
 }
 
 /* Divulga Text Gradient */
 .divulga-text-gradient {
-  background: linear-gradient(135deg, #00BCD4 0%, #1E40AF 100%);
+  background: linear-gradient(135deg, hsl(214 89% 52%) 0%, hsl(214 70% 35%) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;

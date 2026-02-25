@@ -95,7 +95,7 @@ const Header: React.FC<HeaderProps> = ({
   const latestNotifications = notifications.slice(0, 3);
   
   return (
-    <header className="flex justify-between items-center py-2 px-4 border-b border-border/10 bg-background/95 backdrop-blur-sm sticky top-0 z-10">
+    <header className="flex justify-between items-center py-2.5 px-4 bg-background/95 backdrop-blur-sm sticky top-0 z-10 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
       <div className={`flex items-center ${centerTitle ? 'w-16' : ''}`}>
         {showBackButton && (
           <Button variant="ghost" size="icon" onClick={handleBackClick} className="mr-2">
@@ -103,7 +103,7 @@ const Header: React.FC<HeaderProps> = ({
           </Button>
         )}
         {!centerTitle && (
-          <div className="font-bold text-lg md:text-xl text-primary cursor-pointer transition-colors hover:text-primary/80 whitespace-nowrap" onClick={handleTitleClick}>
+          <div className="font-extrabold text-lg md:text-xl text-primary cursor-pointer transition-colors hover:text-primary/80 whitespace-nowrap tracking-tight" onClick={handleTitleClick}>
             {title}
           </div>
         )}
@@ -111,7 +111,7 @@ const Header: React.FC<HeaderProps> = ({
       
       {centerTitle && (
         <div className="flex-1 text-center">
-          <div className="font-bold text-lg md:text-xl text-primary cursor-pointer transition-colors hover:text-primary/80 whitespace-nowrap inline-block" onClick={handleTitleClick}>
+          <div className="font-extrabold text-lg md:text-xl text-primary cursor-pointer transition-colors hover:text-primary/80 whitespace-nowrap inline-block tracking-tight" onClick={handleTitleClick}>
             {title}
           </div>
         </div>
@@ -177,7 +177,7 @@ const Header: React.FC<HeaderProps> = ({
           user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Avatar className="cursor-pointer border-2 border-primary/20 w-10 h-10 md:w-12 md:h-12 hover:scale-105 transition-transform">
+                <Avatar className="cursor-pointer ring-2 ring-primary/30 w-10 h-10 md:w-12 md:h-12 hover:scale-105 hover:ring-primary/50 transition-all">
                   <AvatarImage src={displayAvatar} alt={displayName} onError={(e) => { const target = e.target as HTMLImageElement; target.src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(displayName) + '&background=random'; }} />
                   <AvatarFallback className="bg-primary/10 text-primary font-semibold">{displayName.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
@@ -199,9 +199,9 @@ const Header: React.FC<HeaderProps> = ({
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button variant="outline" size="sm" onClick={() => navigate('/login')} className="rounded-full px-4">
+            <Button size="sm" onClick={() => navigate('/login')} className="rounded-full px-5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm">
               <User className="mr-2 h-4 w-4" />
-              Fazer Login
+              Entrar
             </Button>
           )
         )}
