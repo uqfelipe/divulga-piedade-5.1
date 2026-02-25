@@ -371,7 +371,7 @@ const CreateSellItem: React.FC = () => {
 
   return (
     <div className="min-h-screen pb-20">
-      <Header title={isEditing ? "Editar Anúncio" : "Criar Anúncio"} showBackButton />
+      <Header title={isEditing ? "Editar Anúncio" : "Criar Anúncio"} showBackButton backTo="/sell-items" />
       
       <div className="max-w-lg mx-auto px-4 pt-4">
         <Form {...form}>
