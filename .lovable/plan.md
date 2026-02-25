@@ -1,37 +1,40 @@
 
 
-## Adicionar Select de categoria e CityMultiSelect na aba Info do gerenciamento da loja
+## Corrigir validacao de perfil no botao "Anunciar Item"
 
-### O que sera feito
-Na aba "Info" de `/gerenciar-loja` (componente `ManageStoreInfo`), duas mudancas serao feitas na secao "Informacoes Basicas":
+### Problema
+Quando o usuario clica em "Anunciar Item" na pagina `/sell-items`, o componente `CreateSellItemCard` verifica se o perfil tem WhatsApp e foto. Porem, se os dados do perfil ainda estao carregando (`profile` e `null`/`undefined`), a verificacao falha e redireciona o usuario para `/complete-sell-profile` mesmo que ele ja tenha esses dados preenchidos.
 
-1. **Categoria**: Trocar o campo `Input` de texto livre por um `Select` dropdown com as mesmas opcoes usadas no formulario de criacao (Alimentacao, Beleza e Estetica, Comercio, etc.)
-2. **Cidade (CityMultiSelect)**: Adicionar o componente `CityMultiSelect` logo abaixo da categoria, permitindo selecionar as cidades de atuacao do comercio. Os dados serao salvos na coluna `city` (jsonb) da tabela `business_profiles`.
+### Solucao
+Adicionar verificacao do estado de carregamento (`isLoading`) antes de validar os campos do perfil. Se os dados ainda estao carregando, aguardar antes de tomar a decisao.
 
-### Mudancas tecnicas
+### Mudanca
 
-**1. `src/components/manage-store/ManageStoreInfo.tsx`**
-- Importar `CityMultiSelect` de `@/components/auth/CityMultiSelect`
-- Adicionar constante `CATEGORIES` (mesma lista do CreateStoreForm)
-- Adicionar estado `selectedCities` (array de strings)
-- No `useEffect`, inicializar `selectedCities` a partir de `business.city` (jsonb array)
-- Trocar o campo de categoria de `Input` para `Select` com as opcoes de `CATEGORIES`
-- Inserir `CityMultiSelect` abaixo do Select de categoria
-- No `handleSubmit`, incluir `city: selectedCities` nos dados enviados para salvar
+**`src/components/sellItems/CreateSellItemCard.tsx`**
 
-**2. `src/hooks/useManageStore.ts`**
-- Adicionar `city` ao tipo `StoreBusiness` para que o TypeScript reconheca o campo
-
-### Fluxo de dados
+- Extrair `isLoading` do hook `useProfileData()`
+- Na funcao `handleNavigateToCreateSellItem`, antes de verificar WhatsApp e avatar:
+  - Se `isLoading` for `true`, exibir um toast informativo pedindo para aguardar e retornar sem redirecionar
+  - Somente validar os campos quando `profile` ja estiver carregado
 
 ```text
-business.city (jsonb array do banco)
-  -> useEffect -> setSelectedCities([...])
-  -> CityMultiSelect (UI)
-  -> handleSubmit -> onSave({ ...form, city: selectedCities, ... })
-  -> updateStoreInfo -> supabase.update({ city: selectedCities })
+Antes:
+  const { profile } = useProfileData();
+  ...
+  const hasWhatsapp = profile?.whatsapp ...
+  const hasAvatar = profile?.avatar_url ...
+
+Depois:
+  const { profile, isLoading: profileLoading } = useProfileData();
+  ...
+  if (profileLoading) {
+    toast({ title: "Aguarde", description: "Carregando seus dados..." });
+    return;
+  }
+  const hasWhatsapp = profile?.whatsapp ...
+  const hasAvatar = profile?.avatar_url ...
 ```
 
-### Validacao
-- O CityMultiSelect exigira pelo menos uma cidade selecionada (mesmo padrao do perfil e criacao)
-- O botao "Salvar Informacoes" ficara desabilitado se nenhuma cidade estiver selecionada
+### Arquivo editado
+- `src/components/sellItems/CreateSellItemCard.tsx` (unica mudanca)
+
