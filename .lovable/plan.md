@@ -1,71 +1,129 @@
 
 
-# Refinamento do Modo Escuro
+# Seletor de Cidade - Filtragem por Cidade
 
-## Diagnostico
+## Resumo
 
-O modo escuro atual tem varios problemas visuais que fazem a interface parecer "flat" e sem vida comparado ao modo claro:
+Quando o usuario acessar o app pela primeira vez (logado ou nao), sera exibida uma tela de selecao de cidade. As 3 opcoes serao: **Piedade de Caratinga**, **Caratinga** e **Pederneiras**. A cidade escolhida sera salva localmente (localStorage) e, para usuarios logados, tambem no perfil do banco de dados. Todo o conteudo da home sera filtrado pela cidade selecionada.
 
-1. **Sombras eliminadas**: A regra `.dark .shadow-sm, .shadow, .shadow-md` remove TODAS as sombras e substitui por bordas planas - mata a profundidade visual dos cards
-2. **Accent sem personalidade**: O `--accent` no dark mode e um cinza generico (`240 3.7% 15.9%`) sem tonalidade azul, perdendo a identidade da marca
-3. **Card hover invisivel**: O `.card-hover:hover` usa `rgba(0,0,0,0.06)` que e invisivel em fundos escuros
-4. **Gradientes nao adaptados**: `.divulga-gradient-light` e `.soft-gradient` nao tem versao dark
-5. **Fundo muito escuro e plano**: O background e card sao quase iguais (`5%` vs `8%` lightness), sem separacao visual
+## Fluxo do usuario
+
+```text
+Usuario abre o app
+       |
+  Tem cidade salva no localStorage?
+       |
+   NAO --> Exibe tela de selecao de cidade
+       |         |
+       |    Seleciona cidade --> Salva no localStorage
+       |         |                 (se logado, salva no perfil tambem)
+       |         v
+   SIM --> Carrega home filtrada pela cidade
+```
+
+O usuario podera trocar de cidade a qualquer momento pelo Header (icone de localizacao).
 
 ## Alteracoes
 
-### 1. `src/index.css` - Variaveis e regras dark mode
+### 1. Criar contexto de cidade: `src/contexts/CityContext.tsx` (NOVO)
 
-**Variaveis `.dark`:**
-- `--background`: manter `240 10% 3.9%` (fundo principal bem escuro)
-- `--card`: aumentar para `240 10% 10%` (mais separacao visual do fundo)
-- `--accent`: trocar de cinza generico para azul sutil `214 30% 18%` (identidade da marca)
-- `--accent-foreground`: usar `214 70% 75%` (texto sobre accent com contraste)
-- `--border`: subir levemente para `240 5% 18%` (bordas mais visiveis)
-- `--input`: alinhar com border `240 5% 18%`
-- `--muted`: ajustar para `240 5% 14%` (mais contraste com card)
-- `--divulga-bg`: alinhar com background `240 10% 3.9%`
-- `--divulga-card`: alinhar com card `240 10% 10%`
+- Cria um React Context que gerencia a cidade selecionada
+- Le/escreve no `localStorage` (chave `selected_city`)
+- Expoe: `selectedCity`, `setSelectedCity`, `cities` (lista fixa), `needsCitySelection` (boolean)
+- Quando o usuario logado troca de cidade, atualiza o campo `city` no perfil via Supabase
+- Ao login, se o perfil ja tem `city` configurada e esta na lista, usa ela como padrao
 
-**Regra de sombras dark (linhas 183-187):**
-- Remover a regra que elimina todas as sombras
-- Substituir por sombras sutis escuras: `shadow-[0_2px_8px_rgba(0,0,0,0.3)]` via CSS
-- Manter a borda sutil mas com sombra junto
+### 2. Criar pagina de selecao de cidade: `src/pages/SelectCity.tsx` (NOVO)
 
-**Card hover dark:**
-- Adicionar `.dark .card-hover:hover` com `box-shadow: 0 4px 20px rgba(0,0,0,0.4)`
+- Tela fullscreen bonita com 3 cards de cidade
+- Cada card com o nome da cidade e um icone de localizacao
+- Ao selecionar, salva no contexto e redireciona para `/`
+- Design: centralizado, com animacao framer-motion, no estilo visual do app (azul Facebook)
+- As 3 cidades:
+  - Piedade de Caratinga
+  - Caratinga
+  - Pederneiras
 
-**Gradientes dark:**
-- `.dark .divulga-gradient-light`: gradient com tons escuros do azul
-- `.dark .soft-gradient`: gradient sutil com tons da marca
+### 3. Atualizar rotas: `src/routes/index.tsx`
 
-**Glow effects dark:**
-- `.dark .divulga-glow`: aumentar opacidade do glow para compensar fundo escuro
+- Adicionar rota `/selecionar-cidade` para a pagina SelectCity
+- No componente Router, verificar se `needsCitySelection` e true. Se sim, redirecionar para `/selecionar-cidade` (exceto em rotas publicas como termos, politica, login, etc.)
 
-### 2. `src/components/Header.tsx` - Shadow dark mode
-- Ajustar o shadow inline para funcionar em dark: usar `dark:shadow-[0_1px_3px_rgba(0,0,0,0.3)]`
+### 4. Atualizar Header: `src/components/Header.tsx`
 
-### 3. `src/components/BottomNavigation.tsx` - Shadow dark mode
-- Ajustar shadow do nav para dark: `dark:shadow-[0_-2px_10px_rgba(0,0,0,0.3)]`
+- Adicionar um botao/chip ao lado do logo mostrando a cidade atual (ex: icone MapPin + "Piedade de Caratinga")
+- Ao clicar, abre um dropdown ou dialog para trocar de cidade
+- Design discreto e elegante
 
-### 4. `src/components/DriverCard.tsx` - Cores dark mode
-- O `bg-amber-50` do rating badge ja tem `dark:bg-amber-500/10` - OK
-- Verificar que `border-l` funciona bem com as novas cores
+### 5. Filtrar dados por cidade
 
-### 5. `src/components/businesses/BusinessCard.tsx` - Cores dark mode
-- O status badge `text-green-600` ja tem `dark:text-green-400` - OK  
-- Garantir que `border-border/50` fica visivel com o novo valor de border
+Cada hook/componente que busca dados precisara receber a cidade e filtrar:
 
-### 6. `src/components/news/NewsCard.tsx` - Card dark hover
-- O `hover:shadow-xl` precisa funcionar em dark mode com a remocao da regra que mata sombras
+**`src/hooks/useHomeData.tsx`** - Businesses:
+- Adicionar filtro `.eq('address_city', selectedCity)` na query de `business_profiles_public`
+
+**`src/components/home/DriversSection.tsx`** - Drivers:
+- Adicionar filtro `.eq('city', selectedCity)` na query de `drivers_public`
+
+**`src/hooks/useSellItemsInfiniteScroll.tsx`** - Sell Items:
+- Adicionar filtro `.eq('location', selectedCity)` ou `.ilike('location', '%selectedCity%')` nos itens a venda
+
+**`src/hooks/useNews.tsx`** - Noticias:
+- Noticias NAO serao filtradas por cidade (sao globais para todas as cidades)
+
+**`src/hooks/usePharmacyShift.tsx`** - Farmacias de plantao:
+- Considerar se devem ser filtradas (depende se ha dados por cidade)
+
+**`src/hooks/useBusSchedules.tsx`** - Horarios de onibus:
+- Considerar filtro por cidade se aplicavel
+
+### 6. Atualizar `src/App.tsx` ou `src/main.tsx`
+
+- Envolver a app com `CityProvider`
+
+### 7. Registro de usuario: `src/components/auth/EmailLoginForm.tsx`
+
+- Adicionar campo de selecao de cidade no formulario de registro (Select com as 3 cidades)
+- Salvar a cidade selecionada tanto no localStorage quanto no metadata do signup
+- O trigger `handle_new_user` ja salva o campo `city` se passado nos metadados
+
+## Detalhes tecnicos
+
+### Constantes de cidades
+```typescript
+export const AVAILABLE_CITIES = [
+  'Piedade de Caratinga',
+  'Caratinga', 
+  'Pederneiras'
+] as const;
+
+export type AvailableCity = typeof AVAILABLE_CITIES[number];
+```
+
+### localStorage
+- Chave: `selected_city`
+- Valor: string com o nome da cidade
+
+### Sincronizacao com perfil
+- Ao selecionar cidade (logado): atualiza `profiles.city` via Supabase
+- Ao fazer login: se `profiles.city` existe e esta na lista, usa como cidade selecionada
+
+### Filtros no banco
+- `business_profiles_public.address_city` = cidade selecionada
+- `drivers_public.city` = cidade selecionada
+- `sell_items.location` = cidade selecionada (ou ilike para match parcial)
 
 ## Resumo de arquivos
 
-| Arquivo | Alteracao |
-|---------|-----------|
-| `src/index.css` | Variaveis dark, regra de sombras, gradientes dark, hover dark |
-| `src/components/Header.tsx` | Shadow compativel com dark |
-| `src/components/BottomNavigation.tsx` | Shadow compativel com dark |
-
-Total: 3 arquivos
+| Arquivo | Tipo |
+|---------|------|
+| `src/contexts/CityContext.tsx` | NOVO - Contexto de cidade |
+| `src/pages/SelectCity.tsx` | NOVO - Pagina de selecao |
+| `src/routes/index.tsx` | EDITAR - Adicionar rota e redirect |
+| `src/components/Header.tsx` | EDITAR - Mostrar cidade + trocar |
+| `src/hooks/useHomeData.tsx` | EDITAR - Filtrar businesses |
+| `src/components/home/DriversSection.tsx` | EDITAR - Filtrar drivers |
+| `src/hooks/useSellItemsInfiniteScroll.tsx` | EDITAR - Filtrar sell items |
+| `src/components/auth/EmailLoginForm.tsx` | EDITAR - Campo cidade no registro |
+| `src/main.tsx` ou `src/App.tsx` | EDITAR - Adicionar CityProvider |
 
