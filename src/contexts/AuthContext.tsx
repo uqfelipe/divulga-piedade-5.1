@@ -17,7 +17,7 @@ interface AuthContextType {
   user: AppUser | null;
   isLoading: boolean;
   loginMethod: 'email' | 'auth0' | null;
-  signUpWithEmail: (email: string, password: string, name: string, avatarUrl?: string) => Promise<{
+  signUpWithEmail: (email: string, password: string, name: string, avatarUrl?: string, city?: string) => Promise<{
     error: any | null;
     needsVerification: boolean;
   }>;
@@ -184,9 +184,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               name: data.user.name ?? auth0User.name ?? null,
               avatarUrl: data.user.avatar_url ?? auth0User.picture ?? null,
             });
+
+            // Check if social profile is complete
+            updateUserIP(data.user.id);
+            try {
+              const { data: profileData } = await supabase
+                .from('profiles')
+                .select('whatsapp, city, avatar_url')
+                .eq('id', data.user.id)
+                .maybeSingle();
+
+              if (!profileData?.whatsapp || !profileData?.city || !profileData?.avatar_url) {
+                setIsLoading(false);
+                navigate('/complete-social-profile');
+                return;
+              }
+            } catch (profileErr) {
+              logger.error('Error checking profile completeness:', profileErr);
+            }
           }
 
-          updateUserIP(data.user.id);
           setIsLoading(false);
         } catch (err) {
           logger.error('Bridge call failed:', err);
@@ -233,7 +250,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   // --- Email/Password methods (Supabase Auth native) ---
 
-  const signUpWithEmail = async (email: string, password: string, name: string, avatarUrl?: string) => {
+  const signUpWithEmail = async (email: string, password: string, name: string, avatarUrl?: string, city?: string) => {
     try {
       const metadata: Record<string, string> = {
         name,
@@ -242,6 +259,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       };
       if (avatarUrl) {
         metadata.avatar_url = avatarUrl;
+      }
+      if (city) {
+        metadata.city = city;
       }
 
       const { data, error } = await supabase.auth.signUp({

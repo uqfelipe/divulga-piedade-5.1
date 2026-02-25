@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Mail, Lock, User, Eye, EyeOff, Camera } from "lucide-react";
 import { uploadImagem, validarImagem } from "@/services/uploadImage";
 import { motion, AnimatePresence } from "framer-motion";
+import CityMultiSelect from "./CityMultiSelect";
 
 interface EmailLoginFormProps {
   mode: "login" | "register";
@@ -25,6 +26,8 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [cityError, setCityError] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleAvatarSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -54,6 +57,11 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
       toast({ title: "Foto obrigatória", description: "Adicione uma foto de perfil para criar a conta.", variant: "destructive" });
       return;
     }
+    if (mode === "register" && selectedCities.length === 0) {
+      setCityError(true);
+      toast({ title: "Cidade obrigatória", description: "Selecione pelo menos uma cidade.", variant: "destructive" });
+      return;
+    }
     if (!email.trim()) {
       toast({ title: "E-mail obrigatório", description: "Informe seu e-mail.", variant: "destructive" });
       return;
@@ -79,7 +87,8 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
           }
         }
 
-        const { error, needsVerification } = await signUpWithEmail(email, password, name, avatarUrl);
+        const cityString = selectedCities.join(", ");
+        const { error, needsVerification } = await signUpWithEmail(email, password, name, avatarUrl, cityString);
         if (error) {
           let msg = error.message;
           if (msg.includes("already registered") || msg.includes("already been registered")) {
@@ -179,6 +188,13 @@ const EmailLoginForm = ({ mode, onToggleMode, onForgotPassword }: EmailLoginForm
                   />
                 </div>
               </div>
+
+              <CityMultiSelect
+                value={selectedCities}
+                onChange={(v) => { setSelectedCities(v); setCityError(false); }}
+                disabled={loading}
+                error={cityError}
+              />
             </div>
           )}
         </motion.div>
