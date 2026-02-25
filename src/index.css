@@ -15,7 +15,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
     
-    --primary: 187 100% 42%;
+    --primary: 214 89% 52%;
     --primary-foreground: 0 0% 98%;
 
     --secondary: 240 4.8% 95.9%;
@@ -24,19 +24,19 @@
     --muted: 240 4.8% 95.9%;
     --muted-foreground: 240 3.8% 46.1%;
 
-    --accent: 187 70% 93%;
-    --accent-foreground: 224 70% 40%;
+    --accent: 214 70% 93%;
+    --accent-foreground: 214 70% 35%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
 
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
-    --ring: 187 100% 42%;
+    --ring: 214 89% 52%;
 
     --radius: 1rem;
 
-    --chart-1: 187 100% 42%;
+    --chart-1: 214 89% 52%;
     --chart-2: 220 70% 60%;
     --chart-3: 340 75% 60%;
     --chart-4: 30 80% 55%;
@@ -46,15 +46,15 @@
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 187 70% 93%;
-    --sidebar-accent-foreground: 224 70% 40%;
+    --sidebar-accent: 214 70% 93%;
+    --sidebar-accent-foreground: 214 70% 35%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 187 100% 42%;
+    --sidebar-ring: 214 89% 52%;
 
     /* Divulga brand colors */
-    --divulga-light: 187 70% 93%;
-    --divulga-cyan: 187 100% 42%;
-    --divulga-blue: 224 70% 40%;
+    --divulga-light: 214 70% 93%;
+    --divulga-cyan: 214 89% 52%;
+    --divulga-blue: 214 70% 35%;
 
     /* Divulga Piedade colors */
     --divulga-bg: 210 47% 97%;
@@ -75,7 +75,7 @@
     --popover: 240 10% 3.9%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 187 100% 45%;
+    --primary: 214 89% 58%;
     --primary-foreground: 0 0% 98%;
 
     --secondary: 240 3.7% 15.9%;
@@ -92,9 +92,9 @@
 
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
-    --ring: 187 80% 55%;
+    --ring: 214 80% 60%;
 
-    --chart-1: 187 100% 45%;
+    --chart-1: 214 89% 58%;
     --chart-2: 220 70% 60%;
     --chart-3: 340 75% 60%;
     --chart-4: 30 80% 55%;
@@ -107,12 +107,12 @@
     --sidebar-accent: 240 3.7% 15.9%;
     --sidebar-accent-foreground: 0 0% 98%;
     --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 187 50% 60%;
+    --sidebar-ring: 214 50% 60%;
 
     /* Divulga brand colors - dark mode */
-    --divulga-light: 187 50% 20%;
-    --divulga-cyan: 187 100% 45%;
-    --divulga-blue: 224 70% 50%;
+    --divulga-light: 214 50% 20%;
+    --divulga-cyan: 214 89% 58%;
+    --divulga-blue: 214 70% 45%;
 
     /* Divulga Piedade colors - dark mode */
     --divulga-bg: 240 10% 5%;
@@ -200,7 +200,7 @@
 
 /* Login page gradient animation */
 .bg-gradient-animated {
-  background: linear-gradient(-45deg, hsl(187 100% 42%), hsl(187 100% 35%), hsl(224 70% 40%), hsl(187 100% 38%));
+  background: linear-gradient(-45deg, hsl(214 89% 52%), hsl(214 89% 45%), hsl(214 70% 35%), hsl(214 89% 48%));
   background-size: 400% 400%;
   animation: gradientShift 15s ease infinite;
 }
