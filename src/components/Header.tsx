@@ -95,7 +95,7 @@ const Header: React.FC<HeaderProps> = ({
   const latestNotifications = notifications.slice(0, 3);
   
   return (
-    <header className="flex justify-between items-center py-2.5 px-4 bg-background/95 backdrop-blur-sm sticky top-0 z-10 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
+    <header className="flex justify-between items-center py-2.5 px-4 bg-background/95 backdrop-blur-sm sticky top-0 z-10 shadow-[0_1px_3px_rgba(0,0,0,0.05)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.3)] dark:border-b dark:border-border/50">
       <div className={`flex items-center ${centerTitle ? 'w-16' : ''}`}>
         {showBackButton && (
           <Button variant="ghost" size="icon" onClick={handleBackClick} className="mr-2">

@@ -66,10 +66,10 @@
   }
 
   .dark {
-    --background: 240 10% 5%;
+    --background: 240 10% 3.9%;
     --foreground: 0 0% 98%;
 
-    --card: 240 10% 8%;
+    --card: 240 10% 10%;
     --card-foreground: 0 0% 98%;
 
     --popover: 240 10% 3.9%;
@@ -81,17 +81,17 @@
     --secondary: 240 3.7% 15.9%;
     --secondary-foreground: 0 0% 98%;
 
-    --muted: 240 3.7% 15.9%;
+    --muted: 240 5% 14%;
     --muted-foreground: 240 5% 75%;
 
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 214 30% 18%;
+    --accent-foreground: 214 70% 75%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
+    --border: 240 5% 18%;
+    --input: 240 5% 18%;
     --ring: 214 80% 60%;
 
     --chart-1: 214 89% 58%;
@@ -104,9 +104,9 @@
     --sidebar-foreground: 0 0% 98%;
     --sidebar-primary: 0 0% 98%;
     --sidebar-primary-foreground: 240 5.9% 10%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-accent: 214 30% 18%;
+    --sidebar-accent-foreground: 214 70% 75%;
+    --sidebar-border: 240 5% 18%;
     --sidebar-ring: 214 50% 60%;
 
     /* Divulga brand colors - dark mode */
@@ -115,8 +115,8 @@
     --divulga-blue: 214 70% 45%;
 
     /* Divulga Piedade colors - dark mode */
-    --divulga-bg: 240 10% 5%;
-    --divulga-card: 240 10% 8%;
+    --divulga-bg: 240 10% 3.9%;
+    --divulga-card: 240 10% 10%;
     --divulga-text-primary: 0 0% 95%;
     --divulga-text-secondary: 210 20% 70%;
     --divulga-text-muted: 208 15% 55%;
@@ -180,10 +180,15 @@
     @apply border-border;
   }
 
-  .dark .shadow-sm,
+  .dark .shadow-sm {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    border: 1px solid hsl(var(--border));
+  }
+
   .dark .shadow,
   .dark .shadow-md {
-    @apply shadow-none border border-border;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    border: 1px solid hsl(var(--border));
   }
 }
 
@@ -526,6 +531,11 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
 }
 
+.dark .card-hover:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
 /* Light theme specific enhancements */
 .light .card-shadow {
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
@@ -584,6 +594,14 @@
   background: linear-gradient(135deg, hsl(214 70% 93%) 0%, hsl(214 60% 85%) 100%);
 }
 
+.dark .divulga-gradient-light {
+  background: linear-gradient(135deg, hsl(214 30% 15%) 0%, hsl(214 40% 20%) 100%);
+}
+
+.dark .soft-gradient {
+  background: linear-gradient(135deg, hsl(214 30% 12%) 0%, hsl(214 20% 16%) 100%);
+}
+
 /* Divulga Glow Effects */
 .divulga-glow {
   box-shadow: 0 0 20px hsl(214 89% 52% / 0.3);
@@ -591,6 +609,14 @@
 
 .divulga-glow:hover {
   box-shadow: 0 0 30px hsl(214 89% 52% / 0.5);
+}
+
+.dark .divulga-glow {
+  box-shadow: 0 0 25px hsl(214 89% 52% / 0.4);
+}
+
+.dark .divulga-glow:hover {
+  box-shadow: 0 0 40px hsl(214 89% 52% / 0.6);
 }
 
 /* Divulga Text Gradient */

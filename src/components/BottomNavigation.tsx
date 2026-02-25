@@ -88,7 +88,7 @@ const BottomNavigation: React.FC = () => {
     label: 'Ônibus',
     icon: BusIcon
   }];
-  return <nav className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t border-border/50 z-50 shadow-[0_-2px_10px_rgba(0,0,0,0.04)]" aria-label="Navegação principal">
+  return <nav className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-sm border-t border-border/50 z-50 shadow-[0_-2px_10px_rgba(0,0,0,0.04)] dark:shadow-[0_-2px_10px_rgba(0,0,0,0.3)]" aria-label="Navegação principal">
       <div className="flex justify-around items-center h-16 px-2 max-w-lg mx-auto">
         {/* Botão Divulgar - link direto */}
         <Link to="/sell-items" className={`flex flex-col items-center justify-center relative ${isPostActive ? 'text-primary font-semibold' : 'text-muted-foreground'}`} aria-label="Divulgação">
