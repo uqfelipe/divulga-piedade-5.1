@@ -131,7 +131,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
         try {
           const { data: existingSession } = await supabase.auth.getSession();
-          if (existingSession?.session) {
+        if (existingSession?.session) {
             const supaUser = existingSession.session.user;
             setUser({
               id: supaUser.id,
@@ -141,6 +141,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             });
             setBridgeCalled(auth0User.sub, true);
             setLoginMethod('auth0');
+
+            // Check profile completeness even with existing session
+            try {
+              const { data: profileCheck } = await supabase
+                .from('profiles')
+                .select('whatsapp, city, avatar_url')
+                .eq('id', supaUser.id)
+                .maybeSingle();
+              if (!profileCheck?.whatsapp || !profileCheck?.city || !profileCheck?.avatar_url) {
+                setIsLoading(false);
+                navigate('/complete-social-profile');
+                return;
+              }
+            } catch (e) {
+              logger.error('Error checking profile completeness:', e);
+            }
+
             setIsLoading(false);
             return;
           }
@@ -215,7 +232,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       callBridge();
     } else if (isAuthenticated && auth0User && isBridgeCalled(auth0User.sub)) {
-      supabase.auth.getSession().then(({ data }) => {
+      supabase.auth.getSession().then(async ({ data }) => {
         if (data.session) {
           const supaUser = data.session.user;
           setUser({
@@ -225,6 +242,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             avatarUrl: supaUser.user_metadata?.avatar_url ?? null,
           });
           setLoginMethod('auth0');
+
+          // Check profile completeness on session restore
+          try {
+            const { data: profileCheck } = await supabase
+              .from('profiles')
+              .select('whatsapp, city, avatar_url')
+              .eq('id', supaUser.id)
+              .maybeSingle();
+            if (!profileCheck?.whatsapp || !profileCheck?.city || !profileCheck?.avatar_url) {
+              setIsLoading(false);
+              navigate('/complete-social-profile');
+              return;
+            }
+          } catch (e) {
+            logger.error('Error checking profile completeness:', e);
+          }
         }
         setIsLoading(false);
       });
