@@ -1,35 +1,37 @@
 
 
-## Adicionar campo obrigatorio de cidade no formulario de criacao de comercio
+## Adicionar Select de categoria e CityMultiSelect na aba Info do gerenciamento da loja
 
 ### O que sera feito
-Ao criar uma loja em `/gerenciar-loja`, o usuario sera obrigado a selecionar pelo menos uma cidade (Piedade de Caratinga, Caratinga, Pederneira) logo abaixo do campo de categoria. O campo usara o mesmo componente `CityMultiSelect` ja existente no app.
+Na aba "Info" de `/gerenciar-loja` (componente `ManageStoreInfo`), duas mudancas serao feitas na secao "Informacoes Basicas":
 
-### Mudancas
+1. **Categoria**: Trocar o campo `Input` de texto livre por um `Select` dropdown com as mesmas opcoes usadas no formulario de criacao (Alimentacao, Beleza e Estetica, Comercio, etc.)
+2. **Cidade (CityMultiSelect)**: Adicionar o componente `CityMultiSelect` logo abaixo da categoria, permitindo selecionar as cidades de atuacao do comercio. Os dados serao salvos na coluna `city` (jsonb) da tabela `business_profiles`.
 
-**1. `src/components/manage-store/CreateStoreForm.tsx`**
-- Importar o componente `CityMultiSelect`
+### Mudancas tecnicas
+
+**1. `src/components/manage-store/ManageStoreInfo.tsx`**
+- Importar `CityMultiSelect` de `@/components/auth/CityMultiSelect`
+- Adicionar constante `CATEGORIES` (mesma lista do CreateStoreForm)
 - Adicionar estado `selectedCities` (array de strings)
-- Inserir o campo de selecao de cidade logo abaixo do campo "Categoria", dentro do card "Informacoes basicas"
-- Adicionar validacao: o botao "Criar minha loja" fica desabilitado se nenhuma cidade estiver selecionada
-- No `handleSubmit`, enviar `address_city` como o valor selecionado (primeira cidade ou todas concatenadas, dependendo do campo `address_city` que e `text`)
+- No `useEffect`, inicializar `selectedCities` a partir de `business.city` (jsonb array)
+- Trocar o campo de categoria de `Input` para `Select` com as opcoes de `CATEGORIES`
+- Inserir `CityMultiSelect` abaixo do Select de categoria
+- No `handleSubmit`, incluir `city: selectedCities` nos dados enviados para salvar
 
-**2. Armazenamento**
-- O campo `address_city` em `business_profiles` e do tipo `text`, entao as cidades selecionadas serao salvas como texto separado por virgula (ex: "Piedade de Caratinga, Caratinga")
-- Isso mantem compatibilidade com o campo existente sem necessidade de migracao
+**2. `src/hooks/useManageStore.ts`**
+- Adicionar `city` ao tipo `StoreBusiness` para que o TypeScript reconheca o campo
 
-### Detalhes tecnicos
+### Fluxo de dados
 
-```
-CreateStoreForm.tsx
-├── import CityMultiSelect
-├── const [selectedCities, setSelectedCities] = useState<string[]>([])
-├── Abaixo do Select de categoria:
-│   └── <CityMultiSelect value={selectedCities} onChange={...} error={...} />
-├── Botao desabilitado se selectedCities.length === 0
-└── handleSubmit: address_city = selectedCities.join(", ")
+```text
+business.city (jsonb array do banco)
+  -> useEffect -> setSelectedCities([...])
+  -> CityMultiSelect (UI)
+  -> handleSubmit -> onSave({ ...form, city: selectedCities, ... })
+  -> updateStoreInfo -> supabase.update({ city: selectedCities })
 ```
 
-- O `CityMultiSelect` ja possui validacao visual de erro embutida
-- A validacao impede selecao vazia (mesmo padrao usado no perfil)
-
+### Validacao
+- O CityMultiSelect exigira pelo menos uma cidade selecionada (mesmo padrao do perfil e criacao)
+- O botao "Salvar Informacoes" ficara desabilitado se nenhuma cidade estiver selecionada
