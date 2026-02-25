@@ -1,65 +1,61 @@
 
-Objetivo
-- Corrigir o fluxo de “completar perfil social” para que WhatsApp, cidade e foto sejam realmente salvos no banco após login Google/Apple.
-- Garantir que, se o usuário já tiver foto (ex.: foto do Google), ela seja mantida por padrão e só mude se ele escolher trocar.
 
-Diagnóstico encontrado
-- O upload da foto está acontecendo no Storage (há arquivos novos no bucket `avatars`), então o problema não é upload.
-- Em pelo menos um caso real, existe usuário em `auth.users` sem linha correspondente em `public.profiles`.
-- Quando isso acontece, a tela `CompleteSocialProfile` faz `update` em `profiles` com `.eq("id", user?.id)`, mas sem linha para atualizar o Supabase retorna “sem erro” e nada é persistido.
-- Resultado prático: usuário clica em salvar, parece que foi, mas cidade/whatsapp/avatar_url não entram em `profiles`.
+## Corrigir salvamento de cidade como JSON array no cadastro por e-mail
 
-Plano de implementação
+### Problema
+A coluna `city` agora e `jsonb`, mas o fluxo de cadastro por e-mail envia a cidade como string simples (ex: `"Caratinga, Pederneira"`). O trigger `handle_new_user()` insere essa string diretamente no campo jsonb, resultando em `NULL` ou em um valor incorreto.
 
-1) Fortalecer criação/garantia de profile no login social (backend)
-- Arquivo: `supabase/functions/auth0-bridge/index.ts`
-- Ajustar a lógica para sempre garantir perfil mínimo em `profiles` para o `supabaseUserId`:
-  - Se não existir profile: inserir com `id`, `name`, `email`, `avatar_url` (quando houver), `sign_up_method`.
-  - Se existir: atualizar apenas campos seguros/necessários, sem sobrescrever avatar manual existente.
-- Manter regra de preservação:
-  - `avatar_url` só é preenchido automaticamente quando estiver vazio.
-  - Nunca substituir foto já existente por padrão.
-- Benefício: evita novos usuários sociais órfãos (sem profile) no futuro.
+### Mudancas necessarias
 
-2) Tornar o `CompleteSocialProfile` resiliente quando profile não existir
-- Arquivo: `src/pages/CompleteSocialProfile.tsx`
-- Ajustar fonte do avatar existente:
-  - considerar `profile?.avatar_url` **ou** `user?.avatarUrl` (vindo do login social).
-- Regra de obrigatoriedade da foto:
-  - Só exigir upload se **não houver** foto nem no profile nem no avatar social.
-- Ajustar salvamento:
-  - Antes de salvar, verificar se profile existe.
-  - Se não existir: criar (`insert`) com dados mínimos obrigatórios + campos preenchidos no formulário.
-  - Se existir: atualizar (`update`) normalmente.
-- Preservação da foto:
-  - Se usuário já tem foto e não escolheu novo arquivo, manter a atual.
-  - Só trocar foto quando `avatarFile` novo for selecionado.
-- Evitar falso sucesso:
-  - validar resultado da operação (não apenas ausência de `error`) para não mostrar “salvo” quando nenhum registro foi alterado.
-
-3) Alinhar verificação de perfil incompleto com cenário sem row em profiles
+**1. Frontend: enviar cidade como JSON array (nao como string)**
+- Arquivo: `src/components/auth/EmailLoginForm.tsx`
+  - Linha 90: trocar `selectedCities.join(", ")` por `JSON.stringify(selectedCities)` para enviar `'["Caratinga","Pederneira"]'` no metadata
 - Arquivo: `src/contexts/AuthContext.tsx`
-- Manter o redirecionamento para `/complete-social-profile`, mas tratar explicitamente quando `profileCheck` vier `null`:
-  - considerar como “perfil incompleto” e seguir fluxo de completar.
-- Opcional de robustez: centralizar helper de “perfil completo” para reduzir duplicação e inconsistência entre os 3 pontos onde essa checagem é feita.
+  - Nenhuma mudanca necessaria, pois ja repassa o valor de `city` direto para `metadata`
 
-4) Regras de negócio que serão garantidas
-- Se já existe foto do usuário: ela permanece.
-- Se usuário quiser trocar foto: pode enviar nova e substituir.
-- Cidade e WhatsApp passam a persistir mesmo quando faltava linha em `profiles`.
-- Fluxo Google e Apple ficam consistentes.
+**2. Trigger do banco: converter texto para jsonb array**
+- Arquivo: migracao SQL para atualizar `handle_new_user()`
+  - O campo `city` vindo de `raw_user_meta_data->>'city'` e sempre texto
+  - Precisa fazer parse: se o texto parecer um JSON array (comeca com `[`), converter com `::jsonb`; senao, transformar em array JSON a partir de texto separado por virgula
+  - Usar logica: `CASE WHEN city_text LIKE '[%' THEN city_text::jsonb ELSE to_jsonb(string_to_array(city_text, ',')) END`
 
-5) Validação após implementação (E2E)
-- Caso A: usuário social novo sem profile
-  - login Google/Apple → completar perfil → salvar → confirmar em `profiles` (`city`, `whatsapp`, `avatar_url`).
-- Caso B: usuário social com foto já existente
-  - abrir completar perfil → não exigir upload de foto → salvar cidade/whatsapp → foto original mantida.
-- Caso C: usuário com foto existente decide trocar
-  - enviar nova foto → salvar → `avatar_url` atualizado.
-- Caso D: regressão
-  - cadastro/login por e-mail continua funcionando como antes.
+### Detalhamento tecnico
 
-Seção técnica (resumo de causa raiz)
-- Causa principal: inconsistência entre `auth.users` e `public.profiles` para alguns usuários sociais.
-- Efeito colateral: `update` no frontend sem linha alvo em `profiles` gera operação sem erro e sem persistência.
-- Correção definitiva: garantir profile no backend (`auth0-bridge`) + fallback seguro no frontend (`CompleteSocialProfile`).
+**`EmailLoginForm.tsx` (linha 90)**
+```typescript
+// DE:
+const cityString = selectedCities.join(", ");
+// PARA:
+const cityString = JSON.stringify(selectedCities);
+```
+
+**Migracao SQL - atualizar `handle_new_user()`**
+```sql
+-- Extrair city como texto e converter para jsonb array
+DECLARE
+  v_city_text TEXT;
+  v_city_jsonb JSONB;
+BEGIN
+  v_city_text := NULLIF(TRIM(new.raw_user_meta_data->>'city'), '');
+  IF v_city_text IS NOT NULL THEN
+    IF v_city_text LIKE '[%' THEN
+      v_city_jsonb := v_city_text::jsonb;
+    ELSE
+      v_city_jsonb := to_jsonb(
+        array(SELECT TRIM(x) FROM unnest(string_to_array(v_city_text, ',')) AS x WHERE TRIM(x) != '')
+      );
+    END IF;
+  END IF;
+  -- usar v_city_jsonb no INSERT
+END;
+```
+
+**3. Arquivos a alterar**
+- `src/components/auth/EmailLoginForm.tsx` - enviar cidade como JSON stringificado
+- Migracao SQL - atualizar funcao `handle_new_user()` para converter para jsonb
+
+### Resultado esperado
+- Cadastro por e-mail salva `city` como `["Caratinga", "Pederneira"]` (jsonb array)
+- Retrocompativel com valores antigos em texto separado por virgula
+- Login social tambem funciona corretamente via o mesmo trigger
+
