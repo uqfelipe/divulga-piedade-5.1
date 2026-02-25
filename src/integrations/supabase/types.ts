@@ -186,6 +186,7 @@ export type Database = {
           avatar_url: string | null
           business_id: number
           category: string | null
+          city: Json | null
           cover_image: string | null
           created_at: string | null
           data_expirar: string | null
@@ -226,6 +227,7 @@ export type Database = {
           avatar_url?: string | null
           business_id?: number
           category?: string | null
+          city?: Json | null
           cover_image?: string | null
           created_at?: string | null
           data_expirar?: string | null
@@ -266,6 +268,7 @@ export type Database = {
           avatar_url?: string | null
           business_id?: number
           category?: string | null
+          city?: Json | null
           cover_image?: string | null
           created_at?: string | null
           data_expirar?: string | null
