@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Store, Loader2 } from 'lucide-react';
+import CityMultiSelect from '@/components/auth/CityMultiSelect';
 
 const CATEGORIES = [
   'Alimentação',
@@ -31,6 +32,7 @@ interface CreateStoreFormProps {
 const CreateStoreForm: React.FC<CreateStoreFormProps> = ({ onSubmit, saving }) => {
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
   const [description, setDescription] = useState('');
   const [phone, setPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
@@ -47,7 +49,7 @@ const CreateStoreForm: React.FC<CreateStoreFormProps> = ({ onSubmit, saving }) =
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !category) return;
+    if (!name.trim() || !category || selectedCities.length === 0) return;
 
     await onSubmit({
       name: name.trim(),
@@ -58,7 +60,7 @@ const CreateStoreForm: React.FC<CreateStoreFormProps> = ({ onSubmit, saving }) =
       address_street: addressStreet.trim() || null,
       address_number: addressNumber.trim() || null,
       address_neighborhood: addressNeighborhood.trim() || null,
-      address_city: addressCity.trim() || null,
+      address_city: selectedCities.join(', '),
       address_state: addressState.trim() || null,
       address_zip: addressZip.trim() || null,
       delivery,
@@ -108,8 +110,13 @@ const CreateStoreForm: React.FC<CreateStoreFormProps> = ({ onSubmit, saving }) =
                     <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                   ))}
                 </SelectContent>
-              </Select>
+            </Select>
             </div>
+            <CityMultiSelect
+              value={selectedCities}
+              onChange={setSelectedCities}
+              error={selectedCities.length === 0}
+            />
             <div>
               <Label htmlFor="description">Descrição</Label>
               <Textarea
@@ -213,7 +220,7 @@ const CreateStoreForm: React.FC<CreateStoreFormProps> = ({ onSubmit, saving }) =
           </CardContent>
         </Card>
 
-        <Button type="submit" className="w-full" size="lg" disabled={saving || !name.trim() || !category}>
+        <Button type="submit" className="w-full" size="lg" disabled={saving || !name.trim() || !category || selectedCities.length === 0}>
           {saving ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
