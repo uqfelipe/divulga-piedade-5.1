@@ -10,6 +10,7 @@ import { FavoritesProvider } from "./contexts/FavoritesContext";
 import { CartProvider } from "./contexts/CartContext";
 import { NavigationProvider } from "./contexts/NavigationContext";
 import { MaintenanceProvider } from "./contexts/MaintenanceContext";
+import { CityProvider } from "./contexts/CityContext";
 import AppRoutes from "./routes";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { OfflineIndicator } from "./components/common/OfflineIndicator";
@@ -86,6 +87,7 @@ const App = () => {
               <NavigationProvider>
                 <BrowserRouter>
                   <AuthProvider>
+                    <CityProvider>
                     <MaintenanceProvider>
                       <FavoritesProvider>
                         <CartProvider>
@@ -97,6 +99,7 @@ const App = () => {
                         </CartProvider>
                       </FavoritesProvider>
                     </MaintenanceProvider>
+                    </CityProvider>
                   </AuthProvider>
                 </BrowserRouter>
               </NavigationProvider>

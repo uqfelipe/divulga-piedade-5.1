@@ -1,18 +1,25 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { SellItem } from '@/hooks/useSellItems';
+import { useCity, type AvailableCity } from '@/contexts/CityContext';
 
 const ITEMS_PER_PAGE = 5;
 
-const fetchSellItemsPage = async ({ pageParam = 0 }): Promise<{ items: SellItem[]; nextPage: number | undefined }> => {
+const fetchSellItemsPage = async ({ pageParam = 0, city }: { pageParam?: number; city: AvailableCity | null }): Promise<{ items: SellItem[]; nextPage: number | undefined }> => {
   const from = pageParam * ITEMS_PER_PAGE;
   const to = from + ITEMS_PER_PAGE - 1;
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('sell_items')
     .select('*')
     .eq('is_active', true)
-    .eq('is_sold', false)
+    .eq('is_sold', false);
+  
+  if (city) {
+    query = query.eq('location', city);
+  }
+  
+  const { data, error } = await query
     .order('created_at', { ascending: false })
     .range(from, to);
 
@@ -65,6 +72,7 @@ const fetchSellItemsPage = async ({ pageParam = 0 }): Promise<{ items: SellItem[
 };
 
 export const useSellItemsInfiniteScroll = () => {
+  const { selectedCity } = useCity();
   const {
     data,
     fetchNextPage,
@@ -73,12 +81,12 @@ export const useSellItemsInfiniteScroll = () => {
     isLoading,
     error
   } = useInfiniteQuery({
-    queryKey: ['sell-items-infinite'],
-    queryFn: fetchSellItemsPage,
+    queryKey: ['sell-items-infinite', selectedCity],
+    queryFn: ({ pageParam }) => fetchSellItemsPage({ pageParam, city: selectedCity }),
     getNextPageParam: (lastPage) => lastPage.nextPage,
     initialPageParam: 0,
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
   });
 
   const items = data?.pages.flatMap(page => page.items) ?? [];
