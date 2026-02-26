@@ -86,7 +86,8 @@ export const useNews = () => {
           image_url: imageUrls[0] || null,
           video_url,
           author_id: user.id,
-        })
+          city: city && city.length > 0 ? city : null,
+        } as any)
         .select()
         .single();
 
