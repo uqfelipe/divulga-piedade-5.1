@@ -96,7 +96,7 @@ const MySellItems: React.FC = () => {
       );
       
       const seen = new Map<string, any>();
-      for (const p of (data || [])) {
+      for (const p of filtered) {
         const itemTitle = (p.sell_item_data as any)?.title || p.id;
         if (!seen.has(itemTitle)) {
           seen.set(itemTitle, p);
