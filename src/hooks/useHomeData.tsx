@@ -21,10 +21,10 @@ export interface HomeBusinessItem {
   slug?: string;
 }
 
-const fetchBusinessesData = async (): Promise<HomeBusinessItem[]> => {
+const fetchBusinessesData = async (): Promise<(HomeBusinessItem & { _rawCity?: unknown })[]> => {
   const { data: businessData, error: businessError } = await supabase
     .from('business_profiles_public')
-    .select('*')
+    .select('*, city')
     .limit(10);
   
   if (businessError) throw businessError;
