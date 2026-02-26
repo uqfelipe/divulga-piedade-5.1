@@ -9,6 +9,8 @@ import { useFavorites } from '@/contexts/FavoritesContext';
 import { logger } from '@/utils/logger';
 import { HomeBusinessItem } from '@/hooks/useHomeData';
 import type { BusinessRatings } from '@/types/business';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 // Fisher-Yates shuffle function
 const shuffleArray = <T,>(array: T[]): T[] => {
