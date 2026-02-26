@@ -24,7 +24,7 @@ export default function TermsOfUse() {
           <section className="mb-8">
             <h2 className="text-xl font-semibold mb-4">1. Aceitação dos Termos</h2>
             <p className="text-foreground/80 mb-4">
-              Ao acessar e usar o Divulga Piedade, você concorda com estes Termos de Uso. 
+              Ao acessar e usar o Divulga Caratinga, você concorda com estes Termos de Uso. 
               Se você não concordar com qualquer parte destes termos, não deve usar nossa plataforma.
             </p>
           </section>
