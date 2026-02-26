@@ -36,6 +36,7 @@ const BusinessSection: React.FC<BusinessSectionProps> = ({
   const { user } = useAuth();
   const { toast } = useToast();
   const { isFavorite: checkIsFavorite } = useFavorites();
+  const cityCtx = useUserCityContext();
   const [realBusinesses, setRealBusinesses] = useState<HomeBusinessItem[]>([]);
   const [loading, setLoading] = useState(true);
 
