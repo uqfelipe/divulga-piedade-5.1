@@ -60,7 +60,7 @@ const NewsJsonLd: React.FC<NewsJsonLdProps> = ({ news }) => {
       name: 'Divulga Caratinga',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://divulgapiedade.com/favicon.png',
+        url: 'https://divulgacaratinga.com/favicon.png',
         width: 96,
         height: 96,
       },
