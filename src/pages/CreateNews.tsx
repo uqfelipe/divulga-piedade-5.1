@@ -28,7 +28,7 @@ type NewsFormData = z.infer<typeof newsSchema>;
 const CreateNews = () => {
   const navigate = useNavigate();
   const { createNews } = useNews();
-  const { sensitiveData } = useProfileData();
+  const { userCities } = useUserCityContext();
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
@@ -37,11 +37,10 @@ const CreateNews = () => {
   const [cityError, setCityError] = useState(false);
 
   useEffect(() => {
-    if (sensitiveData?.city && selectedCities.length === 0) {
-      const cities = parseCityFromDb(sensitiveData.city);
-      if (cities.length > 0) setSelectedCities(cities);
+    if (userCities.length > 0 && selectedCities.length === 0) {
+      setSelectedCities(userCities);
     }
-  }, [sensitiveData]);
+  }, [userCities]);
 
   const {
     register,
