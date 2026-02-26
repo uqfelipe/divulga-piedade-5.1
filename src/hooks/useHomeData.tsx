@@ -5,6 +5,8 @@ import { useFavorites } from '@/contexts/FavoritesContext';
 import { useToast } from '@/hooks/use-toast';
 import { isBusinessOpen } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 export interface HomeBusinessItem {
   id: number;
