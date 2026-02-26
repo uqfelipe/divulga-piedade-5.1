@@ -5,10 +5,16 @@ import NewsCard from '../news/NewsCard';
 import { useNews } from '@/hooks/useNews';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 const NewsSection: React.FC = () => {
   const { news, isLoading } = useNews();
-  const displayNews = news.slice(0, 4);
+  const { userCities, userId, isAdminOrMod } = useUserCityContext();
+  const filteredNews = news.filter(item =>
+    shouldShowByCity((item as any).city, userCities, userId, isAdminOrMod)
+  );
+  const displayNews = filteredNews.slice(0, 4);
 
   if (isLoading) {
     return (
