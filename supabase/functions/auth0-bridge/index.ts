@@ -50,8 +50,19 @@ async function verifyAuth0Token(token: string): Promise<any> {
   );
 
   const jwks = await getJwks();
+  console.log("JWT kid:", headerJson.kid, "JWKS kids:", jwks.keys?.map((k: any) => k.kid));
   const key = jwks.keys.find((k: any) => k.kid === headerJson.kid);
-  if (!key) throw new Error("Signing key not found");
+  if (!key) {
+    // Force refresh JWKS cache and retry
+    jwksCache = null;
+    const freshJwks = await getJwks();
+    const freshKey = freshJwks.keys.find((k: any) => k.kid === headerJson.kid);
+    if (!freshKey) {
+      console.error("Signing key not found. JWT kid:", headerJson.kid, "Available kids:", freshJwks.keys?.map((k: any) => k.kid));
+      throw new Error("Signing key not found");
+    }
+    return freshKey;
+  }
 
   const cryptoKey = await crypto.subtle.importKey(
     "jwk",
