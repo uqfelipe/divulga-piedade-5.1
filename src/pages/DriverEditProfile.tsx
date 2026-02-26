@@ -126,7 +126,7 @@ const DriverEditProfile: React.FC = () => {
       p_vehicle_photo: form.vehicle_photo || null,
       p_cover_image: form.cover_image || null,
       p_bio: form.bio || null,
-      p_city: form.city || null,
+      p_city: form.cities.length > 0 ? JSON.stringify(form.cities) : null,
     });
 
     if (error) {
