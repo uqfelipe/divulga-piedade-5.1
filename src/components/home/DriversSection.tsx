@@ -45,6 +45,7 @@ const DriversSection: React.FC<DriversSectionProps> = ({
   setVehicleFilter 
 }) => {
   const navigate = useNavigate();
+  const cityCtx = useUserCityContext();
   const [drivers, setDrivers] = useState<DbDriver[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
