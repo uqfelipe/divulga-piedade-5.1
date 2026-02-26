@@ -93,7 +93,7 @@ const News = () => {
             <p className="text-destructive font-medium text-lg mb-2">Erro ao carregar notícias</p>
             <p className="text-muted-foreground text-sm">Tente novamente mais tarde</p>
           </div>
-        ) : news.length === 0 ? (
+        ) : filteredNews.length === 0 ? (
           <div className="text-center py-20">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
               <span className="text-3xl">📰</span>
