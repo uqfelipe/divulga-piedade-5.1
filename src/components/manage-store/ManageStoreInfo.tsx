@@ -181,7 +181,7 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
   };
 
   const copyLink = () => {
-    const fullUrl = `https://divulgapiedade.com/c/${slug}`;
+    const fullUrl = `https://divulgacaratinga.com/c/${slug}`;
     navigator.clipboard.writeText(fullUrl);
     setSlugCopied(true);
     setTimeout(() => setSlugCopied(false), 2000);
