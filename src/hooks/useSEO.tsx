@@ -12,11 +12,11 @@ interface SEOProps {
   modifiedTime?: string;
 }
 
-const BASE_URL = 'https://divulgapiedade.com';
+const BASE_URL = 'https://divulgacaratinga.com';
 const DEFAULT_IMAGE = 'https://storage.googleapis.com/gpt-engineer-file-uploads/8OTYGwfrtDWwxNjmpyTRJylckBH3/social-images/social-1764588341457-banner app.jpeg';
-const DEFAULT_TITLE = 'Divulga Piedade | Plataforma Digital de Piedade de Caratinga';
-const DEFAULT_DESCRIPTION = 'Divulga Piedade — a plataforma digital completa de Piedade de Caratinga, Minas Gerais. Encontre comércios, serviços, motoristas, notícias e conecte-se com a comunidade local.';
-const DEFAULT_KEYWORDS = 'Piedade de Caratinga, Caratinga, Minas Gerais, MG, comércios locais, serviços, motoristas, entregadores, notícias locais, comunidade, divulga piedade, guia comercial, cidade';
+const DEFAULT_TITLE = 'Divulga Caratinga | Plataforma Digital de Piedade de Caratinga';
+const DEFAULT_DESCRIPTION = 'Divulga Caratinga — a plataforma digital completa de Piedade de Caratinga, Minas Gerais. Encontre comércios, serviços, motoristas, notícias e conecte-se com a comunidade local.';
+const DEFAULT_KEYWORDS = 'Piedade de Caratinga, Caratinga, Minas Gerais, MG, comércios locais, serviços, motoristas, entregadores, notícias locais, comunidade, divulga caratinga, guia comercial, cidade';
 
 // Local SEO constants
 const GEO_REGION = 'BR-MG';
