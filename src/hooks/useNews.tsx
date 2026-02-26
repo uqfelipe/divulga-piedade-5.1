@@ -163,7 +163,8 @@ export const useNews = () => {
             image_url: imageUrls[0] 
           }),
           ...(video_url && { video_url }),
-        })
+          ...(city !== undefined && { city: city.length > 0 ? city : null }),
+        } as any)
         .eq('id', id)
         .select()
         .single();
