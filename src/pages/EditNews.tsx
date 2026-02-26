@@ -137,6 +137,11 @@ const EditNews = () => {
 
   const onSubmit = async (data: NewsFormData) => {
     if (!id) return;
+    if (selectedCities.length === 0) {
+      setCityError(true);
+      return;
+    }
+    setCityError(false);
 
     try {
       await updateNews.mutateAsync({
@@ -146,6 +151,7 @@ const EditNews = () => {
         images: selectedImages.length > 0 ? selectedImages : undefined,
         video: selectedVideo || undefined,
         imagesToDelete,
+        city: selectedCities,
       });
       navigate('/news');
     } catch (error) {
