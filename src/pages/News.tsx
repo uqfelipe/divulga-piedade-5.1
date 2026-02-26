@@ -27,12 +27,6 @@ const News = () => {
   const filteredNews = news.filter(item =>
     shouldShowByCity((item as any).city, userCities, userId, isAdminOrMod)
   );
-  const { user } = useAuth();
-  const { profile } = useProfileData();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const highlightedNewsRef = useRef<HTMLDivElement>(null);
-  const highlightId = searchParams.get('highlight');
 
   const isJornalista = user && profile?.funcao_user === 'jornalista';
 
