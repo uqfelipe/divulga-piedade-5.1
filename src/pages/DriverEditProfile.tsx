@@ -36,7 +36,7 @@ const DriverEditProfile: React.FC = () => {
 
   const [form, setForm] = useState<DriverForm>({
     name: '', whatsapp: '', phone: '',
-    avatar_url: '', vehicle_photo: '', cover_image: '', bio: '', city: '',
+    avatar_url: '', vehicle_photo: '', cover_image: '', bio: '', cities: [],
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
