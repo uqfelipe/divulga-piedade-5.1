@@ -236,7 +236,7 @@ const NewsDetail = () => {
               <span>{formattedDate}</span>
             </div>
             
-            {currentNews.author_name && <div className="flex items-center gap-1.5 text-xs text-divulgaPiedade-text-secondary">
+            {currentNews.author_name && <div className="flex items-center gap-1.5 text-xs text-divulgaCaratinga-text-secondary">
                 <User className="w-3.5 h-3.5" />
                 <span>{currentNews.author_name}</span>
               </div>}
