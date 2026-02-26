@@ -78,10 +78,10 @@ const NewsJsonLd: React.FC<NewsJsonLdProps> = ({ news }) => {
     },
     about: {
       '@type': 'Place',
-      name: 'Piedade de Caratinga',
+      name: 'Caratinga',
       address: {
         '@type': 'PostalAddress',
-        addressLocality: 'Piedade de Caratinga',
+        addressLocality: 'Caratinga',
         addressRegion: 'MG',
         addressCountry: 'BR',
       },

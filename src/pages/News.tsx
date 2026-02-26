@@ -33,8 +33,8 @@ const News = () => {
   // SEO dinâmico
   useSEO({
     title: 'Notícias',
-    description: 'Últimas notícias e novidades da região de Piedade de Caratinga-MG. Fique por dentro de tudo que acontece.',
-    keywords: 'notícias piedade de caratinga, novidades caratinga, acontecimentos, minas gerais, jornalismo local, divulga caratinga',
+    description: 'Últimas notícias e novidades da região de Caratinga-MG. Fique por dentro de tudo que acontece.',
+    keywords: 'notícias caratinga, novidades caratinga, acontecimentos, minas gerais, jornalismo local, divulga caratinga',
     url: '/news',
   });
 

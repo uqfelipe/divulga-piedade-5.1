@@ -55,7 +55,7 @@ const PharmacyCard: React.FC<{ pharmacy: PharmacyShift }> = ({ pharmacy }) => {
   const handleNavigate = () => {
     if (!pharmacy.farmacia_endereco) return;
     setIsLoadingGPS(true);
-    const destination = encodeURIComponent(`${pharmacy.farmacia_endereco}, Piedade de Caratinga, MG`);
+    const destination = encodeURIComponent(`${pharmacy.farmacia_endereco}, Caratinga, MG`);
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -142,8 +142,8 @@ const Essencial: React.FC = () => {
 
   useSEO({
     title: 'Essencial',
-    description: 'Informações essenciais de Piedade de Caratinga: farmácias de plantão, horários de ônibus, contatos úteis.',
-    keywords: 'farmácia de plantão piedade de caratinga, horários ônibus, contatos úteis, telefones emergência, divulga caratinga',
+    description: 'Informações essenciais de Caratinga: farmácias de plantão, horários de ônibus, contatos úteis.',
+    keywords: 'farmácia de plantão caratinga, horários ônibus, contatos úteis, telefones emergência, divulga caratinga',
     url: '/essencial',
   });
 

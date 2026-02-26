@@ -7,9 +7,9 @@ import { useSEO } from '@/hooks/useSEO';
 
 const BusSchedules: React.FC = () => {
   useSEO({
-    title: 'Horários de Ônibus - Piedade de Caratinga',
-    description: 'Confira os horários de ônibus em Piedade de Caratinga. Linhas, destinos e horários atualizados para dias úteis, sábados, domingos e feriados.',
-    keywords: 'horários ônibus piedade caratinga, transporte público piedade, linhas ônibus, horário ônibus'
+    title: 'Horários de Ônibus - Caratinga',
+    description: 'Confira os horários de ônibus em Caratinga. Linhas, destinos e horários atualizados para dias úteis, sábados, domingos e feriados.',
+    keywords: 'horários ônibus caratinga, transporte público caratinga, linhas ônibus, horário ônibus'
   });
 
   return (
@@ -24,7 +24,7 @@ const BusSchedules: React.FC = () => {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-foreground">Horários de Ônibus</h1>
-            <p className="text-sm text-muted-foreground">Piedade de Caratinga e região</p>
+            <p className="text-sm text-muted-foreground">Caratinga e região</p>
           </div>
         </div>
 

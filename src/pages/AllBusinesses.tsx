@@ -38,8 +38,8 @@ const AllBusinesses: React.FC = () => {
   // SEO dinâmico
   useSEO({
     title: 'Todos os Comércios',
-    description: 'Encontre todos os comércios e estabelecimentos de Piedade de Caratinga-MG. Restaurantes, lojas, serviços e muito mais.',
-    keywords: 'comércios piedade de caratinga, estabelecimentos, restaurantes, lojas, serviços locais, caratinga, minas gerais',
+    description: 'Encontre todos os comércios e estabelecimentos de Caratinga-MG. Restaurantes, lojas, serviços e muito mais.',
+    keywords: 'comércios caratinga, estabelecimentos, restaurantes, lojas, serviços locais, caratinga, minas gerais',
     url: '/all-businesses',
   });
 

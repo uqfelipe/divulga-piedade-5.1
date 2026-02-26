@@ -46,7 +46,7 @@ const PharmacyShiftSection = () => {
     if (!currentShift.farmacia_endereco) return;
     
     setIsLoadingGPS(true);
-    const destination = encodeURIComponent(`${currentShift.farmacia_endereco}, Piedade de Caratinga, MG`);
+    const destination = encodeURIComponent(`${currentShift.farmacia_endereco}, Caratinga, MG`);
     
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(

@@ -14,7 +14,7 @@ const BusinessJsonLd: React.FC<BusinessJsonLdProps> = ({ business }) => {
     streetAddress: business.address_street 
       ? `${business.address_street}${business.address_number ? `, ${business.address_number}` : ''}`
       : undefined,
-    addressLocality: business.address_city || 'Piedade de Caratinga',
+    addressLocality: business.address_city || 'Caratinga',
     addressRegion: business.address_state || 'MG',
     postalCode: business.address_zip,
     addressCountry: 'BR',
@@ -65,7 +65,7 @@ const BusinessJsonLd: React.FC<BusinessJsonLdProps> = ({ business }) => {
     '@type': 'LocalBusiness',
     '@id': `https://divulgacaratinga.com/c/${business.slug}`,
     name: business.name,
-    description: business.description || `${business.name} em Piedade de Caratinga, MG`,
+    description: business.description || `${business.name} em Caratinga, MG`,
     url: `https://divulgacaratinga.com/c/${business.slug}`,
     image: business.cover_image || business.avatar_url || 'https://divulgacaratinga.com/og-image.jpg',
     logo: business.avatar_url || 'https://divulgacaratinga.com/favicon.png',
@@ -73,7 +73,7 @@ const BusinessJsonLd: React.FC<BusinessJsonLdProps> = ({ business }) => {
     email: undefined, // Email is private
     address: address.streetAddress ? address : {
       '@type': 'PostalAddress',
-      addressLocality: 'Piedade de Caratinga',
+      addressLocality: 'Caratinga',
       addressRegion: 'MG',
       addressCountry: 'BR',
     },
@@ -84,7 +84,7 @@ const BusinessJsonLd: React.FC<BusinessJsonLdProps> = ({ business }) => {
     },
     areaServed: {
       '@type': 'City',
-      name: 'Piedade de Caratinga',
+      name: 'Caratinga',
       containedInPlace: {
         '@type': 'State',
         name: 'Minas Gerais',
