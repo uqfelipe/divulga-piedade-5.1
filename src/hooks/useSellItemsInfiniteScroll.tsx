@@ -1,17 +1,10 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { SellItem } from '@/hooks/useSellItems';
-import { useAuth } from '@/contexts/AuthContext';
-import { parseCityFromDb } from '@/utils/cityHelpers';
 import { shouldShowSellItem } from '@/utils/sellItemCityFilter';
+import { useUserCityContext, UserCityContext } from '@/hooks/useUserCityContext';
 
 const ITEMS_PER_PAGE = 5;
-
-interface UserCityContext {
-  userCities: string[];
-  userId: string | null;
-  isAdminOrMod: boolean;
-}
 
 const fetchSellItemsPage = async (
   { pageParam = 0 },
