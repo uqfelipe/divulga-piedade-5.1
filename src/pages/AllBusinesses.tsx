@@ -13,6 +13,8 @@ import { isBusinessOpen } from '@/lib/utils';
 import { useSEO } from '@/hooks/useSEO';
 import { logger } from '@/utils/logger';
 import type { BusinessRatings } from '@/types/business';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 // Função para aleatorizar array (Fisher-Yates shuffle)
 const shuffleArray = <T,>(array: T[]): T[] => {
