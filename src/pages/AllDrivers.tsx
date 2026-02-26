@@ -14,6 +14,8 @@ import { useSEO } from '@/hooks/useSEO';
 import { logger } from '@/utils/logger';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 interface DbDriver {
   id: number;
