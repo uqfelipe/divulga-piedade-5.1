@@ -35,7 +35,7 @@ export const useSEO = ({
   modifiedTime,
 }: SEOProps = {}) => {
   useEffect(() => {
-    const fullTitle = title ? `${title} | Divulga Piedade` : DEFAULT_TITLE;
+    const fullTitle = title ? `${title} | Divulga Caratinga` : DEFAULT_TITLE;
     const fullDescription = description || DEFAULT_DESCRIPTION;
     const fullKeywords = keywords ? `${keywords}, ${DEFAULT_KEYWORDS}` : DEFAULT_KEYWORDS;
     const fullImage = image || DEFAULT_IMAGE;
