@@ -32,7 +32,7 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver, onRef
   const { user } = useAuth();
 
   useEffect(() => {
-    if (!user?.email || !driver.id) {
+    if (!user || !driver.id) {
       setIsOwner(false);
       return;
     }
@@ -40,16 +40,11 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver, onRef
       setIsOwner(true);
       return;
     }
-    const checkEmail = async () => {
-      const { data } = await supabase
-        .from('drivers')
-        .select('id')
-        .eq('id', driver.id)
-        .ilike('acesso_email', user.email!)
-        .maybeSingle();
-      setIsOwner(!!data);
+    const checkAccess = async () => {
+      const { data, error } = await supabase.rpc('can_edit_driver', { p_driver_id: driver.id });
+      setIsOwner(!!data && !error);
     };
-    checkEmail();
+    checkAccess();
   }, [user, driver.id, driver.user_id]);
   const avatarUrl = driver.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(driver.name)}&background=random`;
   const coverUrl = driver.cover_image || defaultCover;
