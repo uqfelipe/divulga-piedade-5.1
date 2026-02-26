@@ -231,7 +231,7 @@ const NewsDetail = () => {
 
           {/* Metadados */}
           <div className="flex flex-wrap items-center gap-2 mb-4 pb-3 border-b border-border">
-            <div className="flex items-center gap-1.5 text-xs text-divulgaPiedade-text-secondary">
+            <div className="flex items-center gap-1.5 text-xs text-divulgaCaratinga-text-secondary">
               <CalendarDays className="w-3.5 h-3.5" />
               <span>{formattedDate}</span>
             </div>
