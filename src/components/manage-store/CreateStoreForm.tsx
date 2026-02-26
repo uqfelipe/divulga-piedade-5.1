@@ -163,7 +163,7 @@ const CreateStoreForm: React.FC<CreateStoreFormProps> = ({ onSubmit, saving }) =
         {/* Endereço */}
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Endereço</CardTitle>
+            <CardTitle className="text-base">Endereço do Comércio</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-3 gap-2">
