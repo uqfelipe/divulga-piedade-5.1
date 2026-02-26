@@ -1,10 +1,10 @@
 {
-  "appId": "com.divulgapiedade.app",
-  "appName": "Divulga Piedade",
+  "appId": "com.divulgacaratinga.app",
+  "appName": "Divulga Caratinga",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "server": {
-    "url": "https://divulgapiedade.com",
+    "url": "https://divulgacaratinga.com",
     "cleartext": true,
     "androidScheme": "https"
   },
@@ -36,6 +36,6 @@
     }
   },
   "ios": {
-    "scheme": "DivulgaPiedade"
+    "scheme": "DivulgaCaratinga"
   }
 }

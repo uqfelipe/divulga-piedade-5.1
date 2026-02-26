@@ -1,5 +1,5 @@
-# Divulga Piedade - Plataforma Digital
-# https://divulgapiedade.com
+# Divulga Caratinga - Plataforma Digital
+# https://divulgacaratinga.com
 
 # Google Bot (prioridade máxima)
 User-agent: Googlebot
@@ -53,4 +53,4 @@ Disallow: /manutencao
 Disallow: /storage-debug
 
 # Sitemap Dinâmico (principal - atualizado em tempo real)
-Sitemap: https://divulgapiedade.com/sitemap.xml
+Sitemap: https://divulgacaratinga.com/sitemap.xml
