@@ -118,6 +118,7 @@ export const useNews = () => {
       images,
       video,
       imagesToDelete,
+      city,
     }: {
       id: string;
       title: string;
@@ -125,6 +126,7 @@ export const useNews = () => {
       images?: File[];
       video?: File;
       imagesToDelete?: string[];
+      city?: string[];
     }) => {
       if (!user) throw new Error('Usuário não autenticado');
 
