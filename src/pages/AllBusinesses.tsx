@@ -51,7 +51,7 @@ const AllBusinesses: React.FC = () => {
         // Fetch all business profiles using public view (hides sensitive data)
         const { data: businessData, error: businessError } = await supabase
           .from('business_profiles_public')
-          .select('business_id, name, category, cover_image, avatar_url, is_open, opening_hours, ratings, slug')
+          .select('business_id, name, category, cover_image, avatar_url, is_open, opening_hours, ratings, slug, city')
           .or('oculto.is.null,oculto.eq.false');
 
         if (businessError) throw businessError;
