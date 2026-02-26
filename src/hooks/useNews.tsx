@@ -53,11 +53,13 @@ export const useNews = () => {
       summary,
       images,
       video,
+      city,
     }: {
       title: string;
       summary: string;
       images?: File[];
       video?: File;
+      city?: string[];
     }) => {
       if (!user) throw new Error('Usuário não autenticado');
 
