@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Plus, Package, Tag, CheckCircle2, XCircle, ArrowLeft, ArrowUp, ShoppingCart } from 'lucide-react';
-import { Product, useCart, CartProvider } from '@/contexts/CartContext';
+import { Product, useCart } from '@/contexts/CartContext';
 import { formatCurrency } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { Separator } from '@/components/ui/separator';
@@ -493,12 +493,4 @@ const ProductDetailContent: React.FC = () => {
   );
 };
 
-const ProductDetail: React.FC = () => {
-  return (
-    <CartProvider>
-      <ProductDetailContent />
-    </CartProvider>
-  );
-};
-
-export default ProductDetail;
+export default ProductDetailContent;
