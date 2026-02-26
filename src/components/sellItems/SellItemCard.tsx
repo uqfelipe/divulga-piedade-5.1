@@ -215,7 +215,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
     if (item.item_type === 'sell') {
       messageText = `Olá, ${sellerRef}! Vi seu anúncio na Divulga Caratinga sobre o ${item.title} por ${formatPrice(item.price)}. Ele ainda está disponível?`;
     } else if (item.item_type === 'trade') {
-      messageText = `Olá, ${sellerRef}! Encontrei seu anúncio de troca na Divulga Piedade sobre o ${item.title}. Ele ainda está disponível para troca?`;
+      messageText = `Olá, ${sellerRef}! Encontrei seu anúncio de troca na Divulga Caratinga sobre o ${item.title}. Ele ainda está disponível para troca?`;
     } else if (item.item_type === 'donate') {
       messageText = `Olá, ${sellerRef}! Vi seu anúncio de doação na Divulga Piedade sobre o ${item.title}. Ele ainda está disponível?`;
     }
