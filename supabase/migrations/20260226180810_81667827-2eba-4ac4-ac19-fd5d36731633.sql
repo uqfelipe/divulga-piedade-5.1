@@ -1,0 +1,1 @@
+UPDATE public.news SET city = '["Pederneiras"]'::jsonb WHERE city IS NULL;
