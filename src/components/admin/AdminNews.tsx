@@ -27,14 +27,22 @@ const AdminNews: React.FC = () => {
   useEffect(() => { fetchNews(); }, []);
 
   const toggleActive = async (id: string, active: boolean) => {
-    await supabase.from('news').update({ is_active: active }).eq('id', id);
+    const { error } = await supabase.from('news').update({ is_active: active }).eq('id', id);
+    if (error) {
+      toast.error('Erro ao alterar status: ' + error.message);
+      return;
+    }
     toast.success(active ? 'Notícia ativada' : 'Notícia ocultada');
     fetchNews();
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm('Excluir esta notícia?')) return;
-    await supabase.from('news').delete().eq('id', id);
+    const { error } = await supabase.from('news').delete().eq('id', id);
+    if (error) {
+      toast.error('Erro ao excluir: ' + error.message);
+      return;
+    }
     toast.success('Notícia excluída');
     fetchNews();
   };
