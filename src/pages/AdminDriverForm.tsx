@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { parseCityFromDb } from '@/utils/cityHelpers';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserRole } from '@/hooks/useUserRole';
