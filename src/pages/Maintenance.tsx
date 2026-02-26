@@ -39,7 +39,7 @@ const Maintenance = () => {
           <motion.div className="absolute inset-2 bg-primary/20 rounded-full" animate={{ scale: [1, 1.1, 1] }} transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }} />
           <Wrench className="w-12 h-12 text-primary relative z-10" />
         </motion.div>
-        <motion.img src={logoDivulga} alt="Divulga Piedade Logo" className="h-12 mx-auto object-contain" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2, duration: 0.5 }} />
+        <motion.img src={logoDivulga} alt="Divulga Caratinga Logo" className="h-12 mx-auto object-contain" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2, duration: 0.5 }} />
         <motion.h1 className="text-3xl font-bold text-foreground" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3, duration: 0.5 }}>{maintenanceTitle || 'Estamos em Manutenção'}</motion.h1>
         <motion.p className="text-muted-foreground text-lg leading-relaxed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 0.5 }}>{maintenanceMessage || 'Nosso aplicativo está recebendo melhorias para você. Voltamos em breve!'}</motion.p>
         <motion.div className="relative h-2 bg-muted rounded-full overflow-hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.5 }}>
