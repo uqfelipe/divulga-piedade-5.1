@@ -1,48 +1,32 @@
 
-## Persistencia do carrinho com localStorage (separado por loja)
 
-### Estrutura de dados no localStorage
+# Corrigir motoristas nao aparecendo por causa do filtro de cidade
 
-Chave: `divulga-carts`
-Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
+## Problema
+Os motoristas no banco de dados tem `city = "Piedade"`, mas o usuario logado tem as cidades `["Pederneira", "Caratinga", "Piedade de Caratinga"]`. O filtro `shouldShowByCity` compara as strings e "Piedade" nao bate com nenhuma das cidades do usuario, entao todos os motoristas sao ocultados.
 
-```text
-{
-  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
-  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
-}
+## Causa Raiz
+1. Os motoristas existentes foram cadastrados com `city = "Piedade"` em vez de `"Piedade de Caratinga"`
+2. A coluna `city` na tabela `drivers` e do tipo `text` (nao `jsonb` como em `profiles` e `business_profiles`), o que limita a flexibilidade
+
+## Solucao
+
+### 1. Migration SQL - Corrigir dados existentes e padronizar coluna
+- Atualizar os motoristas que tem `city = 'Piedade'` para `city = 'Piedade de Caratinga'`
+- Isso garante que o filtro funcione corretamente
+
+```sql
+UPDATE drivers
+SET city = 'Piedade de Caratinga'
+WHERE city = 'Piedade';
 ```
 
-### Mudancas
+### 2. Nenhuma alteracao de codigo necessaria
+O filtro `shouldShowByCity` e o `parseCityFromDb` ja tratam strings simples (text) corretamente, convertendo para array de uma cidade. Basta que o valor da cidade bata com uma das cidades do usuario.
 
-**`src/contexts/CartContext.tsx`**
+## Arquivos Modificados
+1. Nova migration SQL (corrigir dados dos motoristas)
 
-1. Criar funcoes auxiliares para ler/salvar no localStorage:
-   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
-   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
+## Observacao
+Como a coluna `city` dos motoristas e `text` (nao `jsonb`), cada motorista so pode ter uma cidade de atuacao. Se no futuro quiser que motoristas atuem em multiplas cidades, sera necessario converter a coluna para `jsonb` (como ja e em `profiles` e `business_profiles`).
 
-2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
-
-3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
-
-4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
-
-5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
-
-6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
-
-7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
-
-**`src/pages/BusinessProfile.tsx`**
-- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
-
-**`src/pages/ProductDetail.tsx`**
-- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
-
-**`src/utils/cleanLogout.ts`**
-- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
-
-### Comportamento esperado
-- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
-- Recarregar a pagina: itens do carrinho persistem
-- Fazer logout: todos os carrinhos sao limpos
