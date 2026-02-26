@@ -200,6 +200,14 @@ const EditNews = () => {
               )}
             </div>
 
+            {/* City Selection */}
+            <CityMultiSelect
+              value={selectedCities}
+              onChange={(cities) => { setSelectedCities(cities); setCityError(false); }}
+              label="Cidades de exibição"
+              error={cityError}
+            />
+
             <div className="space-y-2">
               <Label htmlFor="summary">Resumo *</Label>
               <Textarea
