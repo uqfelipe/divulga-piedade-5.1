@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import SocialLoginButtons from "@/components/auth/SocialLoginButtons";
 import EmailLoginForm from "@/components/auth/EmailLoginForm";
@@ -8,11 +8,14 @@ import { motion, AnimatePresence } from "framer-motion";
 const Login = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
+  const redirectTo = searchParams.get("redirect") || "/";
+
   if (user) {
-    navigate("/", { replace: true });
+    navigate(redirectTo, { replace: true });
     return null;
   }
 
