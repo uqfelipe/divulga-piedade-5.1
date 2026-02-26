@@ -32,7 +32,7 @@ interface DriverForm {
   bio: string;
   street: string;
   neighborhood: string;
-  city: string;
+  city: string[];
   available: boolean;
   expirado: string;
 }

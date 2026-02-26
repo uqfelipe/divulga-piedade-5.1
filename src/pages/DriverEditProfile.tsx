@@ -14,6 +14,7 @@ import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import CityMultiSelect from '@/components/auth/CityMultiSelect';
+import { parseCityFromDb } from '@/utils/cityHelpers';
 
 interface DriverForm {
   name: string;
@@ -23,7 +24,7 @@ interface DriverForm {
   vehicle_photo: string;
   cover_image: string;
   bio: string;
-  city: string;
+  cities: string[];
 }
 
 type UploadField = 'avatar_url' | 'vehicle_photo' | 'cover_image';
