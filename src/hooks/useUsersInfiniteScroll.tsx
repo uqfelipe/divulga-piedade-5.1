@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 interface Profile {
   id: string;
@@ -21,6 +23,7 @@ export const useUsersInfiniteScroll = (searchTerm: string = '') => {
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const ITEMS_PER_PAGE = 20;
+  const { userCities, userId, isAdminOrMod } = useUserCityContext();
 
   const fetchProfiles = async (pageNum: number, append = false) => {
     if (append) {
@@ -38,7 +41,6 @@ export const useUsersInfiniteScroll = (searchTerm: string = '') => {
       .eq('is_hidden', false)
       .order('created_at', { ascending: false });
 
-    // Aplicar filtro de busca se existir
     if (searchTerm) {
       query = query.ilike('name', `%${searchTerm}%`);
     }
@@ -53,11 +55,12 @@ export const useUsersInfiniteScroll = (searchTerm: string = '') => {
     }
 
     const formatted = (data || []) as Profile[];
+    const filtered = formatted.filter(p => shouldShowByCity(p.city, userCities, userId, isAdminOrMod));
 
     if (append) {
-      setProfiles(prev => [...prev, ...formatted]);
+      setProfiles(prev => [...prev, ...filtered]);
     } else {
-      setProfiles(formatted);
+      setProfiles(filtered);
     }
 
     setHasMore(formatted.length === ITEMS_PER_PAGE);
