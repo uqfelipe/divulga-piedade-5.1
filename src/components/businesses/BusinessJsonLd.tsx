@@ -63,12 +63,12 @@ const BusinessJsonLd: React.FC<BusinessJsonLdProps> = ({ business }) => {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
-    '@id': `https://divulgapiedade.com/c/${business.slug}`,
+    '@id': `https://divulgacaratinga.com/c/${business.slug}`,
     name: business.name,
     description: business.description || `${business.name} em Piedade de Caratinga, MG`,
-    url: `https://divulgapiedade.com/c/${business.slug}`,
-    image: business.cover_image || business.avatar_url || 'https://divulgapiedade.com/og-image.jpg',
-    logo: business.avatar_url || 'https://divulgapiedade.com/favicon.png',
+    url: `https://divulgacaratinga.com/c/${business.slug}`,
+    image: business.cover_image || business.avatar_url || 'https://divulgacaratinga.com/og-image.jpg',
+    logo: business.avatar_url || 'https://divulgacaratinga.com/favicon.png',
     telephone: business.phone || business.whatsapp,
     email: undefined, // Email is private
     address: address.streetAddress ? address : {

@@ -23,7 +23,7 @@ const SellItems: React.FC = () => {
   useSEO({
     title: 'Itens à Venda',
     description: 'Encontre produtos à venda em Piedade de Caratinga-MG. Compre e venda de forma fácil e segura.',
-    keywords: 'comprar, vender, produtos usados, classificados piedade de caratinga, caratinga, minas gerais, marketplace',
+    keywords: 'comprar, vender, produtos usados, classificados piedade de caratinga, caratinga, minas gerais, marketplace, divulga caratinga',
     url: '/sell-items',
   });
   

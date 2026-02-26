@@ -91,7 +91,7 @@ const BusinessProfile = () => {
       <BusinessCartWrapper businessId={business?.business_id}>
         {business && <BusinessJsonLd business={business} />}
         <div className="min-h-screen bg-background pb-20">
-          <Header title="Divulga Piedade" showBackButton backTo="/" />
+          <Header title="Divulga Caratinga" showBackButton backTo="/" />
           
           <BusinessProfileHeader 
             business={business}

@@ -181,7 +181,7 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
   };
 
   const copyLink = () => {
-    const fullUrl = `https://divulgapiedade.com/c/${slug}`;
+    const fullUrl = `https://divulgacaratinga.com/c/${slug}`;
     navigator.clipboard.writeText(fullUrl);
     setSlugCopied(true);
     setTimeout(() => setSlugCopied(false), 2000);
@@ -219,7 +219,7 @@ const ManageStoreInfo: React.FC<ManageStoreInfoProps> = ({ business, onSave, sav
         </div>
         <div className="space-y-2">
           <div className={`flex items-center gap-1 rounded-lg border ${slugBorderClass} bg-muted/50 px-3 py-2 transition-colors`}>
-            <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">divulgapiedade.com/c/</span>
+            <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">divulgacaratinga.com/c/</span>
             <input
               value={slug}
               onChange={e => handleSlugChange(e.target.value)}

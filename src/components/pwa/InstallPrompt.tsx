@@ -66,14 +66,14 @@ export const InstallPrompt = () => {
               <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center shadow-lg">
                 <img 
                   src="/pwa-192x192.png" 
-                  alt="Divulga Piedade" 
+                  alt="Divulga Caratinga" 
                   className="w-10 h-10 rounded-lg"
                 />
               </div>
 
               <div className="flex-1 min-w-0 pr-6">
                 <h3 className="font-bold text-white text-base">
-                  Divulga Piedade
+                  Divulga Caratinga
                 </h3>
                 <p className="text-xs text-white/80 mt-0.5">
                   Instale o app na sua tela inicial

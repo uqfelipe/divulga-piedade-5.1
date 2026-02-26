@@ -213,11 +213,11 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
     const sellerRef = item.seller_username ? `@${item.seller_username}` : item.seller_name;
     
     if (item.item_type === 'sell') {
-      messageText = `Olá, ${sellerRef}! Vi seu anúncio na Divulga Piedade sobre o ${item.title} por ${formatPrice(item.price)}. Ele ainda está disponível?`;
+      messageText = `Olá, ${sellerRef}! Vi seu anúncio na Divulga Caratinga sobre o ${item.title} por ${formatPrice(item.price)}. Ele ainda está disponível?`;
     } else if (item.item_type === 'trade') {
-      messageText = `Olá, ${sellerRef}! Encontrei seu anúncio de troca na Divulga Piedade sobre o ${item.title}. Ele ainda está disponível para troca?`;
+      messageText = `Olá, ${sellerRef}! Encontrei seu anúncio de troca na Divulga Caratinga sobre o ${item.title}. Ele ainda está disponível para troca?`;
     } else if (item.item_type === 'donate') {
-      messageText = `Olá, ${sellerRef}! Vi seu anúncio de doação na Divulga Piedade sobre o ${item.title}. Ele ainda está disponível?`;
+      messageText = `Olá, ${sellerRef}! Vi seu anúncio de doação na Divulga Caratinga sobre o ${item.title}. Ele ainda está disponível?`;
     }
     
     const message = encodeURIComponent(messageText);
@@ -538,7 +538,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         onConfirm={proceedToWhatsApp}
         type="warning"
         title="Aviso de Segurança"
-        message="A Divulga Piedade é apenas uma plataforma de divulgação. Não nos responsabilizamos por transações entre usuários. Todas as negociações são de responsabilidade exclusiva do comprador e vendedor. Em caso de dúvida, não prossiga com a negociação!"
+        message="A Divulga Caratinga é apenas uma plataforma de divulgação. Não nos responsabilizamos por transações entre usuários. Todas as negociações são de responsabilidade exclusiva do comprador e vendedor. Em caso de dúvida, não prossiga com a negociação!"
         confirmText="Prosseguir para WhatsApp"
         cancelText="Cancelar"
         showDontShowAgain

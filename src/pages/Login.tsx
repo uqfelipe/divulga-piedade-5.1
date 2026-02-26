@@ -50,7 +50,7 @@ const Login = () => {
               >
                 <Link to="/">
                   <h1 className="font-sans text-3xl font-extrabold tracking-tight bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-                    Divulga Piedade
+                    Divulga Caratinga
                   </h1>
                 </Link>
               </motion.div>
@@ -62,7 +62,7 @@ const Login = () => {
           <p className="text-sm text-muted-foreground">
             {mode === "login"
               ? "Entre para acessar sua conta"
-              : "Junte-se à comunidade de Piedade"}
+              : "Junte-se à comunidade de Caratinga"}
           </p>
         </div>
 

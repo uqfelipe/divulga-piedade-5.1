@@ -143,7 +143,7 @@ const Essencial: React.FC = () => {
   useSEO({
     title: 'Essencial',
     description: 'Informações essenciais de Piedade de Caratinga: farmácias de plantão, horários de ônibus, contatos úteis.',
-    keywords: 'farmácia de plantão piedade de caratinga, horários ônibus, contatos úteis, telefones emergência',
+    keywords: 'farmácia de plantão piedade de caratinga, horários ônibus, contatos úteis, telefones emergência, divulga caratinga',
     url: '/essencial',
   });
 

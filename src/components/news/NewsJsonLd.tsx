@@ -23,7 +23,7 @@ interface NewsJsonLdProps {
 const NewsJsonLd: React.FC<NewsJsonLdProps> = ({ news }) => {
   if (!news) return null;
 
-  const articleUrl = `https://divulgapiedade.com/n/${news.slug || news.id}`;
+  const articleUrl = `https://divulgacaratinga.com/n/${news.slug || news.id}`;
   
   // Get the main image
   const mainImage = news.images && news.images.length > 0 
@@ -35,7 +35,7 @@ const NewsJsonLd: React.FC<NewsJsonLdProps> = ({ news }) => {
     ? news.images 
     : news.image_url 
       ? [news.image_url] 
-      : ['https://divulgapiedade.com/og-image.jpg'];
+      : ['https://divulgacaratinga.com/og-image.jpg'];
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -53,14 +53,14 @@ const NewsJsonLd: React.FC<NewsJsonLdProps> = ({ news }) => {
     dateModified: news.updated_at,
     author: {
       '@type': 'Person',
-      name: news.author_name || 'Divulga Piedade',
+      name: news.author_name || 'Divulga Caratinga',
     },
     publisher: {
       '@type': 'Organization',
-      name: 'Divulga Piedade',
+      name: 'Divulga Caratinga',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://divulgapiedade.com/favicon.png',
+        url: 'https://divulgacaratinga.com/favicon.png',
         width: 96,
         height: 96,
       },
@@ -72,9 +72,9 @@ const NewsJsonLd: React.FC<NewsJsonLdProps> = ({ news }) => {
     isAccessibleForFree: true,
     isPartOf: {
       '@type': 'WebSite',
-      '@id': 'https://divulgapiedade.com',
-      name: 'Divulga Piedade',
-      url: 'https://divulgapiedade.com',
+      '@id': 'https://divulgacaratinga.com',
+      name: 'Divulga Caratinga',
+      url: 'https://divulgacaratinga.com',
     },
     about: {
       '@type': 'Place',

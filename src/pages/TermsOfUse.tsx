@@ -24,7 +24,7 @@ export default function TermsOfUse() {
           <section className="mb-8">
             <h2 className="text-xl font-semibold mb-4">1. Aceitação dos Termos</h2>
             <p className="text-foreground/80 mb-4">
-              Ao acessar e usar o Divulga Piedade, você concorda com estes Termos de Uso. 
+              Ao acessar e usar o Divulga Caratinga, você concorda com estes Termos de Uso. 
               Se você não concordar com qualquer parte destes termos, não deve usar nossa plataforma.
             </p>
           </section>
@@ -32,7 +32,7 @@ export default function TermsOfUse() {
           <section className="mb-8">
             <h2 className="text-xl font-semibold mb-4">2. Descrição do Serviço</h2>
             <p className="text-foreground/80 mb-4">
-              O Divulga Piedade é uma plataforma digital que conecta moradores, comércios e 
+              O Divulga Caratinga é uma plataforma digital que conecta moradores, comércios e 
               serviços da cidade de Piedade de Caratinga, Minas Gerais, Brasil. Oferecemos funcionalidades como:
             </p>
             <ul className="list-disc pl-6 text-foreground/80 space-y-2">
@@ -95,7 +95,7 @@ export default function TermsOfUse() {
             <h2 className="text-xl font-semibold mb-4">7. Propriedade Intelectual</h2>
             <p className="text-foreground/80 mb-4">
               Todo o conteúdo original da plataforma (design, código, logotipos) é protegido 
-              por direitos autorais e pertence ao Divulga Piedade.
+              por direitos autorais e pertence ao Divulga Caratinga.
             </p>
           </section>
 

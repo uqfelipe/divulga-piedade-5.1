@@ -231,12 +231,12 @@ const NewsDetail = () => {
 
           {/* Metadados */}
           <div className="flex flex-wrap items-center gap-2 mb-4 pb-3 border-b border-border">
-            <div className="flex items-center gap-1.5 text-xs text-divulgaPiedade-text-secondary">
+            <div className="flex items-center gap-1.5 text-xs text-divulgaCaratinga-text-secondary">
               <CalendarDays className="w-3.5 h-3.5" />
               <span>{formattedDate}</span>
             </div>
             
-            {currentNews.author_name && <div className="flex items-center gap-1.5 text-xs text-divulgaPiedade-text-secondary">
+            {currentNews.author_name && <div className="flex items-center gap-1.5 text-xs text-divulgaCaratinga-text-secondary">
                 <User className="w-3.5 h-3.5" />
                 <span>{currentNews.author_name}</span>
               </div>}
@@ -244,7 +244,7 @@ const NewsDetail = () => {
 
           {/* Conteúdo */}
           <div className="prose prose-lg max-w-none mb-8">
-            <div className="text-base md:text-lg text-divulgaPiedade-text-primary leading-relaxed whitespace-pre-wrap space-y-4">
+            <div className="text-base md:text-lg text-divulgaCaratinga-text-primary leading-relaxed whitespace-pre-wrap space-y-4">
               {currentNews.summary || 'Conteúdo da notícia não disponível.'}
             </div>
           </div>

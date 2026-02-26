@@ -24,7 +24,7 @@ const Install = () => {
               App já instalado!
             </h1>
             <p className="text-muted-foreground">
-              O Divulga Piedade já está instalado no seu dispositivo.
+              O Divulga Caratinga já está instalado no seu dispositivo.
               Procure o ícone na sua tela inicial.
             </p>
           </div>
@@ -44,7 +44,7 @@ const Install = () => {
             <Smartphone className="w-12 h-12 text-primary" />
           </div>
           <h1 className="text-2xl font-bold text-foreground mb-3">
-            Instale o Divulga Piedade
+            Instale o Divulga Caratinga
           </h1>
           <p className="text-muted-foreground">
             Tenha acesso rápido ao app direto da sua tela inicial,
