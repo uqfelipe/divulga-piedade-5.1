@@ -66,7 +66,7 @@ export const InstallPrompt = () => {
               <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center shadow-lg">
                 <img 
                   src="/pwa-192x192.png" 
-                  alt="Divulga Piedade" 
+                  alt="Divulga Caratinga" 
                   className="w-10 h-10 rounded-lg"
                 />
               </div>
