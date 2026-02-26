@@ -35,7 +35,7 @@ const NewsJsonLd: React.FC<NewsJsonLdProps> = ({ news }) => {
     ? news.images 
     : news.image_url 
       ? [news.image_url] 
-      : ['https://divulgapiedade.com/og-image.jpg'];
+      : ['https://divulgacaratinga.com/og-image.jpg'];
 
   const jsonLd = {
     '@context': 'https://schema.org',
