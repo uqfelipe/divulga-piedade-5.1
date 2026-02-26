@@ -13,6 +13,8 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import { Json } from '@/integrations/supabase/types';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 export type VehicleFilter = 'all' | 'Carro' | 'Moto' | 'Caminhão' | 'Van';
 
