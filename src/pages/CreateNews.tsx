@@ -137,6 +137,14 @@ const CreateNews = () => {
               {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
             </div>
 
+            {/* City Selection */}
+            <CityMultiSelect
+              value={selectedCities}
+              onChange={(cities) => { setSelectedCities(cities); setCityError(false); }}
+              label="Cidades de exibição"
+              error={cityError}
+            />
+
             {/* Summary Section */}
             <div className="space-y-2">
               <Label htmlFor="summary" className="flex items-center gap-2 text-sm md:text-base font-medium">
