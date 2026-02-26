@@ -7,7 +7,6 @@ import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
 import LoadingScreen from '@/components/common/LoadingScreen';
 import CartDrawer from '@/components/businesses/CartDrawer';
-import { CartProvider } from '@/contexts/CartContext';
 import { useBusinessProfile } from '@/hooks/useBusinessProfile';
 import BusinessCartWrapper from '@/components/businesses/BusinessCartWrapper';
 import BusinessJsonLd from '@/components/businesses/BusinessJsonLd';
@@ -81,7 +80,6 @@ const BusinessProfile = () => {
   }
   
   return (
-    <CartProvider>
       <BusinessCartWrapper businessId={business?.business_id}>
         {business && <BusinessJsonLd business={business} />}
         <div className="min-h-screen bg-background pb-20">
@@ -105,8 +103,6 @@ const BusinessProfile = () => {
             onResponseAdded={refreshBusinessData}
           />
           
-          {/* Remove the duplicate products section that was causing the issue */}
-          
           <CartDrawer 
             open={cartOpen} 
             onClose={() => setCartOpen(false)}
@@ -119,7 +115,6 @@ const BusinessProfile = () => {
           <BottomNavigation />
         </div>
       </BusinessCartWrapper>
-    </CartProvider>
   );
 };
 
