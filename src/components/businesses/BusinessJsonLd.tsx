@@ -65,7 +65,7 @@ const BusinessJsonLd: React.FC<BusinessJsonLdProps> = ({ business }) => {
     '@type': 'LocalBusiness',
     '@id': `https://divulgacaratinga.com/c/${business.slug}`,
     name: business.name,
-    description: business.description || `${business.name} em Piedade de Caratinga, MG`,
+    description: business.description || `${business.name} em Caratinga, MG`,
     url: `https://divulgacaratinga.com/c/${business.slug}`,
     image: business.cover_image || business.avatar_url || 'https://divulgacaratinga.com/og-image.jpg',
     logo: business.avatar_url || 'https://divulgacaratinga.com/favicon.png',
