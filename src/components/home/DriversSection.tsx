@@ -71,7 +71,7 @@ const DriversSection: React.FC<DriversSectionProps> = ({
         }
         
         // Type cast and filter by city
-        const typedData = data as unknown as (DbDriver & { city?: string })[];
+        const typedData = data as unknown as (DbDriver & { city?: unknown })[];
         const filtered = (typedData || []).filter(d =>
           shouldShowByCity(d.city, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod)
         );
