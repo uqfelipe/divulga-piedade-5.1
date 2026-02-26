@@ -73,7 +73,7 @@ const BusinessJsonLd: React.FC<BusinessJsonLdProps> = ({ business }) => {
     email: undefined, // Email is private
     address: address.streetAddress ? address : {
       '@type': 'PostalAddress',
-      addressLocality: 'Piedade de Caratinga',
+      addressLocality: 'Caratinga',
       addressRegion: 'MG',
       addressCountry: 'BR',
     },
