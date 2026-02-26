@@ -90,6 +90,10 @@ const MySellItems: React.FC = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
+
+      const filtered = (data || []).filter(
+        (p: any) => (p.sell_item_data as any)?.type !== 'verified_badge'
+      );
       
       const seen = new Map<string, any>();
       for (const p of (data || [])) {
