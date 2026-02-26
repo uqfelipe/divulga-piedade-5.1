@@ -44,7 +44,8 @@ const fetchBusinessesData = async (): Promise<(HomeBusinessItem & { _rawCity?: u
       avatar_url: business.avatar_url || undefined,
       cover_image: business.cover_image || undefined,
       is_open: computedIsOpen,
-      slug: business.slug || undefined
+      slug: business.slug || undefined,
+      _rawCity: business.city
     };
   });
   
