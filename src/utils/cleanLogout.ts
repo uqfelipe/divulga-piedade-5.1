@@ -33,6 +33,7 @@ export async function cleanLogout(options: LogoutOptions = {}): Promise<void> {
     // 4. Limpar localStorage seletivamente (manter preferências)
     logger.info('[Logout] Clearing sensitive localStorage items...');
     const keysToKeep = ['divulga-theme'];
+    // divulga-carts is NOT in keysToKeep, so it will be cleared on logout
 
     if (localStorage.getItem('rememberMe') === 'true') {
       keysToKeep.push('savedEmail', 'rememberMe');
