@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, ReactNode, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useCallback, useMemo, useEffect } from 'react';
+import { logger } from '@/utils/logger';
 
 // Product type definition
 export interface Product {
@@ -24,6 +25,33 @@ export interface CartItem extends Product {
   quantity: number;
 }
 
+// Storage helpers
+const STORAGE_KEY = 'divulga-carts';
+
+function loadCartsFromStorage(): Record<string, CartItem[]> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw);
+  } catch {
+    logger.error('[Cart] Failed to load carts from localStorage');
+    return {};
+  }
+}
+
+function saveCartsToStorage(carts: Record<string, CartItem[]>) {
+  try {
+    // Remove empty carts before saving
+    const cleaned: Record<string, CartItem[]> = {};
+    for (const [key, items] of Object.entries(carts)) {
+      if (items.length > 0) cleaned[key] = items;
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
+  } catch {
+    logger.error('[Cart] Failed to save carts to localStorage');
+  }
+}
+
 // Cart context type definition
 interface CartContextType {
   items: CartItem[];
@@ -34,6 +62,7 @@ interface CartContextType {
   getTotal: () => number;
   getItemsCount: () => number;
   setAnalyticsCallback: (callback: AnalyticsCallback | null) => void;
+  setActiveBusinessId: (id: number) => void;
 }
 
 // Create the context with default values
@@ -46,73 +75,82 @@ const CartContext = createContext<CartContextType>({
   getTotal: () => 0,
   getItemsCount: () => 0,
   setAnalyticsCallback: () => {},
+  setActiveBusinessId: () => {},
 });
 
 // Cart provider component
 export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [items, setItems] = useState<CartItem[]>([]);
+  const [carts, setCarts] = useState<Record<string, CartItem[]>>(() => loadCartsFromStorage());
+  const [activeBusinessId, setActiveBusinessId] = useState<number | null>(null);
   const [analyticsCallback, setAnalyticsCallbackState] = useState<AnalyticsCallback | null>(null);
+
+  // Sync to localStorage whenever carts change
+  useEffect(() => {
+    saveCartsToStorage(carts);
+  }, [carts]);
+
+  const activeKey = activeBusinessId !== null ? String(activeBusinessId) : null;
+  const items = activeKey ? (carts[activeKey] || []) : [];
 
   const setAnalyticsCallback = useCallback((callback: AnalyticsCallback | null) => {
     setAnalyticsCallbackState(() => callback);
   }, []);
 
-  // Add product to cart
   const addToCart = useCallback((product: Product) => {
     if (analyticsCallback) {
       analyticsCallback(product.id, product.name);
     }
-    
-    setItems(prevItems => {
-      const existingItem = prevItems.find(item => item.id === product.id);
-      
-      if (existingItem) {
-        return prevItems.map(item => 
-          item.id === product.id 
-            ? { ...item, quantity: item.quantity + 1 } 
-            : item
-        );
-      }
-      
-      return [...prevItems, { ...product, quantity: 1 }];
+    const key = String(product.businessId);
+    setCarts(prev => {
+      const currentItems = prev[key] || [];
+      const existing = currentItems.find(item => item.id === product.id);
+      const updated = existing
+        ? currentItems.map(item => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
+        : [...currentItems, { ...product, quantity: 1 }];
+      return { ...prev, [key]: updated };
     });
   }, [analyticsCallback]);
 
-  // Remove product from cart
   const removeFromCart = useCallback((productId: string) => {
-    setItems(prevItems => prevItems.filter(item => item.id !== productId));
-  }, []);
+    if (!activeKey) return;
+    setCarts(prev => {
+      const updated = (prev[activeKey] || []).filter(item => item.id !== productId);
+      return { ...prev, [activeKey]: updated };
+    });
+  }, [activeKey]);
 
-  // Update product quantity
   const updateQuantity = useCallback((productId: string, quantity: number) => {
-    if (quantity <= 0) {
-      setItems(prevItems => prevItems.filter(item => item.id !== productId));
-      return;
-    }
-    
-    setItems(prevItems => 
-      prevItems.map(item => 
-        item.id === productId ? { ...item, quantity } : item
-      )
-    );
-  }, []);
+    if (!activeKey) return;
+    setCarts(prev => {
+      const currentItems = prev[activeKey] || [];
+      const updated = quantity <= 0
+        ? currentItems.filter(item => item.id !== productId)
+        : currentItems.map(item => item.id === productId ? { ...item, quantity } : item);
+      return { ...prev, [activeKey]: updated };
+    });
+  }, [activeKey]);
 
-  // Clear the cart
   const clearCart = useCallback(() => {
-    setItems([]);
-  }, []);
+    if (!activeKey) return;
+    setCarts(prev => {
+      const next = { ...prev };
+      delete next[activeKey];
+      return next;
+    });
+  }, [activeKey]);
 
-  // Calculate total price - memoizado
   const getTotal = useCallback(() => {
     return items.reduce((total, item) => total + (item.price * item.quantity), 0);
   }, [items]);
 
-  // Get total items count - memoizado
   const getItemsCount = useCallback(() => {
     return items.reduce((count, item) => count + item.quantity, 0);
   }, [items]);
 
-  // Memoizar o value do context para evitar re-renders desnecessários
+  const handleSetActiveBusinessId = useCallback((id: number) => {
+    setActiveBusinessId(id);
+  }, []);
+
   const value = useMemo(() => ({
     items,
     addToCart,
@@ -121,8 +159,9 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     clearCart,
     getTotal,
     getItemsCount,
-    setAnalyticsCallback
-  }), [items, addToCart, removeFromCart, updateQuantity, clearCart, getTotal, getItemsCount, setAnalyticsCallback]);
+    setAnalyticsCallback,
+    setActiveBusinessId: handleSetActiveBusinessId,
+  }), [items, addToCart, removeFromCart, updateQuantity, clearCart, getTotal, getItemsCount, setAnalyticsCallback, handleSetActiveBusinessId]);
 
   return (
     <CartContext.Provider value={value}>

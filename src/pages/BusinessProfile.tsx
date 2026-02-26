@@ -8,6 +8,7 @@ import BottomNavigation from '@/components/BottomNavigation';
 import LoadingScreen from '@/components/common/LoadingScreen';
 import CartDrawer from '@/components/businesses/CartDrawer';
 import { useBusinessProfile } from '@/hooks/useBusinessProfile';
+import { useCart } from '@/contexts/CartContext';
 import BusinessCartWrapper from '@/components/businesses/BusinessCartWrapper';
 import BusinessJsonLd from '@/components/businesses/BusinessJsonLd';
 
@@ -19,6 +20,7 @@ import FloatingCartButton from '@/components/businesses/FloatingCartButton';
 const BusinessProfile = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { setActiveBusinessId } = useCart();
   const {
     business,
     loading,
@@ -34,7 +36,13 @@ const BusinessProfile = () => {
     refreshBusinessData,
     products
   } = useBusinessProfile(id);
-  
+
+  React.useEffect(() => {
+    if (business?.business_id) {
+      setActiveBusinessId(business.business_id);
+    }
+  }, [business?.business_id, setActiveBusinessId]);
+
   if (loading) {
     return <LoadingScreen />;
   }

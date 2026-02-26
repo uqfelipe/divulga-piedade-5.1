@@ -89,7 +89,7 @@ const fetchProduct = async (businessId: string, productId: string): Promise<Prod
 const ProductDetailContent: React.FC = () => {
   const { businessId, productId } = useParams<{ businessId: string; productId: string }>();
   const navigate = useNavigate();
-  const { addToCart, getItemsCount, getTotal } = useCart();
+  const { addToCart, getItemsCount, getTotal, setActiveBusinessId } = useCart();
   const { toast } = useToast();
   const { playAddToCartSound } = useCartSound();
   
@@ -104,6 +104,12 @@ const ProductDetailContent: React.FC = () => {
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });
+
+  useEffect(() => {
+    if (data?.product?.businessId) {
+      setActiveBusinessId(data.product.businessId);
+    }
+  }, [data?.product?.businessId, setActiveBusinessId]);
 
   const product = data?.product;
   const businessName = data?.businessName;
