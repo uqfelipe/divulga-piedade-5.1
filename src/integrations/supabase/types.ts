@@ -1423,6 +1423,7 @@ export type Database = {
           user_name: string
         }[]
       }
+      get_driver_edit_data: { Args: { p_driver_id: number }; Returns: Json }
       get_game_ranking: {
         Args: { limit_count?: number }
         Returns: {
@@ -1483,6 +1484,19 @@ export type Database = {
       }
       update_business_review_response: {
         Args: { p_business_id: number; p_response: string; p_review_id: string }
+        Returns: undefined
+      }
+      update_driver_profile: {
+        Args: {
+          p_avatar_url?: string
+          p_bio?: string
+          p_cover_image?: string
+          p_driver_id: number
+          p_name: string
+          p_phone?: string
+          p_vehicle_photo?: string
+          p_whatsapp?: string
+        }
         Returns: undefined
       }
       update_payment_status: {

@@ -53,39 +53,29 @@ const DriverEditProfile: React.FC = () => {
     if (!driverId || !user) return;
 
     const fetchDriver = async () => {
-      const { data, error } = await supabase
-        .from('drivers')
-        .select('*')
-        .eq('id', parseInt(driverId))
-        .single();
+      const { data, error } = await supabase.rpc('get_driver_edit_data', {
+        p_driver_id: parseInt(driverId),
+      });
 
       if (error || !data) {
-        toast.error('Motorista não encontrado');
+        toast.error('Motorista não encontrado ou sem permissão');
         navigate(`/driver/${driverId}`);
         return;
       }
 
-      let owner = false;
-      if (data.user_id && data.user_id === user.id) {
-        owner = true;
-      } else if (data.acesso_email && user.email) {
-        owner = data.acesso_email.toLowerCase().trim() === user.email.toLowerCase().trim();
-      }
+      const d = data as any;
+      setDriverUserId(d.user_id);
+      setIsOwner(true);
 
-      setDriverUserId(data.user_id);
-      setIsOwner(owner);
-
-      if (owner) {
-        setForm({
-          name: data.name || '',
-          whatsapp: data.whatsapp || '',
-          phone: data.phone || '',
-          avatar_url: data.avatar_url || '',
-          vehicle_photo: data.vehicle_photo || '',
-          cover_image: (data as any).cover_image || '',
-          bio: data.bio || '',
-        });
-      }
+      setForm({
+        name: d.name || '',
+        whatsapp: d.whatsapp || '',
+        phone: d.phone || '',
+        avatar_url: d.avatar_url || '',
+        vehicle_photo: d.vehicle_photo || '',
+        cover_image: d.cover_image || '',
+        bio: d.bio || '',
+      });
       setLoading(false);
     };
 
@@ -124,19 +114,16 @@ const DriverEditProfile: React.FC = () => {
     if (!form.name.trim()) { toast.error('Nome é obrigatório'); return; }
 
     setSaving(true);
-    const { error } = await supabase
-      .from('drivers')
-      .update({
-        name: form.name,
-        whatsapp: form.whatsapp || null,
-        phone: form.phone || null,
-        avatar_url: form.avatar_url || null,
-        vehicle_photo: form.vehicle_photo || null,
-        cover_image: form.cover_image || null,
-        bio: form.bio || null,
-        ...(!driverUserId && user ? { user_id: user.id } : {}),
-      })
-      .eq('id', parseInt(driverId!));
+    const { error } = await supabase.rpc('update_driver_profile', {
+      p_driver_id: parseInt(driverId!),
+      p_name: form.name,
+      p_whatsapp: form.whatsapp || null,
+      p_phone: form.phone || null,
+      p_avatar_url: form.avatar_url || null,
+      p_vehicle_photo: form.vehicle_photo || null,
+      p_cover_image: form.cover_image || null,
+      p_bio: form.bio || null,
+    });
 
     if (error) {
       toast.error('Erro ao salvar: ' + error.message);
