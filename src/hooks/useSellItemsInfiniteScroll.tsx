@@ -1,17 +1,10 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { SellItem } from '@/hooks/useSellItems';
-import { useAuth } from '@/contexts/AuthContext';
-import { parseCityFromDb } from '@/utils/cityHelpers';
 import { shouldShowSellItem } from '@/utils/sellItemCityFilter';
+import { useUserCityContext, UserCityContext } from '@/hooks/useUserCityContext';
 
 const ITEMS_PER_PAGE = 5;
-
-interface UserCityContext {
-  userCities: string[];
-  userId: string | null;
-  isAdminOrMod: boolean;
-}
 
 const fetchSellItemsPage = async (
   { pageParam = 0 },
@@ -83,30 +76,7 @@ const fetchSellItemsPage = async (
 };
 
 export const useSellItemsInfiniteScroll = () => {
-  const { user } = useAuth();
-
-  // Buscar cidades e role do usuário uma vez
-  const { data: cityCtx } = useQuery<UserCityContext>({
-    queryKey: ['user-city-context', user?.id],
-    queryFn: async () => {
-      if (!user) return { userCities: [], userId: null, isAdminOrMod: false };
-
-      const [sensitiveRes, roleRes] = await Promise.all([
-        supabase.rpc('get_my_sensitive_profile_data'),
-        supabase.from('user_roles').select('role').eq('user_id', user.id),
-      ]);
-
-      const userCities = sensitiveRes.data
-        ? parseCityFromDb((sensitiveRes.data as Record<string, unknown>).city)
-        : [];
-      const isAdminOrMod = roleRes.data?.some(r => r.role === 'admin' || r.role === 'moderator') || false;
-
-      return { userCities, userId: user.id, isAdminOrMod };
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const resolvedCtx: UserCityContext = cityCtx || { userCities: [], userId: user?.id || null, isAdminOrMod: false };
+  const resolvedCtx = useUserCityContext();
 
   const {
     data,

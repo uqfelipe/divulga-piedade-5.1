@@ -5,6 +5,8 @@ import { useFavorites } from '@/contexts/FavoritesContext';
 import { useToast } from '@/hooks/use-toast';
 import { isBusinessOpen } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 export interface HomeBusinessItem {
   id: number;
@@ -19,10 +21,10 @@ export interface HomeBusinessItem {
   slug?: string;
 }
 
-const fetchBusinessesData = async (): Promise<HomeBusinessItem[]> => {
+const fetchBusinessesData = async (): Promise<(HomeBusinessItem & { _rawCity?: unknown })[]> => {
   const { data: businessData, error: businessError } = await supabase
     .from('business_profiles_public')
-    .select('*')
+    .select('*, city')
     .limit(10);
   
   if (businessError) throw businessError;
@@ -42,7 +44,8 @@ const fetchBusinessesData = async (): Promise<HomeBusinessItem[]> => {
       avatar_url: business.avatar_url || undefined,
       cover_image: business.cover_image || undefined,
       is_open: computedIsOpen,
-      slug: business.slug || undefined
+      slug: business.slug || undefined,
+      _rawCity: business.city
     };
   });
   
@@ -55,12 +58,16 @@ export const useHomeData = () => {
   const { user } = useAuth();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
   const { toast } = useToast();
+  const cityCtx = useUserCityContext();
 
   const { data: businesses = [], isLoading: isLoadingBusinesses } = useQuery({
-    queryKey: ['home-businesses'],
-    queryFn: fetchBusinessesData,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 30 * 60 * 1000, // 30 minutes
+    queryKey: ['home-businesses', cityCtx.userCities, cityCtx.isAdminOrMod],
+    queryFn: async () => {
+      const all = await fetchBusinessesData();
+      return all.filter(b => shouldShowByCity((b as any)._rawCity, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod));
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
   });
 
   // Handle favorite toggle for businesses

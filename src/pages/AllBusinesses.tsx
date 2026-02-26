@@ -13,6 +13,8 @@ import { isBusinessOpen } from '@/lib/utils';
 import { useSEO } from '@/hooks/useSEO';
 import { logger } from '@/utils/logger';
 import type { BusinessRatings } from '@/types/business';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 // Função para aleatorizar array (Fisher-Yates shuffle)
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -31,6 +33,7 @@ const AllBusinesses: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
+  const cityCtx = useUserCityContext();
   
   // SEO dinâmico
   useSEO({
@@ -48,7 +51,7 @@ const AllBusinesses: React.FC = () => {
         // Fetch all business profiles using public view (hides sensitive data)
         const { data: businessData, error: businessError } = await supabase
           .from('business_profiles_public')
-          .select('business_id, name, category, cover_image, avatar_url, is_open, opening_hours, ratings, slug')
+          .select('business_id, name, category, cover_image, avatar_url, is_open, opening_hours, ratings, slug, city')
           .or('oculto.is.null,oculto.eq.false');
 
         if (businessError) throw businessError;
@@ -76,9 +79,14 @@ const AllBusinesses: React.FC = () => {
           } as HomeBusinessItem;
             });
           
+          // Filter by user city
+          const cityFiltered = businessesWithRatings.filter((b, idx) =>
+            shouldShowByCity(businessData[idx]?.city, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod)
+          );
+
           // Separar favoritos e não-favoritos, depois aleatorizar não-favoritos
-          const favorites = businessesWithRatings.filter(b => isFavorite(String(b.id)));
-          const nonFavorites = businessesWithRatings.filter(b => !isFavorite(String(b.id)));
+          const favorites = cityFiltered.filter(b => isFavorite(String(b.id)));
+          const nonFavorites = cityFiltered.filter(b => !isFavorite(String(b.id)));
           const shuffledNonFavorites = shuffleArray(nonFavorites);
           const orderedBusinesses = [...favorites, ...shuffledNonFavorites];
           
@@ -99,7 +107,7 @@ const AllBusinesses: React.FC = () => {
     };
 
     fetchBusinesses();
-  }, []);
+  }, [cityCtx.userCities, cityCtx.isAdminOrMod]);
 
   const handleSearch = (searchTerm: string) => {
     if (searchTerm.trim() === '') {

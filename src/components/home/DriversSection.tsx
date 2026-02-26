@@ -13,6 +13,8 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import { Json } from '@/integrations/supabase/types';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 export type VehicleFilter = 'all' | 'Carro' | 'Moto' | 'Caminhão' | 'Van';
 
@@ -43,6 +45,7 @@ const DriversSection: React.FC<DriversSectionProps> = ({
   setVehicleFilter 
 }) => {
   const navigate = useNavigate();
+  const cityCtx = useUserCityContext();
   const [drivers, setDrivers] = useState<DbDriver[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -61,15 +64,18 @@ const DriversSection: React.FC<DriversSectionProps> = ({
           query = query.eq('vehicle_type', vehicleFilter);
         }
         
-        const { data, error } = await query.limit(3);
+        const { data, error } = await query.limit(20);
         
         if (error) {
           throw error;
         }
         
-        // Type cast the data to match our DbDriver interface
-        const typedData = data as unknown as DbDriver[];
-        setDrivers(typedData || []);
+        // Type cast and filter by city
+        const typedData = data as unknown as (DbDriver & { city?: string })[];
+        const filtered = (typedData || []).filter(d =>
+          shouldShowByCity(d.city, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod)
+        );
+        setDrivers(filtered.slice(0, 3));
       } catch (err) {
         logger.error('Error fetching drivers:', err);
         setError('Falha ao carregar os motoristas');
@@ -79,7 +85,7 @@ const DriversSection: React.FC<DriversSectionProps> = ({
     }
     
     fetchDrivers();
-  }, [vehicleFilter]);
+  }, [vehicleFilter, cityCtx.userCities, cityCtx.isAdminOrMod]);
   
   const handleFilterChange = (value: VehicleFilter) => {
     setVehicleFilter(value);

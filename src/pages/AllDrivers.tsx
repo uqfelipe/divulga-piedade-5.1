@@ -14,6 +14,8 @@ import { useSEO } from '@/hooks/useSEO';
 import { logger } from '@/utils/logger';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 interface DbDriver {
   id: number;
@@ -37,6 +39,7 @@ const AllDrivers: React.FC = () => {
   const { filter = 'all' } = useParams<{ filter: VehicleFilter }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const cityCtx = useUserCityContext();
   const [vehicleFilter, setVehicleFilter] = useState<VehicleFilter>(filter as VehicleFilter);
   const [searchTerm, setSearchTerm] = useState('');
   const [drivers, setDrivers] = useState<DbDriver[]>([]);
@@ -119,9 +122,12 @@ const AllDrivers: React.FC = () => {
           throw error;
         }
         
-        // Type cast the data to match our DbDriver interface
-        const typedData = data as unknown as DbDriver[];
-        setDrivers(typedData || []);
+        // Type cast and filter by city
+        const typedData = data as unknown as (DbDriver & { city?: string })[];
+        const cityFiltered = (typedData || []).filter(d =>
+          shouldShowByCity(d.city, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod)
+        );
+        setDrivers(cityFiltered);
       } catch (err) {
         logger.error('Error fetching drivers:', err);
         setError('Falha ao carregar os motoristas');
@@ -131,7 +137,7 @@ const AllDrivers: React.FC = () => {
     }
     
     fetchDrivers();
-  }, [vehicleFilter]);
+  }, [vehicleFilter, cityCtx.userCities, cityCtx.isAdminOrMod]);
   
   const handleFilterChange = (newFilter: VehicleFilter) => {
     setVehicleFilter(newFilter);

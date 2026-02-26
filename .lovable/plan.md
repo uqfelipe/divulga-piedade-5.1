@@ -1,75 +1,48 @@
 
-# Plano: Filtrar Comercios, Motoristas e Anuncios por Cidade do Usuario
+## Persistencia do carrinho com localStorage (separado por loja)
 
-## Objetivo
-Quando um usuario tiver cidade(s) definida(s) no perfil (ex: "Pederneira"), ele vera apenas comercios, motoristas e anuncios dessa cidade. Usuarios sem cidade, nao logados, ou admins/moderadores continuam vendo tudo.
+### Estrutura de dados no localStorage
 
-## Situacao Atual
-- **Anuncios (sell_items)**: Ja tem filtro por cidade funcionando via `shouldShowSellItem` e `useSellItemsInfiniteScroll`.
-- **Comercios**: Nao tem filtro por cidade. A view `business_profiles_public` nao expoe a coluna `city`.
-- **Motoristas**: Nao tem filtro por cidade. A view `drivers_public` ja expoe a coluna `city`.
+Chave: `divulga-carts`
+Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
 
-## Alteracoes Necessarias
-
-### 1. Banco de Dados - Adicionar `city` na view de comercios
-- Recriar a view `business_profiles_public` incluindo a coluna `city` (jsonb) que ja existe na tabela `business_profiles`.
-
-### 2. Criar utilitario de filtro por cidade reutilizavel
-- Criar um helper generico `shouldShowByCity` em `src/utils/cityFilter.ts` que receba as cidades do item e do usuario, e retorne se deve exibir ou nao. Isso reaproveita a mesma logica que ja existe para sell items.
-
-### 3. Criar hook compartilhado para contexto de cidade do usuario
-- Criar `src/hooks/useUserCityContext.ts` que busca as cidades e role do usuario logado (reutilizando a logica que ja existe em `useSellItemsInfiniteScroll`). Esse hook sera usado em todos os locais que precisam filtrar.
-
-### 4. Filtrar Comercios por cidade
-- **Home (`BusinessSection.tsx`)**: Apos buscar os comercios, filtrar usando `shouldShowByCity` comparando `business.city` com as cidades do usuario.
-- **Pagina `/businesses` (`AllBusinesses.tsx`)**: Mesmo filtro aplicado apos o fetch.
-- **`useHomeData.tsx`**: Aplicar filtro tambem aqui.
-
-### 5. Filtrar Motoristas por cidade
-- **Home (`DriversSection.tsx`)**: Apos buscar os motoristas, filtrar usando `shouldShowByCity` comparando `driver.city` com as cidades do usuario.
-- **Pagina `/drivers` (`AllDrivers.tsx`)**: Mesmo filtro aplicado apos o fetch.
-
-### 6. Atualizar `useSellItemsInfiniteScroll` para usar o hook compartilhado
-- Substituir a busca de contexto de cidade inline pelo novo hook `useUserCityContext`.
-
-## Detalhes Tecnicos
-
-### Migration SQL
-```sql
-CREATE OR REPLACE VIEW business_profiles_public AS
-SELECT business_id, user_id, name, slug, avatar_url, cover_image, category, description,
-       phone, whatsapp, website, instagram, facebook, fotos,
-       address_street, address_number, address_neighborhood, address_city, address_state, address_zip,
-       opening_hours, delivery, takeout, accepts_card, accepts_pix, is_open,
-       products, ratings, oculto, city, created_at
-FROM business_profiles
-WHERE (oculto IS NULL OR oculto = false)
-  AND (data_expirar IS NULL OR data_expirar >= CURRENT_TIMESTAMP)
-  AND aprovado = true;
-```
-
-### Hook `useUserCityContext`
-- Busca `get_my_sensitive_profile_data` para obter `city`
-- Busca `user_roles` para verificar admin/moderador
-- Retorna `{ userCities, userId, isAdminOrMod }`
-- `staleTime: 5min`
-
-### Funcao `shouldShowByCity`
 ```text
-- Sem usuario logado -> mostra tudo
-- Admin/moderador -> mostra tudo
-- Usuario sem cidade -> mostra tudo
-- Item sem cidade -> mostra (compatibilidade)
-- Intersecao de cidades -> mostra se pelo menos uma em comum
+{
+  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
+  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
+}
 ```
 
-### Arquivos modificados
-1. Nova migration SQL (view + city)
-2. `src/utils/cityFilter.ts` (novo - helper generico)
-3. `src/hooks/useUserCityContext.ts` (novo - hook compartilhado)
-4. `src/components/home/BusinessSection.tsx` (adicionar filtro)
-5. `src/components/home/DriversSection.tsx` (adicionar filtro)
-6. `src/pages/AllBusinesses.tsx` (adicionar filtro)
-7. `src/pages/AllDrivers.tsx` (adicionar filtro)
-8. `src/hooks/useSellItemsInfiniteScroll.tsx` (refatorar para usar hook compartilhado)
-9. `src/integrations/supabase/types.ts` (atualizar tipos da view)
+### Mudancas
+
+**`src/contexts/CartContext.tsx`**
+
+1. Criar funcoes auxiliares para ler/salvar no localStorage:
+   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
+   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
+
+2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+
+3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+
+4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+
+5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+
+6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+
+7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+
+**`src/pages/BusinessProfile.tsx`**
+- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+
+**`src/pages/ProductDetail.tsx`**
+- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+
+**`src/utils/cleanLogout.ts`**
+- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+
+### Comportamento esperado
+- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
+- Recarregar a pagina: itens do carrinho persistem
+- Fazer logout: todos os carrinhos sao limpos

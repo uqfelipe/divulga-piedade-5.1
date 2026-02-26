@@ -1072,6 +1072,7 @@ export type Database = {
           avatar_url: string | null
           business_id: number | null
           category: string | null
+          city: Json | null
           cover_image: string | null
           created_at: string | null
           delivery: boolean | null
@@ -1104,6 +1105,7 @@ export type Database = {
           avatar_url?: string | null
           business_id?: number | null
           category?: string | null
+          city?: Json | null
           cover_image?: string | null
           created_at?: string | null
           delivery?: boolean | null
@@ -1136,6 +1138,7 @@ export type Database = {
           avatar_url?: string | null
           business_id?: number | null
           category?: string | null
+          city?: Json | null
           cover_image?: string | null
           created_at?: string | null
           delivery?: boolean | null
