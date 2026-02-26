@@ -62,7 +62,7 @@ const Login = () => {
           <p className="text-sm text-muted-foreground">
             {mode === "login"
               ? "Entre para acessar sua conta"
-              : "Junte-se à comunidade de Piedade"}
+              : "Junte-se à comunidade de Caratinga"}
           </p>
         </div>
 

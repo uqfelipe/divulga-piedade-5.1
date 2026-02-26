@@ -91,7 +91,7 @@ const AllDrivers: React.FC = () => {
   useSEO({
     title: 'Motoristas e Entregadores',
     description: 'Encontre motoristas e entregadores em Piedade de Caratinga, Minas Gerais. Serviço de transporte e entregas rápidas.',
-    keywords: 'motoristas piedade de caratinga, entregadores, motoboys, transporte, entregas, caratinga, minas gerais',
+    keywords: 'motoristas piedade de caratinga, entregadores, motoboys, transporte, entregas, caratinga, minas gerais, divulga caratinga',
     url: '/all-drivers',
   });
   

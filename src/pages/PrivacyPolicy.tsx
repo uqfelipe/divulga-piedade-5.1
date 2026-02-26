@@ -24,7 +24,7 @@ export default function PrivacyPolicy() {
           <section className="mb-8">
             <h2 className="text-xl font-semibold mb-4">1. Introdução</h2>
             <p className="text-foreground/80 mb-4">
-              O Divulga Piedade ("nós", "nosso" ou "plataforma") é uma plataforma digital que conecta 
+              O Divulga Caratinga ("nós", "nosso" ou "plataforma") é uma plataforma digital que conecta 
               moradores, comércios e serviços da cidade de Piedade de Caratinga, Minas Gerais, Brasil. Esta Política 
               de Privacidade descreve como coletamos, usamos e protegemos suas informações pessoais.
             </p>

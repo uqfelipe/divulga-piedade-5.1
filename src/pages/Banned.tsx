@@ -57,7 +57,7 @@ const Banned: React.FC = () => {
 
         <div className="space-y-3">
           <Button variant="outline" className="w-full gap-2" asChild>
-            <a href="mailto:suporte@divulgapiedade.com">
+            <a href="mailto:suporte@divulgacaratinga.com">
               <Mail className="h-4 w-4" /> Contatar Suporte
             </a>
           </Button>

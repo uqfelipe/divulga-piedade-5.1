@@ -95,7 +95,7 @@ export default function TermsOfUse() {
             <h2 className="text-xl font-semibold mb-4">7. Propriedade Intelectual</h2>
             <p className="text-foreground/80 mb-4">
               Todo o conteúdo original da plataforma (design, código, logotipos) é protegido 
-              por direitos autorais e pertence ao Divulga Piedade.
+              por direitos autorais e pertence ao Divulga Caratinga.
             </p>
           </section>
 

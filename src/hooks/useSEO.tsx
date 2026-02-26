@@ -77,7 +77,7 @@ export const useSEO = ({
     setMetaTag('meta[property="og:url"]', fullUrl);
     setMetaTag('meta[property="og:type"]', type);
     setMetaTag('meta[property="og:locale"]', 'pt_BR');
-    setMetaTag('meta[property="og:site_name"]', 'Divulga Piedade');
+    setMetaTag('meta[property="og:site_name"]', 'Divulga Caratinga');
 
     // Article specific tags
     if (type === 'article') {

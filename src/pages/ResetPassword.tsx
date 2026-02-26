@@ -73,7 +73,7 @@ const ResetPassword = () => {
         <div className="text-center">
           <Link to="/">
             <h1 className="font-sans text-3xl font-extrabold tracking-tight bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
-              Divulga Piedade
+              Divulga Caratinga
             </h1>
           </Link>
           <p className="mt-3 text-xl font-semibold text-foreground">

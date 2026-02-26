@@ -46,7 +46,7 @@ const Header: React.FC<HeaderProps> = ({
   showLogoutButton = false,
   showBackButton = false,
   backTo,
-  title = "Divulga Piedade",
+  title = "Divulga Caratinga",
   centerTitle = false
 }) => {
   const { user, signOut } = useAuth();

@@ -244,7 +244,7 @@ const NewsDetail = () => {
 
           {/* Conteúdo */}
           <div className="prose prose-lg max-w-none mb-8">
-            <div className="text-base md:text-lg text-divulgaPiedade-text-primary leading-relaxed whitespace-pre-wrap space-y-4">
+            <div className="text-base md:text-lg text-divulgaCaratinga-text-primary leading-relaxed whitespace-pre-wrap space-y-4">
               {currentNews.summary || 'Conteúdo da notícia não disponível.'}
             </div>
           </div>

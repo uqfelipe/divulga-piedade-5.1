@@ -70,7 +70,7 @@ export default {
 					cyan: 'hsl(var(--divulga-cyan))',
 					blue: 'hsl(var(--divulga-blue))'
 				},
-				divulgaPiedade: {
+			divulgaCaratinga: {
 					bg: 'hsl(var(--divulga-bg))',
 					card: 'hsl(var(--divulga-card))',
 					text: {

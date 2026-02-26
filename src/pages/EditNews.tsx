@@ -181,7 +181,7 @@ const EditNews = () => {
       <main className="container mx-auto px-4 pt-20 max-w-2xl">
         <div className="mb-6">
           <h1 className="text-2xl font-bold mb-2">Editar Notícia</h1>
-          <p className="text-divulgaPiedade-text-secondary text-sm">
+          <p className="text-divulgaCaratinga-text-secondary text-sm">
             Atualize as informações da notícia
           </p>
         </div>
