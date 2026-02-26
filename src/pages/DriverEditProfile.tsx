@@ -78,9 +78,8 @@ const DriverEditProfile: React.FC = () => {
         vehicle_photo: d.vehicle_photo || '',
         cover_image: d.cover_image || '',
         bio: d.bio || '',
-        city: d.city || '',
+        cities: parseCityFromDb(d.city),
       });
-      setLoading(false);
     };
 
     fetchDriver();
