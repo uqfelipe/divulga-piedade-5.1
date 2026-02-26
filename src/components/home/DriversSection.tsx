@@ -64,15 +64,18 @@ const DriversSection: React.FC<DriversSectionProps> = ({
           query = query.eq('vehicle_type', vehicleFilter);
         }
         
-        const { data, error } = await query.limit(3);
+        const { data, error } = await query.limit(20);
         
         if (error) {
           throw error;
         }
         
-        // Type cast the data to match our DbDriver interface
-        const typedData = data as unknown as DbDriver[];
-        setDrivers(typedData || []);
+        // Type cast and filter by city
+        const typedData = data as unknown as (DbDriver & { city?: string })[];
+        const filtered = (typedData || []).filter(d =>
+          shouldShowByCity(d.city, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod)
+        );
+        setDrivers(filtered.slice(0, 3));
       } catch (err) {
         logger.error('Error fetching drivers:', err);
         setError('Falha ao carregar os motoristas');
