@@ -122,9 +122,12 @@ const AllDrivers: React.FC = () => {
           throw error;
         }
         
-        // Type cast the data to match our DbDriver interface
-        const typedData = data as unknown as DbDriver[];
-        setDrivers(typedData || []);
+        // Type cast and filter by city
+        const typedData = data as unknown as (DbDriver & { city?: string })[];
+        const cityFiltered = (typedData || []).filter(d =>
+          shouldShowByCity(d.city, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod)
+        );
+        setDrivers(cityFiltered);
       } catch (err) {
         logger.error('Error fetching drivers:', err);
         setError('Falha ao carregar os motoristas');
