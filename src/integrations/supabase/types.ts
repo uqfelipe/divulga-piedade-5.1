@@ -1490,6 +1490,7 @@ export type Database = {
         Args: {
           p_avatar_url?: string
           p_bio?: string
+          p_city?: string
           p_cover_image?: string
           p_driver_id: number
           p_name: string
