@@ -280,7 +280,7 @@ const AdminDriverForm: React.FC = () => {
         <div className="grid grid-cols-3 gap-4">
           <div><Label>Rua</Label><Input value={form.street} onChange={e => updateField('street', e.target.value)} /></div>
           <div><Label>Bairro</Label><Input value={form.neighborhood} onChange={e => updateField('neighborhood', e.target.value)} /></div>
-          <div><Label>Cidade</Label><Input value={form.city} onChange={e => updateField('city', e.target.value)} /></div>
+          <div><Label>Cidade</Label><Input value={form.city.join(', ')} onChange={e => updateField('city', e.target.value.split(',').map(c => c.trim()).filter(Boolean))} /></div>
         </div>
 
         <div><Label>Data de Expiração</Label><Input value={form.expirado} onChange={e => updateField('expirado', e.target.value)} placeholder="ex: 2025-12-31" /></div>
