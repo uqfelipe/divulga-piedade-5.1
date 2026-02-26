@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -12,8 +12,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { useNews } from '@/hooks/useNews';
+import CityMultiSelect from '@/components/auth/CityMultiSelect';
+import { useProfileData } from '@/hooks/profile/useProfileData';
 import { ImagePlus, Loader2, X, Video, FileText, Image as ImageIcon } from 'lucide-react';
 import { logger } from '@/utils/logger';
+import { parseCityFromDb } from '@/utils/cityHelpers';
+
 const newsSchema = z.object({
   title: z.string().min(3, 'O título deve ter no mínimo 3 caracteres'),
   summary: z.string().min(10, 'O resumo deve ter no mínimo 10 caracteres'),
@@ -21,21 +25,29 @@ const newsSchema = z.object({
   video: z.instanceof(File).optional()
 });
 type NewsFormData = z.infer<typeof newsSchema>;
+
 const CreateNews = () => {
   const navigate = useNavigate();
-  const {
-    createNews
-  } = useNews();
+  const { createNews } = useNews();
+  const { sensitiveData } = useProfileData();
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [cityError, setCityError] = useState(false);
+
+  useEffect(() => {
+    if (sensitiveData?.city && selectedCities.length === 0) {
+      const cities = parseCityFromDb(sensitiveData.city);
+      if (cities.length > 0) setSelectedCities(cities);
+    }
+  }, [sensitiveData]);
+
   const {
     register,
     handleSubmit,
-    formState: {
-      errors
-    },
+    formState: { errors },
     setValue
   } = useForm<NewsFormData>({
     resolver: zodResolver(newsSchema)
