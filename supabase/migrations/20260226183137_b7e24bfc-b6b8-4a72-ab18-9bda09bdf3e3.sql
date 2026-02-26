@@ -1,0 +1,1 @@
+UPDATE public.news SET city = '["Piedade de Caratinga"]'::jsonb WHERE is_active = true AND city = '["Pederneiras"]'::jsonb;
