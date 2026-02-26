@@ -278,8 +278,8 @@ const DriverEditProfile: React.FC = () => {
         </div>
 
         <CityMultiSelect
-          value={form.city ? [form.city] : []}
-          onChange={(cities) => updateField('city', cities[0] || '')}
+          value={form.cities}
+          onChange={(cities) => updateField('cities', cities)}
           label="Cidade de atuação"
           maxSelection={1}
         />

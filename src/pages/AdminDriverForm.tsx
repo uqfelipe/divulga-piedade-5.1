@@ -40,7 +40,7 @@ interface DriverForm {
 const emptyForm: DriverForm = {
   name: '', whatsapp: '', phone: '', acesso_email: '', vehicle_type: 'car', vehicle_brand: '', vehicle_model: '',
   vehicle_color: '', vehicle_plate: '', vehicle_year: null, avatar_url: '', vehicle_photo: '', cover_image: '',
-  bio: '', street: '', neighborhood: '', city: '', available: true, expirado: '',
+  bio: '', street: '', neighborhood: '', city: [], available: true, expirado: '',
 };
 
 type UploadField = 'avatar_url' | 'vehicle_photo' | 'cover_image';
