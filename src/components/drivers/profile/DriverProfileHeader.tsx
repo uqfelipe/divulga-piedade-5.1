@@ -107,10 +107,10 @@ const DriverProfileHeader: React.FC<DriverProfileHeaderProps> = ({ driver, onRef
                 disabled={isToggling}
                 onCheckedChange={async (checked) => {
                   setIsToggling(true);
-                  const { error } = await supabase
-                    .from('drivers')
-                    .update({ available: checked })
-                    .eq('id', driver.id);
+                  const { error } = await supabase.rpc('toggle_driver_availability', {
+                    p_driver_id: driver.id,
+                    p_available: checked,
+                  });
                   if (error) {
                     toast.error('Erro ao atualizar disponibilidade');
                   } else {

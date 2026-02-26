@@ -1477,6 +1477,10 @@ export type Database = {
         Args: { p_business_id: number; p_response: string; p_review_id: string }
         Returns: undefined
       }
+      toggle_driver_availability: {
+        Args: { p_available: boolean; p_driver_id: number }
+        Returns: undefined
+      }
       update_business_review_response: {
         Args: { p_business_id: number; p_response: string; p_review_id: string }
         Returns: undefined
