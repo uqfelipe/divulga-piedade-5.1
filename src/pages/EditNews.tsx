@@ -40,6 +40,8 @@ const EditNews = () => {
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
   const [existingVideoUrl, setExistingVideoUrl] = useState<string | null>(null);
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [cityError, setCityError] = useState(false);
 
   const { data: newsItem, isLoading } = useQuery({
     queryKey: ['news', id],
