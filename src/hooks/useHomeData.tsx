@@ -57,6 +57,7 @@ export const useHomeData = () => {
   const { user } = useAuth();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
   const { toast } = useToast();
+  const cityCtx = useUserCityContext();
 
   const { data: businesses = [], isLoading: isLoadingBusinesses } = useQuery({
     queryKey: ['home-businesses'],
