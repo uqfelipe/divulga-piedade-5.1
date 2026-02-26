@@ -7,9 +7,9 @@ import { useSEO } from '@/hooks/useSEO';
 
 const BusSchedules: React.FC = () => {
   useSEO({
-    title: 'Horários de Ônibus - Piedade de Caratinga',
-    description: 'Confira os horários de ônibus em Piedade de Caratinga. Linhas, destinos e horários atualizados para dias úteis, sábados, domingos e feriados.',
-    keywords: 'horários ônibus piedade caratinga, transporte público piedade, linhas ônibus, horário ônibus'
+    title: 'Horários de Ônibus - Caratinga',
+    description: 'Confira os horários de ônibus em Caratinga. Linhas, destinos e horários atualizados para dias úteis, sábados, domingos e feriados.',
+    keywords: 'horários ônibus caratinga, transporte público caratinga, linhas ônibus, horário ônibus'
   });
 
   return (
