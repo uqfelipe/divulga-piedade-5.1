@@ -85,9 +85,6 @@ const App = () => {
         cacheLocation="localstorage"
         useRefreshTokens={true}
         onRedirectCallback={onRedirectCallback}
-        onError={(error) => {
-          logger.error('Auth0Provider error:', error);
-        }}
       >
         <QueryClientProvider client={queryClient}>
           <ThemeProvider defaultTheme="light" storageKey="divulga-theme">
