@@ -13,10 +13,9 @@ import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { useNews } from '@/hooks/useNews';
 import CityMultiSelect from '@/components/auth/CityMultiSelect';
-import { useProfileData } from '@/hooks/profile/useProfileData';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
 import { ImagePlus, Loader2, X, Video, FileText, Image as ImageIcon } from 'lucide-react';
 import { logger } from '@/utils/logger';
-import { parseCityFromDb } from '@/utils/cityHelpers';
 
 const newsSchema = z.object({
   title: z.string().min(3, 'O título deve ter no mínimo 3 caracteres'),
