@@ -18,8 +18,8 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
-        name: 'Divulga Piedade',
-        short_name: 'Divulga Piedade',
+        name: 'Divulga Caratinga',
+        short_name: 'Divulga Caratinga',
         description: 'A plataforma digital de Piedade de Caratinga - Comércios, Notícias, Motoristas e muito mais!',
         theme_color: '#04ABD0',
         background_color: '#0a0a0a',
