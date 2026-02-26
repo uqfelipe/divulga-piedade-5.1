@@ -20,6 +20,16 @@ import { useConsolidatedRealtime } from "./hooks/realtime/useConsolidatedRealtim
 const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN;
 const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID;
 
+// Force canonical origin to avoid www/non-www mismatch breaking Auth0 callback
+const getCanonicalOrigin = () => {
+  const origin = window.location.origin;
+  // In production, always use www to match the redirect target
+  if (origin === 'https://divulgacaratinga.com') {
+    return 'https://www.divulgacaratinga.com';
+  }
+  return origin;
+};
+
 // Componente interno que usa o hook consolidado de realtime
 const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useConsolidatedRealtime();
@@ -80,7 +90,7 @@ const App = () => {
         domain={AUTH0_DOMAIN}
         clientId={AUTH0_CLIENT_ID}
         authorizationParams={{
-          redirect_uri: window.location.origin,
+          redirect_uri: getCanonicalOrigin(),
         }}
         cacheLocation="localstorage"
         useRefreshTokens={true}
