@@ -23,7 +23,7 @@ interface NewsJsonLdProps {
 const NewsJsonLd: React.FC<NewsJsonLdProps> = ({ news }) => {
   if (!news) return null;
 
-  const articleUrl = `https://divulgapiedade.com/n/${news.slug || news.id}`;
+  const articleUrl = `https://divulgacaratinga.com/n/${news.slug || news.id}`;
   
   // Get the main image
   const mainImage = news.images && news.images.length > 0 
