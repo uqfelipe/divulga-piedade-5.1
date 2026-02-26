@@ -84,7 +84,7 @@ const BusinessJsonLd: React.FC<BusinessJsonLdProps> = ({ business }) => {
     },
     areaServed: {
       '@type': 'City',
-      name: 'Piedade de Caratinga',
+      name: 'Caratinga',
       containedInPlace: {
         '@type': 'State',
         name: 'Minas Gerais',

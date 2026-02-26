@@ -14,8 +14,8 @@ const AllUsers: React.FC = () => {
 
   useSEO({
     title: 'Usuários',
-    description: 'Conheça os usuários da comunidade de Piedade de Caratinga, Minas Gerais. Conecte-se com moradores locais.',
-    keywords: 'usuários piedade de caratinga, comunidade, moradores, caratinga, minas gerais, rede social',
+    description: 'Conheça os usuários da comunidade de Caratinga, Minas Gerais. Conecte-se com moradores locais.',
+    keywords: 'usuários caratinga, comunidade, moradores, caratinga, minas gerais, rede social',
     url: '/users',
   });
 

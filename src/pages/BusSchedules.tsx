@@ -24,7 +24,7 @@ const BusSchedules: React.FC = () => {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-foreground">Horários de Ônibus</h1>
-            <p className="text-sm text-muted-foreground">Piedade de Caratinga e região</p>
+            <p className="text-sm text-muted-foreground">Caratinga e região</p>
           </div>
         </div>
 

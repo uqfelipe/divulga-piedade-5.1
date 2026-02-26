@@ -14,13 +14,13 @@ interface SEOProps {
 
 const BASE_URL = 'https://divulgacaratinga.com';
 const DEFAULT_IMAGE = 'https://storage.googleapis.com/gpt-engineer-file-uploads/8OTYGwfrtDWwxNjmpyTRJylckBH3/social-images/social-1764588341457-banner app.jpeg';
-const DEFAULT_TITLE = 'Divulga Caratinga | Plataforma Digital de Piedade de Caratinga';
-const DEFAULT_DESCRIPTION = 'Divulga Caratinga — a plataforma digital completa de Piedade de Caratinga, Minas Gerais. Encontre comércios, serviços, motoristas, notícias e conecte-se com a comunidade local.';
-const DEFAULT_KEYWORDS = 'Piedade de Caratinga, Caratinga, Minas Gerais, MG, comércios locais, serviços, motoristas, entregadores, notícias locais, comunidade, divulga caratinga, guia comercial, cidade';
+const DEFAULT_TITLE = 'Divulga Caratinga | Plataforma Digital de Caratinga';
+const DEFAULT_DESCRIPTION = 'Divulga Caratinga — a plataforma digital completa de Caratinga, Minas Gerais. Encontre comércios, serviços, motoristas, notícias e conecte-se com a comunidade local.';
+const DEFAULT_KEYWORDS = 'Caratinga, Minas Gerais, MG, comércios locais, serviços, motoristas, entregadores, notícias locais, comunidade, divulga caratinga, guia comercial, cidade';
 
 // Local SEO constants
 const GEO_REGION = 'BR-MG';
-const GEO_PLACENAME = 'Piedade de Caratinga';
+const GEO_PLACENAME = 'Caratinga';
 const GEO_POSITION = '-19.758889;-42.075833';
 
 export const useSEO = ({

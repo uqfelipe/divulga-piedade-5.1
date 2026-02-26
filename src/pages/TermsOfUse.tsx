@@ -33,7 +33,7 @@ export default function TermsOfUse() {
             <h2 className="text-xl font-semibold mb-4">2. Descrição do Serviço</h2>
             <p className="text-foreground/80 mb-4">
               O Divulga Caratinga é uma plataforma digital que conecta moradores, comércios e 
-              serviços da cidade de Piedade de Caratinga, Minas Gerais, Brasil. Oferecemos funcionalidades como:
+              serviços da cidade de Caratinga, Minas Gerais, Brasil. Oferecemos funcionalidades como:
             </p>
             <ul className="list-disc pl-6 text-foreground/80 space-y-2">
               <li>Diretório de comércios e serviços locais</li>

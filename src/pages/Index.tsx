@@ -29,8 +29,8 @@ const Index = () => {
 
   useSEO({
     title: undefined,
-    description: 'Divulga Caratinga — sua plataforma digital completa de Piedade de Caratinga-MG. Encontre comércios, serviços, motoristas e muito mais.',
-    keywords: 'divulga caratinga, piedade de caratinga, caratinga, minas gerais, comércios, serviços, motoristas, compras online, comunidade',
+    description: 'Divulga Caratinga — sua plataforma digital completa de Caratinga-MG. Encontre comércios, serviços, motoristas e muito mais.',
+    keywords: 'divulga caratinga, caratinga, minas gerais, comércios, serviços, motoristas, compras online, comunidade',
     url: '/',
   });
 

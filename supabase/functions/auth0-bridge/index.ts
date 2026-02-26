@@ -11,7 +11,7 @@ let jwksCache: any = null;
 let jwksCacheTime = 0;
 const JWKS_CACHE_TTL = 3600_000;
 
-const rawDomain = Deno.env.get("VITE_AUTH0_DOMAIN") || "divulgapiedade.us.auth0.com";
+const rawDomain = Deno.env.get("VITE_AUTH0_DOMAIN") || "divulgacaratinga.us.auth0.com";
 const AUTH0_DOMAIN = rawDomain
   .replace(/^https?:\/\//, "")
   .replace(/\/.*$/, "")
