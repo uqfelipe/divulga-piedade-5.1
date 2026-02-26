@@ -24,7 +24,7 @@ const Install = () => {
               App já instalado!
             </h1>
             <p className="text-muted-foreground">
-              O Divulga Piedade já está instalado no seu dispositivo.
+              O Divulga Caratinga já está instalado no seu dispositivo.
               Procure o ícone na sua tela inicial.
             </p>
           </div>
