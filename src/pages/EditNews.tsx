@@ -76,6 +76,8 @@ const EditNews = () => {
       });
       setExistingImages(newsItem.images || []);
       setExistingVideoUrl(newsItem.video_url);
+      const cities = parseCityFromDb((newsItem as any).city);
+      setSelectedCities(cities);
     }
   }, [newsItem, reset]);
 
