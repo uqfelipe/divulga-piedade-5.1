@@ -13,6 +13,7 @@ import { uploadImagem } from '@/services/uploadImage';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
+import CityMultiSelect from '@/components/auth/CityMultiSelect';
 
 interface DriverForm {
   name: string;
@@ -22,6 +23,7 @@ interface DriverForm {
   vehicle_photo: string;
   cover_image: string;
   bio: string;
+  city: string;
 }
 
 type UploadField = 'avatar_url' | 'vehicle_photo' | 'cover_image';
@@ -33,7 +35,7 @@ const DriverEditProfile: React.FC = () => {
 
   const [form, setForm] = useState<DriverForm>({
     name: '', whatsapp: '', phone: '',
-    avatar_url: '', vehicle_photo: '', cover_image: '', bio: '',
+    avatar_url: '', vehicle_photo: '', cover_image: '', bio: '', city: '',
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -75,6 +77,7 @@ const DriverEditProfile: React.FC = () => {
         vehicle_photo: d.vehicle_photo || '',
         cover_image: d.cover_image || '',
         bio: d.bio || '',
+        city: d.city || '',
       });
       setLoading(false);
     };
@@ -123,6 +126,7 @@ const DriverEditProfile: React.FC = () => {
       p_vehicle_photo: form.vehicle_photo || null,
       p_cover_image: form.cover_image || null,
       p_bio: form.bio || null,
+      p_city: form.city || null,
     });
 
     if (error) {
@@ -272,6 +276,13 @@ const DriverEditProfile: React.FC = () => {
             <Input id="phone" value={form.phone} onChange={e => updateField('phone', e.target.value)} placeholder="(11) 99999-9999" className="mt-1" />
           </div>
         </div>
+
+        <CityMultiSelect
+          value={form.city ? [form.city] : []}
+          onChange={(cities) => updateField('city', cities[0] || '')}
+          label="Cidade de atuação"
+          maxSelection={1}
+        />
 
         <div>
           <Label htmlFor="bio">Bio</Label>
