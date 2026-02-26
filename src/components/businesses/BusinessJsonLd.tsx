@@ -14,7 +14,7 @@ const BusinessJsonLd: React.FC<BusinessJsonLdProps> = ({ business }) => {
     streetAddress: business.address_street 
       ? `${business.address_street}${business.address_number ? `, ${business.address_number}` : ''}`
       : undefined,
-    addressLocality: business.address_city || 'Piedade de Caratinga',
+    addressLocality: business.address_city || 'Caratinga',
     addressRegion: business.address_state || 'MG',
     postalCode: business.address_zip,
     addressCountry: 'BR',
