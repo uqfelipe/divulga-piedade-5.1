@@ -52,7 +52,7 @@ export default defineConfig(({ mode }) => ({
             sizes: '1200x630',
             type: 'image/jpeg',
             form_factor: 'wide',
-            label: 'Divulga Piedade - Página Inicial',
+            label: 'Divulga Caratinga - Página Inicial',
           },
         ],
       },
