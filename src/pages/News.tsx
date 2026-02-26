@@ -11,9 +11,22 @@ import { Plus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfileData } from '@/hooks/profile/useProfileData';
 import { useSEO } from '@/hooks/useSEO';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 const News = () => {
   const { news, isLoading, error } = useNews();
+  const { user } = useAuth();
+  const { profile } = useProfileData();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const highlightedNewsRef = useRef<HTMLDivElement>(null);
+  const highlightId = searchParams.get('highlight');
+  const { userCities, userId, isAdminOrMod } = useUserCityContext();
+
+  const filteredNews = news.filter(item =>
+    shouldShowByCity((item as any).city, userCities, userId, isAdminOrMod)
+  );
   const { user } = useAuth();
   const { profile } = useProfileData();
   const navigate = useNavigate();
