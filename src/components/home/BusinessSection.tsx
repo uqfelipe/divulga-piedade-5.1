@@ -47,9 +47,9 @@ const BusinessSection: React.FC<BusinessSectionProps> = ({
         
         const { data: businessData, error: businessError } = await supabase
           .from('business_profiles_public')
-          .select('business_id, name, category, cover_image, avatar_url, is_open, opening_hours, ratings, slug')
+          .select('business_id, name, category, cover_image, avatar_url, is_open, opening_hours, ratings, slug, city')
           .or('oculto.is.null,oculto.eq.false')
-          .limit(4);
+          .limit(20);
 
         if (businessError) throw businessError;
 
