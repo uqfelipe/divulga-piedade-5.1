@@ -57,7 +57,7 @@ const NewsJsonLd: React.FC<NewsJsonLdProps> = ({ news }) => {
     },
     publisher: {
       '@type': 'Organization',
-      name: 'Divulga Piedade',
+      name: 'Divulga Caratinga',
       logo: {
         '@type': 'ImageObject',
         url: 'https://divulgapiedade.com/favicon.png',
