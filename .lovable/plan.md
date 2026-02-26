@@ -1,48 +1,116 @@
 
-## Persistencia do carrinho com localStorage (separado por loja)
 
-### Estrutura de dados no localStorage
+# Renomear "Divulga Piedade" para "Divulga Caratinga" e dominio para "divulgacaratinga.com"
 
-Chave: `divulga-carts`
-Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
+## Resumo
 
-```text
-{
-  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
-  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
-}
-```
+Substituicao global do nome do app e dominio em ~30 arquivos. As mudancas sao puramente textuais (find-and-replace) sem alteracao de logica.
 
-### Mudancas
+## Regras de substituicao
 
-**`src/contexts/CartContext.tsx`**
+| De | Para |
+|----|------|
+| `Divulga Piedade` | `Divulga Caratinga` |
+| `divulgapiedade.com` | `divulgacaratinga.com` |
+| `divulgapiedade` (em identificadores, emails, IDs) | `divulgacaratinga` |
+| `divulga-piedade` (em nomes de DB, etc.) | `divulga-caratinga` |
+| `DivulgaPiedade` (PascalCase, iOS scheme) | `DivulgaCaratinga` |
+| `divulgaPiedade` (camelCase em Tailwind/CSS) | `divulgaCaratinga` |
+| `com.divulgapiedade.app` | `com.divulgacaratinga.app` |
+| `divulga piedade` (lowercase em keywords) | `divulga caratinga` |
 
-1. Criar funcoes auxiliares para ler/salvar no localStorage:
-   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
-   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
+**Nota importante**: "Piedade de Caratinga" como nome de cidade NAO sera alterado -- e um nome geografico real e deve permanecer intacto.
 
-2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+## Arquivos a modificar (por categoria)
 
-3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+### 1. Configuracao e metadados raiz
+- **`index.html`** -- title, meta tags, OG tags, Twitter cards, Schema.org JSON-LD (~50 ocorrencias de `divulgapiedade`/`Divulga Piedade`)
+- **`package.json`** -- sem ocorrencia direta (nome ja e `vite_react_shadcn_ts`)
+- **`capacitor.config.json`** -- `appId`, `appName`, `server.url`, `ios.scheme`
+- **`vite.config.ts`** -- manifest PWA (`name`, `short_name`, `description`, `label`)
+- **`public/robots.txt`** -- comentarios e URL do sitemap
+- **`public/sitemap.xml`** -- todas as URLs `divulgapiedade.com`
+- **`.env`** -- `VITE_AUTH0_DOMAIN` (fallback; o valor real vem do Auth0, manter como esta a menos que o tenant Auth0 tambem mude)
 
-4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+### 2. SEO e JSON-LD
+- **`src/hooks/useSEO.tsx`** -- `BASE_URL`, `DEFAULT_TITLE`, `DEFAULT_DESCRIPTION`, `DEFAULT_KEYWORDS`, `og:site_name`, titulo dinamico
+- **`src/components/news/NewsJsonLd.tsx`** -- URLs, nomes da organizacao/publisher
+- **`src/components/businesses/BusinessJsonLd.tsx`** -- URLs e nomes
 
-5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+### 3. Pages (UI visivel)
+- **`src/pages/Login.tsx`** -- titulo "Divulga Piedade", texto "comunidade de Piedade" -> "comunidade de Caratinga"
+- **`src/pages/ResetPassword.tsx`** -- titulo
+- **`src/pages/Install.tsx`** -- textos do PWA install
+- **`src/pages/Banned.tsx`** -- email `suporte@divulgapiedade.com`
+- **`src/pages/TermsOfUse.tsx`** -- todas as mencoes ao nome do app
+- **`src/pages/PrivacyPolicy.tsx`** -- mencoes ao nome do app
+- **`src/pages/Index.tsx`** -- SEO description/keywords
+- **`src/pages/News.tsx`** -- SEO description/keywords
+- **`src/pages/SellItems.tsx`** -- SEO keywords
+- **`src/pages/AllDrivers.tsx`** -- SEO description/keywords
+- **`src/pages/BusinessProfile.tsx`** -- Header title
+- **`src/pages/NewsDetail.tsx`** -- classes CSS `divulgaPiedade-*`
+- **`src/pages/EditNews.tsx`** -- classes CSS `divulgaPiedade-*`
+- **`src/pages/Maintenance.tsx`** -- titulo/descricao
+- **`src/pages/Essencial.tsx`** -- verificar SEO
 
-6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+### 4. Components
+- **`src/components/Header.tsx`** -- titulo padrao "Divulga Piedade"
+- **`src/components/pwa/InstallPrompt.tsx`** -- alt text e titulo
+- **`src/components/manage-store/ManageStoreInfo.tsx`** -- URL de copia e label
+- **`src/components/manage-store/CreateStoreForm.tsx`** -- texto descritivo
+- **`src/components/sellItems/SellItemCard.tsx`** -- mensagens WhatsApp e aviso de seguranca
 
-7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+### 5. Tailwind / CSS
+- **`tailwind.config.ts`** -- rename key `divulgaPiedade` para `divulgaCaratinga`
+- **`src/tailwind.config.lov.json`** -- mesmo rename (arquivo gerado automaticamente, mas precisa ser consistente)
+- **Todos os arquivos que usam classes `text-divulgaPiedade-*`** -- atualizar para `text-divulgaCaratinga-*` (`NewsDetail.tsx`, `EditNews.tsx`, e possivelmente outros)
 
-**`src/pages/BusinessProfile.tsx`**
-- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+### 6. Edge Functions (Supabase)
+- **`supabase/functions/auth0-bridge/index.ts`** -- fallback domain Auth0, email gerado `@noemail.divulgapiedade.app`
+- **`supabase/functions/create-verified-payment/index.ts`** -- descricao do pagamento
 
-**`src/pages/ProductDetail.tsx`**
-- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+### 7. Utils / Hooks
+- **`src/utils/offlineActions.ts`** -- nome do IndexedDB `divulga-piedade-offline`
 
-**`src/utils/cleanLogout.ts`**
-- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+### 8. Documentacao
+- **`README.md`** -- sem mencao direta ao nome do app (ok)
+- **`public/BingSiteAuth.xml`** -- sem mencao (ok)
+- **`supabase/config.toml`** -- sem mencao (ok)
 
-### Comportamento esperado
-- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
-- Recarregar a pagina: itens do carrinho persistem
-- Fazer logout: todos os carrinhos sao limpos
+## Detalhes tecnicos
+
+### Tailwind CSS rename
+A key `divulgaPiedade` no `tailwind.config.ts` gera classes como `text-divulgaPiedade-text-secondary`. Ao renomear para `divulgaCaratinga`, todas as classes CSS que referenciam esse prefixo precisam ser atualizadas simultaneamente para evitar quebra visual.
+
+### Auth0 domain
+O fallback `divulgapiedade.us.auth0.com` no `auth0-bridge` e um valor hardcoded. Se o tenant Auth0 nao for renomeado, esse valor deve permanecer como esta (e um identificador externo, nao um dominio do app). O mesmo vale para `VITE_AUTH0_DOMAIN` no `.env`. Vou manter esses valores Auth0 inalterados para nao quebrar a autenticacao.
+
+### IndexedDB
+O rename de `divulga-piedade-offline` para `divulga-caratinga-offline` criara um novo banco local nos dispositivos dos usuarios. Dados offline pendentes no banco antigo serao perdidos (risco minimo).
+
+### Email gerado no auth0-bridge
+`@noemail.divulgapiedade.app` -> `@noemail.divulgacaratinga.app`. Usuarios existentes com esse email gerado continuarao funcionando pois o match e feito por `auth0_sub`, nao por email.
+
+### Capacitor / App nativo
+O `appId` muda de `com.divulgapiedade.app` para `com.divulgacaratinga.app`. Isso requer rebuild do app nativo e pode ser tratado como um novo app nas lojas.
+
+## Sequencia de implementacao
+
+1. Atualizar `tailwind.config.ts` (rename key `divulgaPiedade` -> `divulgaCaratinga`)
+2. Atualizar todos os arquivos `.tsx`/`.ts` com classes CSS e textos
+3. Atualizar `index.html` (meta tags, JSON-LD)
+4. Atualizar arquivos de config (`capacitor.config.json`, `vite.config.ts`)
+5. Atualizar `public/robots.txt` e `public/sitemap.xml`
+6. Atualizar edge functions
+7. Atualizar `src/utils/offlineActions.ts`
+8. Deploy das edge functions atualizadas
+
+## O que NAO sera alterado
+
+- `VITE_AUTH0_DOMAIN` no `.env` (configuracao externa do Auth0)
+- Fallback `divulgapiedade.us.auth0.com` no auth0-bridge (tenant externo)
+- Nome geografico "Piedade de Caratinga" (nome real da cidade)
+- Arquivos binarios (imagens PNG, OGG, MP3, etc.)
+- IDs de projeto Supabase
+
