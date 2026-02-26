@@ -72,9 +72,9 @@ const NewsJsonLd: React.FC<NewsJsonLdProps> = ({ news }) => {
     isAccessibleForFree: true,
     isPartOf: {
       '@type': 'WebSite',
-      '@id': 'https://divulgapiedade.com',
-      name: 'Divulga Piedade',
-      url: 'https://divulgapiedade.com',
+      '@id': 'https://divulgacaratinga.com',
+      name: 'Divulga Caratinga',
+      url: 'https://divulgacaratinga.com',
     },
     about: {
       '@type': 'Place',

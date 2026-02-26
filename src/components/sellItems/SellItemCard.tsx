@@ -538,7 +538,7 @@ const SellItemCard: React.FC<SellItemCardProps> = memo(({ item, onDeleteItem, on
         onConfirm={proceedToWhatsApp}
         type="warning"
         title="Aviso de Segurança"
-        message="A Divulga Piedade é apenas uma plataforma de divulgação. Não nos responsabilizamos por transações entre usuários. Todas as negociações são de responsabilidade exclusiva do comprador e vendedor. Em caso de dúvida, não prossiga com a negociação!"
+        message="A Divulga Caratinga é apenas uma plataforma de divulgação. Não nos responsabilizamos por transações entre usuários. Todas as negociações são de responsabilidade exclusiva do comprador e vendedor. Em caso de dúvida, não prossiga com a negociação!"
         confirmText="Prosseguir para WhatsApp"
         cancelText="Cancelar"
         showDontShowAgain

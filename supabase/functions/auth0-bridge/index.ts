@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
     let finalEmail = email;
     if (!finalEmail) {
       const sanitizedSub = auth0Sub.replace(/[^a-zA-Z0-9]/g, '_');
-      finalEmail = `${sanitizedSub}@noemail.divulgapiedade.app`;
+      finalEmail = `${sanitizedSub}@noemail.divulgacaratinga.app`;
       console.log("No email from provider, using generated:", finalEmail);
     }
 

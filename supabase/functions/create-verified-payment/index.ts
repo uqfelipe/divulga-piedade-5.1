@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
           payerName,
           payerDocument,
           transactionId: internalTxId,
-          description: "Selo Verificado - Divulga Piedade",
+          description: "Selo Verificado - Divulga Caratinga",
           projectWebhook: webhookUrl,
         }),
       }

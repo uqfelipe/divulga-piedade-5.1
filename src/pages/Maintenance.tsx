@@ -58,7 +58,7 @@ const Maintenance = () => {
             <a href="mailto:contato@divulgacaratinga.com" className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity"><Mail className="w-4 h-4" /><span className="text-sm font-medium">Email</span></a>
           </div>
         </motion.div>
-        <motion.p className="text-xs text-muted-foreground/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.5 }}>© {new Date().getFullYear()} Divulga Piedade. Todos os direitos reservados.</motion.p>
+        <motion.p className="text-xs text-muted-foreground/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.5 }}>© {new Date().getFullYear()} Divulga Caratinga. Todos os direitos reservados.</motion.p>
       </motion.div>
     </div>
   );

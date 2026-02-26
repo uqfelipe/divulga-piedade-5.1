@@ -78,7 +78,7 @@ const CreateStoreForm: React.FC<CreateStoreFormProps> = ({ onSubmit, saving }) =
         <Store className="w-12 h-12 text-primary mb-3" />
         <h2 className="text-xl font-semibold text-foreground">Crie sua loja</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Preencha as informações abaixo para cadastrar sua loja no Divulga Piedade.
+          Preencha as informações abaixo para cadastrar sua loja no Divulga Caratinga.
         </p>
       </div>
 

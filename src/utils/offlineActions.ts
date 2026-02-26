@@ -14,7 +14,7 @@ export interface OfflineAction {
   optimisticData?: Record<string, any>;
 }
 
-const DB_NAME = 'divulga-piedade-offline';
+const DB_NAME = 'divulga-caratinga-offline';
 const DB_VERSION = 1;
 const STORE_NAME = 'offline-actions';
 
