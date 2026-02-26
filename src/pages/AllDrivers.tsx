@@ -39,6 +39,7 @@ const AllDrivers: React.FC = () => {
   const { filter = 'all' } = useParams<{ filter: VehicleFilter }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const cityCtx = useUserCityContext();
   const [vehicleFilter, setVehicleFilter] = useState<VehicleFilter>(filter as VehicleFilter);
   const [searchTerm, setSearchTerm] = useState('');
   const [drivers, setDrivers] = useState<DbDriver[]>([]);
