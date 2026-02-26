@@ -79,9 +79,14 @@ const AllBusinesses: React.FC = () => {
           } as HomeBusinessItem;
             });
           
+          // Filter by user city
+          const cityFiltered = businessesWithRatings.filter((b, idx) =>
+            shouldShowByCity(businessData[idx]?.city, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod)
+          );
+
           // Separar favoritos e não-favoritos, depois aleatorizar não-favoritos
-          const favorites = businessesWithRatings.filter(b => isFavorite(String(b.id)));
-          const nonFavorites = businessesWithRatings.filter(b => !isFavorite(String(b.id)));
+          const favorites = cityFiltered.filter(b => isFavorite(String(b.id)));
+          const nonFavorites = cityFiltered.filter(b => !isFavorite(String(b.id)));
           const shuffledNonFavorites = shuffleArray(nonFavorites);
           const orderedBusinesses = [...favorites, ...shuffledNonFavorites];
           
