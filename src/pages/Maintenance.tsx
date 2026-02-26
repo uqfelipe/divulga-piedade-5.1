@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Wrench, Clock, Mail, Phone } from 'lucide-react';
 import { useMaintenance } from '@/contexts/MaintenanceContext';
-import logoDivulga from '@/assets/background-divulga-piedade.webp';
+import logoDivulga from '@/assets/background-divulga-caratinga.webp';
 
 const Maintenance = () => {
   const { maintenanceTitle, maintenanceMessage, maintenanceEndTime } = useMaintenance();
