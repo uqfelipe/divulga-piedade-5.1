@@ -53,7 +53,7 @@ const NewsJsonLd: React.FC<NewsJsonLdProps> = ({ news }) => {
     dateModified: news.updated_at,
     author: {
       '@type': 'Person',
-      name: news.author_name || 'Divulga Piedade',
+      name: news.author_name || 'Divulga Caratinga',
     },
     publisher: {
       '@type': 'Organization',
