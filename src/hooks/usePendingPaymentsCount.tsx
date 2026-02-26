@@ -6,20 +6,27 @@ export const usePendingPaymentsCount = () => {
   const { user } = useAuth();
   const [count, setCount] = useState(0);
 
+  const SERVICE_TYPES = ['verified_badge', 'promotion_ad', 'business_renewal'];
+
   useEffect(() => {
     if (!user) { setCount(0); return; }
 
-    const fetch = async () => {
-      const { count: c, error } = await supabase
+    const fetchCount = async () => {
+      const { data, error } = await supabase
         .from('sell_item_payments')
-        .select('*', { count: 'exact', head: true })
+        .select('id, sell_item_data')
         .eq('user_id', user.id)
         .eq('status', 'pending');
 
-      if (!error && c !== null) setCount(c);
+      if (error) { setCount(0); return; }
+
+      const filtered = (data || []).filter(
+        (p: any) => !SERVICE_TYPES.includes((p.sell_item_data as any)?.type)
+      );
+      setCount(filtered.length);
     };
 
-    fetch();
+    fetchCount();
   }, [user]);
 
   return count;
