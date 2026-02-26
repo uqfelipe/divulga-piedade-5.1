@@ -33,6 +33,7 @@ const AllBusinesses: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const { addFavorite, removeFavorite, isFavorite } = useFavorites();
+  const cityCtx = useUserCityContext();
   
   // SEO dinâmico
   useSEO({
