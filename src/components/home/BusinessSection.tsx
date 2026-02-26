@@ -72,9 +72,15 @@ const BusinessSection: React.FC<BusinessSectionProps> = ({
             };
           });
           
+          // Filter by user city
+          const cityFiltered = businessesWithRatings.filter(b => {
+            const raw = businessData.find(d => d.business_id === b.id);
+            return shouldShowByCity(raw?.city, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod);
+          });
+
           // Separate favorites and non-favorites, then shuffle non-favorites
-          const favorites = businessesWithRatings.filter(b => checkIsFavorite(String(b.id)));
-          const nonFavorites = businessesWithRatings.filter(b => !checkIsFavorite(String(b.id)));
+          const favorites = cityFiltered.filter(b => checkIsFavorite(String(b.id)));
+          const nonFavorites = cityFiltered.filter(b => !checkIsFavorite(String(b.id)));
           const shuffledNonFavorites = shuffleArray(nonFavorites);
           const orderedBusinesses = [...favorites, ...shuffledNonFavorites];
           
