@@ -80,7 +80,7 @@ export interface DriverData {
   available?: boolean | null;
   working_hours?: WorkingHours | null;
   neighborhood?: string | null;
-  city?: string | null;
+  city?: unknown;
   user_id?: string | null;
   created_at?: string | null;
   ratings?: DriverRatings | null;

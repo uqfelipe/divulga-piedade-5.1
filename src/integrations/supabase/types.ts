@@ -338,7 +338,7 @@ export type Database = {
           available: boolean | null
           avatar_url: string | null
           bio: string | null
-          city: string | null
+          city: Json | null
           cnh_photo: string | null
           cover_image: string | null
           cpf: string | null
@@ -369,7 +369,7 @@ export type Database = {
           available?: boolean | null
           avatar_url?: string | null
           bio?: string | null
-          city?: string | null
+          city?: Json | null
           cnh_photo?: string | null
           cover_image?: string | null
           cpf?: string | null
@@ -400,7 +400,7 @@ export type Database = {
           available?: boolean | null
           avatar_url?: string | null
           bio?: string | null
-          city?: string | null
+          city?: Json | null
           cnh_photo?: string | null
           cover_image?: string | null
           cpf?: string | null
@@ -1166,7 +1166,7 @@ export type Database = {
           available: boolean | null
           avatar_url: string | null
           bio: string | null
-          city: string | null
+          city: Json | null
           cover_image: string | null
           created_at: string | null
           id: number | null
@@ -1191,7 +1191,7 @@ export type Database = {
           available?: boolean | null
           avatar_url?: string | null
           bio?: string | null
-          city?: string | null
+          city?: Json | null
           cover_image?: string | null
           created_at?: string | null
           id?: number | null
@@ -1216,7 +1216,7 @@ export type Database = {
           available?: boolean | null
           avatar_url?: string | null
           bio?: string | null
-          city?: string | null
+          city?: Json | null
           cover_image?: string | null
           created_at?: string | null
           id?: number | null
@@ -1489,20 +1489,35 @@ export type Database = {
         Args: { p_business_id: number; p_response: string; p_review_id: string }
         Returns: undefined
       }
-      update_driver_profile: {
-        Args: {
-          p_avatar_url?: string
-          p_bio?: string
-          p_city?: string
-          p_cover_image?: string
-          p_driver_id: number
-          p_name: string
-          p_phone?: string
-          p_vehicle_photo?: string
-          p_whatsapp?: string
-        }
-        Returns: undefined
-      }
+      update_driver_profile:
+        | {
+            Args: {
+              p_avatar_url?: string
+              p_bio?: string
+              p_city?: Json
+              p_cover_image?: string
+              p_driver_id: number
+              p_name: string
+              p_phone?: string
+              p_vehicle_photo?: string
+              p_whatsapp?: string
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_avatar_url?: string
+              p_bio?: string
+              p_city?: string
+              p_cover_image?: string
+              p_driver_id: number
+              p_name: string
+              p_phone?: string
+              p_vehicle_photo?: string
+              p_whatsapp?: string
+            }
+            Returns: undefined
+          }
       update_payment_status: {
         Args: {
           p_business_id: number

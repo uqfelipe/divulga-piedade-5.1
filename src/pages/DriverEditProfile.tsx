@@ -14,6 +14,7 @@ import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible';
 import CityMultiSelect from '@/components/auth/CityMultiSelect';
+import { parseCityFromDb } from '@/utils/cityHelpers';
 
 interface DriverForm {
   name: string;
@@ -23,7 +24,7 @@ interface DriverForm {
   vehicle_photo: string;
   cover_image: string;
   bio: string;
-  city: string;
+  cities: string[];
 }
 
 type UploadField = 'avatar_url' | 'vehicle_photo' | 'cover_image';
@@ -35,7 +36,7 @@ const DriverEditProfile: React.FC = () => {
 
   const [form, setForm] = useState<DriverForm>({
     name: '', whatsapp: '', phone: '',
-    avatar_url: '', vehicle_photo: '', cover_image: '', bio: '', city: '',
+    avatar_url: '', vehicle_photo: '', cover_image: '', bio: '', cities: [],
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -77,9 +78,8 @@ const DriverEditProfile: React.FC = () => {
         vehicle_photo: d.vehicle_photo || '',
         cover_image: d.cover_image || '',
         bio: d.bio || '',
-        city: d.city || '',
+        cities: parseCityFromDb(d.city),
       });
-      setLoading(false);
     };
 
     fetchDriver();
@@ -126,7 +126,7 @@ const DriverEditProfile: React.FC = () => {
       p_vehicle_photo: form.vehicle_photo || null,
       p_cover_image: form.cover_image || null,
       p_bio: form.bio || null,
-      p_city: form.city || null,
+      p_city: form.cities.length > 0 ? JSON.stringify(form.cities) : null,
     });
 
     if (error) {
@@ -278,8 +278,8 @@ const DriverEditProfile: React.FC = () => {
         </div>
 
         <CityMultiSelect
-          value={form.city ? [form.city] : []}
-          onChange={(cities) => updateField('city', cities[0] || '')}
+          value={form.cities}
+          onChange={(cities) => updateField('cities', cities)}
           label="Cidade de atuação"
           maxSelection={1}
         />

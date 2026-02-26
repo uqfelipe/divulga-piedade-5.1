@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { parseCityFromDb } from '@/utils/cityHelpers';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserRole } from '@/hooks/useUserRole';
@@ -32,7 +33,7 @@ interface DriverForm {
   bio: string;
   street: string;
   neighborhood: string;
-  city: string;
+  city: string[];
   available: boolean;
   expirado: string;
 }
@@ -40,7 +41,7 @@ interface DriverForm {
 const emptyForm: DriverForm = {
   name: '', whatsapp: '', phone: '', acesso_email: '', vehicle_type: 'car', vehicle_brand: '', vehicle_model: '',
   vehicle_color: '', vehicle_plate: '', vehicle_year: null, avatar_url: '', vehicle_photo: '', cover_image: '',
-  bio: '', street: '', neighborhood: '', city: '', available: true, expirado: '',
+  bio: '', street: '', neighborhood: '', city: [], available: true, expirado: '',
 };
 
 type UploadField = 'avatar_url' | 'vehicle_photo' | 'cover_image';
@@ -81,7 +82,7 @@ const AdminDriverForm: React.FC = () => {
             avatar_url: data.avatar_url || '', vehicle_photo: data.vehicle_photo || '',
             cover_image: (data as any).cover_image || '',
             bio: data.bio || '', street: data.street || '',
-            neighborhood: data.neighborhood || '', city: data.city || '', available: data.available ?? true,
+            neighborhood: data.neighborhood || '', city: parseCityFromDb(data.city), available: data.available ?? true,
             expirado: data.expirado || '',
           });
           setLoadingDriver(false);
@@ -127,7 +128,7 @@ const AdminDriverForm: React.FC = () => {
       avatar_url: form.avatar_url || null, vehicle_photo: form.vehicle_photo || null,
       cover_image: form.cover_image || null,
       bio: form.bio || null, street: form.street || null,
-      neighborhood: form.neighborhood || null, city: form.city || null, available: form.available,
+      neighborhood: form.neighborhood || null, city: form.city.length > 0 ? form.city : null, available: form.available,
       expirado: form.expirado || null,
     };
 
@@ -279,7 +280,7 @@ const AdminDriverForm: React.FC = () => {
         <div className="grid grid-cols-3 gap-4">
           <div><Label>Rua</Label><Input value={form.street} onChange={e => updateField('street', e.target.value)} /></div>
           <div><Label>Bairro</Label><Input value={form.neighborhood} onChange={e => updateField('neighborhood', e.target.value)} /></div>
-          <div><Label>Cidade</Label><Input value={form.city} onChange={e => updateField('city', e.target.value)} /></div>
+          <div><Label>Cidade</Label><Input value={form.city.join(', ')} onChange={e => updateField('city', e.target.value.split(',').map(c => c.trim()).filter(Boolean))} /></div>
         </div>
 
         <div><Label>Data de Expiração</Label><Input value={form.expirado} onChange={e => updateField('expirado', e.target.value)} placeholder="ex: 2025-12-31" /></div>
