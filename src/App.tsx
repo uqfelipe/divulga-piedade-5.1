@@ -69,6 +69,11 @@ queryClient.getQueryCache().subscribe(() => checkCacheSize());
  * Main App component that sets up the providers and routing
  */
 const App = () => {
+  const onRedirectCallback = (appState?: AppState) => {
+    // Clean up URL after Auth0 callback
+    window.history.replaceState({}, document.title, appState?.returnTo || window.location.pathname);
+  };
+
   return (
     <ErrorBoundary>
       <Auth0Provider
@@ -78,6 +83,11 @@ const App = () => {
           redirect_uri: window.location.origin,
         }}
         cacheLocation="localstorage"
+        useRefreshTokens={true}
+        onRedirectCallback={onRedirectCallback}
+        onError={(error) => {
+          logger.error('Auth0Provider error:', error);
+        }}
       >
         <QueryClientProvider client={queryClient}>
           <ThemeProvider defaultTheme="light" storageKey="divulga-theme">
