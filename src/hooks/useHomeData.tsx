@@ -60,10 +60,13 @@ export const useHomeData = () => {
   const cityCtx = useUserCityContext();
 
   const { data: businesses = [], isLoading: isLoadingBusinesses } = useQuery({
-    queryKey: ['home-businesses'],
-    queryFn: fetchBusinessesData,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 30 * 60 * 1000, // 30 minutes
+    queryKey: ['home-businesses', cityCtx.userCities, cityCtx.isAdminOrMod],
+    queryFn: async () => {
+      const all = await fetchBusinessesData();
+      return all.filter(b => shouldShowByCity((b as any)._rawCity, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod));
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
   });
 
   // Handle favorite toggle for businesses
