@@ -82,7 +82,7 @@ const AdminDriverForm: React.FC = () => {
             avatar_url: data.avatar_url || '', vehicle_photo: data.vehicle_photo || '',
             cover_image: (data as any).cover_image || '',
             bio: data.bio || '', street: data.street || '',
-            neighborhood: data.neighborhood || '', city: data.city || '', available: data.available ?? true,
+            neighborhood: data.neighborhood || '', city: parseCityFromDb(data.city), available: data.available ?? true,
             expirado: data.expirado || '',
           });
           setLoadingDriver(false);
