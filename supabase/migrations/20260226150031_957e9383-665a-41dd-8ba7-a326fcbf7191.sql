@@ -1,0 +1,1 @@
+UPDATE business_profiles SET city = '["Piedade de Caratinga"]'::jsonb WHERE city IS NULL OR city = '[]'::jsonb;
