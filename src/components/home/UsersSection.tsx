@@ -1,22 +1,31 @@
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import SectionHeader from '../SectionHeader';
 import UserCard from '../UserCard';
 import useProfiles from '@/hooks/useProfiles';
 import { Skeleton } from "@/components/ui/skeleton";
 import SearchBar from '@/components/SearchBar';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 const UsersSection: React.FC = () => {
   const { profiles, loading, error } = useProfiles();
   const [searchTerm, setSearchTerm] = useState('');
-  
-  const totalUsers = profiles.length;
+  const { userCities, userId, isAdminOrMod } = useUserCityContext();
 
-  // Filter profiles based on search term
-  const filteredProfiles = profiles.filter(profile => 
-    profile.name?.toLowerCase().includes(searchTerm.toLowerCase())
+  // Filter by city first
+  const cityFilteredProfiles = useMemo(() => 
+    profiles.filter(profile => shouldShowByCity(profile.city, userCities, userId, isAdminOrMod)),
+    [profiles, userCities, userId, isAdminOrMod]
   );
   
+  const totalUsers = cityFilteredProfiles.length;
+
+  // Filter profiles based on search term
+  const filteredProfiles = cityFilteredProfiles.filter(profile => 
+    profile.name?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   // Handle search
   const handleSearch = (term: string) => {
     setSearchTerm(term);
