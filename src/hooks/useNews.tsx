@@ -53,11 +53,13 @@ export const useNews = () => {
       summary,
       images,
       video,
+      city,
     }: {
       title: string;
       summary: string;
       images?: File[];
       video?: File;
+      city?: string[];
     }) => {
       if (!user) throw new Error('Usuário não autenticado');
 
@@ -84,7 +86,8 @@ export const useNews = () => {
           image_url: imageUrls[0] || null,
           video_url,
           author_id: user.id,
-        })
+          city: city && city.length > 0 ? city : null,
+        } as any)
         .select()
         .single();
 
@@ -115,6 +118,7 @@ export const useNews = () => {
       images,
       video,
       imagesToDelete,
+      city,
     }: {
       id: string;
       title: string;
@@ -122,6 +126,7 @@ export const useNews = () => {
       images?: File[];
       video?: File;
       imagesToDelete?: string[];
+      city?: string[];
     }) => {
       if (!user) throw new Error('Usuário não autenticado');
 
@@ -158,7 +163,8 @@ export const useNews = () => {
             image_url: imageUrls[0] 
           }),
           ...(video_url && { video_url }),
-        })
+          ...(city !== undefined && { city: city.length > 0 ? city : null }),
+        } as any)
         .eq('id', id)
         .select()
         .single();

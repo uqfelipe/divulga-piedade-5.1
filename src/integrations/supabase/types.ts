@@ -461,6 +461,7 @@ export type Database = {
       news: {
         Row: {
           author_id: string | null
+          city: Json | null
           created_at: string
           id: string
           image_url: string | null
@@ -475,6 +476,7 @@ export type Database = {
         }
         Insert: {
           author_id?: string | null
+          city?: Json | null
           created_at?: string
           id?: string
           image_url?: string | null
@@ -489,6 +491,7 @@ export type Database = {
         }
         Update: {
           author_id?: string | null
+          city?: Json | null
           created_at?: string
           id?: string
           image_url?: string | null

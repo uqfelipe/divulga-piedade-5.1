@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -12,8 +12,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { useNews } from '@/hooks/useNews';
+import CityMultiSelect from '@/components/auth/CityMultiSelect';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
 import { ImagePlus, Loader2, X, Video, FileText, Image as ImageIcon } from 'lucide-react';
 import { logger } from '@/utils/logger';
+
 const newsSchema = z.object({
   title: z.string().min(3, 'O título deve ter no mínimo 3 caracteres'),
   summary: z.string().min(10, 'O resumo deve ter no mínimo 10 caracteres'),
@@ -21,21 +24,28 @@ const newsSchema = z.object({
   video: z.instanceof(File).optional()
 });
 type NewsFormData = z.infer<typeof newsSchema>;
+
 const CreateNews = () => {
   const navigate = useNavigate();
-  const {
-    createNews
-  } = useNews();
+  const { createNews } = useNews();
+  const { userCities } = useUserCityContext();
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [cityError, setCityError] = useState(false);
+
+  useEffect(() => {
+    if (userCities.length > 0 && selectedCities.length === 0) {
+      setSelectedCities(userCities);
+    }
+  }, [userCities]);
+
   const {
     register,
     handleSubmit,
-    formState: {
-      errors
-    },
+    formState: { errors },
     setValue
   } = useForm<NewsFormData>({
     resolver: zodResolver(newsSchema)
@@ -84,12 +94,18 @@ const CreateNews = () => {
     setValue('video', undefined);
   };
   const onSubmit = async (data: NewsFormData) => {
+    if (selectedCities.length === 0) {
+      setCityError(true);
+      return;
+    }
+    setCityError(false);
     try {
       await createNews.mutateAsync({
         title: data.title,
         summary: data.summary,
         images: data.images,
-        video: data.video
+        video: data.video,
+        city: selectedCities,
       });
       navigate('/news');
     } catch (error) {
@@ -118,6 +134,14 @@ const CreateNews = () => {
               <Input id="title" {...register('title')} placeholder="Digite o título da notícia" />
               {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
             </div>
+
+            {/* City Selection */}
+            <CityMultiSelect
+              value={selectedCities}
+              onChange={(cities) => { setSelectedCities(cities); setCityError(false); }}
+              label="Cidades de exibição"
+              error={cityError}
+            />
 
             {/* Summary Section */}
             <div className="space-y-2">

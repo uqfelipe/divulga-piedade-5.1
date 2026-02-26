@@ -12,10 +12,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { useNews } from '@/hooks/useNews';
+import CityMultiSelect from '@/components/auth/CityMultiSelect';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
+import { parseCityFromDb } from '@/utils/cityHelpers';
 
 const newsSchema = z.object({
   title: z.string().min(3, 'O título deve ter no mínimo 3 caracteres'),
@@ -38,6 +40,8 @@ const EditNews = () => {
   const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
   const [existingVideoUrl, setExistingVideoUrl] = useState<string | null>(null);
+  const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [cityError, setCityError] = useState(false);
 
   const { data: newsItem, isLoading } = useQuery({
     queryKey: ['news', id],
@@ -72,6 +76,8 @@ const EditNews = () => {
       });
       setExistingImages(newsItem.images || []);
       setExistingVideoUrl(newsItem.video_url);
+      const cities = parseCityFromDb((newsItem as any).city);
+      setSelectedCities(cities);
     }
   }, [newsItem, reset]);
 
@@ -131,6 +137,11 @@ const EditNews = () => {
 
   const onSubmit = async (data: NewsFormData) => {
     if (!id) return;
+    if (selectedCities.length === 0) {
+      setCityError(true);
+      return;
+    }
+    setCityError(false);
 
     try {
       await updateNews.mutateAsync({
@@ -140,6 +151,7 @@ const EditNews = () => {
         images: selectedImages.length > 0 ? selectedImages : undefined,
         video: selectedVideo || undefined,
         imagesToDelete,
+        city: selectedCities,
       });
       navigate('/news');
     } catch (error) {
@@ -187,6 +199,14 @@ const EditNews = () => {
                 <p className="text-xs text-destructive">{errors.title.message}</p>
               )}
             </div>
+
+            {/* City Selection */}
+            <CityMultiSelect
+              value={selectedCities}
+              onChange={(cities) => { setSelectedCities(cities); setCityError(false); }}
+              label="Cidades de exibição"
+              error={cityError}
+            />
 
             <div className="space-y-2">
               <Label htmlFor="summary">Resumo *</Label>

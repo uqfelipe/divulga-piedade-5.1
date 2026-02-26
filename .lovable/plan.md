@@ -1,44 +1,48 @@
 
-# Adicionar Filtro de Cidade nas Noticias
+## Persistencia do carrinho com localStorage (separado por loja)
 
-## Objetivo
-Permitir que jornalistas selecionem as cidades onde a reportagem sera exibida, usando o mesmo sistema de visibilidade por cidade ja existente em anuncios (sell items).
+### Estrutura de dados no localStorage
 
-## Alteracoes
+Chave: `divulga-carts`
+Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
 
-### 1. Banco de Dados - Adicionar coluna `city` na tabela `news`
-- Criar migracao SQL adicionando coluna `city jsonb` na tabela `news` (mesmo formato das outras tabelas)
-
-### 2. Formulario de Criacao (`src/pages/CreateNews.tsx`)
-- Importar e adicionar o componente `CityMultiSelect` no formulario
-- Pre-preencher com as cidades do perfil do jornalista (via `useProfileData` + `get_my_sensitive_profile_data`)
-- Incluir as cidades selecionadas no payload enviado ao `createNews`
-- Tornar a selecao obrigatoria (pelo menos 1 cidade)
-
-### 3. Formulario de Edicao (`src/pages/EditNews.tsx`)
-- Adicionar `CityMultiSelect` com as cidades ja salvas na noticia
-- Incluir as cidades no payload do `updateNews`
-
-### 4. Hook `useNews` (`src/hooks/useNews.tsx`)
-- Aceitar campo `city` no `createNews` e `updateNews` mutations
-- Salvar `city` como jsonb na tabela `news`
-
-### 5. Filtro na listagem (`src/pages/News.tsx`)
-- Importar `useUserCityContext` e `shouldShowByCity`
-- Filtrar as noticias exibidas usando a mesma logica de visibilidade por cidade ja usada nos anuncios
-
-### 6. Filtro na Home (`src/components/home/NewsSection.tsx`)
-- Aplicar o mesmo filtro de cidade para consistencia na secao de noticias da home
-
-## Detalhes Tecnicos
-
-### Migracao SQL
-```sql
-ALTER TABLE news ADD COLUMN city jsonb;
+```text
+{
+  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
+  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
+}
 ```
 
-### Fluxo de dados
-- Jornalista seleciona cidades no `CityMultiSelect` ao criar/editar noticia
-- Cidades sao salvas como array jsonb: `["Caratinga", "Piedade de Caratinga"]`
-- Na listagem, `shouldShowByCity` filtra com base nas cidades do usuario logado
-- Noticias sem cidade (antigas) continuam visiveis para todos (compatibilidade)
+### Mudancas
+
+**`src/contexts/CartContext.tsx`**
+
+1. Criar funcoes auxiliares para ler/salvar no localStorage:
+   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
+   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
+
+2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+
+3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+
+4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+
+5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+
+6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+
+7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+
+**`src/pages/BusinessProfile.tsx`**
+- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+
+**`src/pages/ProductDetail.tsx`**
+- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+
+**`src/utils/cleanLogout.ts`**
+- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+
+### Comportamento esperado
+- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
+- Recarregar a pagina: itens do carrinho persistem
+- Fazer logout: todos os carrinhos sao limpos

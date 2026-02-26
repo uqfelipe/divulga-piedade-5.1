@@ -11,6 +11,8 @@ import { Plus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfileData } from '@/hooks/profile/useProfileData';
 import { useSEO } from '@/hooks/useSEO';
+import { useUserCityContext } from '@/hooks/useUserCityContext';
+import { shouldShowByCity } from '@/utils/cityFilter';
 
 const News = () => {
   const { news, isLoading, error } = useNews();
@@ -20,6 +22,11 @@ const News = () => {
   const [searchParams] = useSearchParams();
   const highlightedNewsRef = useRef<HTMLDivElement>(null);
   const highlightId = searchParams.get('highlight');
+  const { userCities, userId, isAdminOrMod } = useUserCityContext();
+
+  const filteredNews = news.filter(item =>
+    shouldShowByCity((item as any).city, userCities, userId, isAdminOrMod)
+  );
 
   const isJornalista = user && profile?.funcao_user === 'jornalista';
 
@@ -80,7 +87,7 @@ const News = () => {
             <p className="text-destructive font-medium text-lg mb-2">Erro ao carregar notícias</p>
             <p className="text-muted-foreground text-sm">Tente novamente mais tarde</p>
           </div>
-        ) : news.length === 0 ? (
+        ) : filteredNews.length === 0 ? (
           <div className="text-center py-20">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-muted mb-4">
               <span className="text-3xl">📰</span>
@@ -90,7 +97,7 @@ const News = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {news.map((item, index) => (
+            {filteredNews.map((item, index) => (
               <div 
                 key={item.id}
                 ref={item.id === highlightId ? highlightedNewsRef : null}
