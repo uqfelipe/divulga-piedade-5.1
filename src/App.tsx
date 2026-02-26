@@ -3,7 +3,8 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
-import { Auth0Provider } from "@auth0/auth0-react";
+import { Auth0Provider, AppState } from "@auth0/auth0-react";
+import { logger } from "@/utils/logger";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { AuthProvider } from "./contexts/AuthContext";
 import { FavoritesProvider } from "./contexts/FavoritesContext";
@@ -68,6 +69,11 @@ queryClient.getQueryCache().subscribe(() => checkCacheSize());
  * Main App component that sets up the providers and routing
  */
 const App = () => {
+  const onRedirectCallback = (appState?: AppState) => {
+    // Clean up URL after Auth0 callback
+    window.history.replaceState({}, document.title, appState?.returnTo || window.location.pathname);
+  };
+
   return (
     <ErrorBoundary>
       <Auth0Provider
@@ -77,6 +83,8 @@ const App = () => {
           redirect_uri: window.location.origin,
         }}
         cacheLocation="localstorage"
+        useRefreshTokens={true}
+        onRedirectCallback={onRedirectCallback}
       >
         <QueryClientProvider client={queryClient}>
           <ThemeProvider defaultTheme="light" storageKey="divulga-theme">
