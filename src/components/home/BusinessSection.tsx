@@ -97,7 +97,7 @@ const BusinessSection: React.FC<BusinessSectionProps> = ({
     };
 
     fetchRealBusinesses();
-  }, []);
+  }, [cityCtx.userCities, cityCtx.isAdminOrMod]);
 
   const handleFavoriteToggle = (id: number) => {
     if (!user) {

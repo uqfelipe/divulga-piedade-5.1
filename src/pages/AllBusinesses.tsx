@@ -107,7 +107,7 @@ const AllBusinesses: React.FC = () => {
     };
 
     fetchBusinesses();
-  }, []);
+  }, [cityCtx.userCities, cityCtx.isAdminOrMod]);
 
   const handleSearch = (searchTerm: string) => {
     if (searchTerm.trim() === '') {

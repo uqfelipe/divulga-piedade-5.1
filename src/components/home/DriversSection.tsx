@@ -85,7 +85,7 @@ const DriversSection: React.FC<DriversSectionProps> = ({
     }
     
     fetchDrivers();
-  }, [vehicleFilter]);
+  }, [vehicleFilter, cityCtx.userCities, cityCtx.isAdminOrMod]);
   
   const handleFilterChange = (value: VehicleFilter) => {
     setVehicleFilter(value);

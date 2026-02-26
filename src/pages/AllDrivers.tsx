@@ -137,7 +137,7 @@ const AllDrivers: React.FC = () => {
     }
     
     fetchDrivers();
-  }, [vehicleFilter]);
+  }, [vehicleFilter, cityCtx.userCities, cityCtx.isAdminOrMod]);
   
   const handleFilterChange = (newFilter: VehicleFilter) => {
     setVehicleFilter(newFilter);
