@@ -96,12 +96,18 @@ const CreateNews = () => {
     setValue('video', undefined);
   };
   const onSubmit = async (data: NewsFormData) => {
+    if (selectedCities.length === 0) {
+      setCityError(true);
+      return;
+    }
+    setCityError(false);
     try {
       await createNews.mutateAsync({
         title: data.title,
         summary: data.summary,
         images: data.images,
-        video: data.video
+        video: data.video,
+        city: selectedCities,
       });
       navigate('/news');
     } catch (error) {
