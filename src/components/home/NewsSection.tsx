@@ -33,7 +33,7 @@ const NewsSection: React.FC = () => {
     );
   }
 
-  if (news.length === 0) {
+  if (filteredNews.length === 0) {
     return null;
   }
 
