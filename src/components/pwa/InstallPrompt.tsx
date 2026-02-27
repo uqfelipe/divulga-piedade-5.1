@@ -20,6 +20,13 @@ export const InstallPrompt = () => {
     setShowBanner(false);
   };
 
+  const handleInstall = useCallback(async () => {
+    const accepted = await promptInstall();
+    if (accepted) {
+      setShowBanner(false);
+    }
+  }, [promptInstall]);
+
   const handleRemindLater = () => {
     dismissPrompt();
     setShowBanner(false);
