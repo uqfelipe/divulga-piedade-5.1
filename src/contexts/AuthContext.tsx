@@ -297,7 +297,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [isAuthenticated, isAuth0Loading, auth0User, getIdTokenClaims]);
 
-  // --- Email/Password methods (Supabase Auth native) ---
+  // Defensive timeout: if code/state params linger in URL for 8s without auth, clean up and redirect
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('code') || !url.searchParams.has('state')) return;
+
+    const timeout = setTimeout(() => {
+      if (!user && !isAuth0Loading) {
+        console.error('[Auth] Callback timeout: code/state still in URL after 8s, redirecting to login');
+        url.searchParams.delete('code');
+        url.searchParams.delete('state');
+        url.searchParams.delete('error');
+        url.searchParams.delete('error_description');
+        window.history.replaceState({}, document.title, '/login?auth_error=' + encodeURIComponent('Tempo esgotado ao processar login social. Tente novamente.'));
+        navigate('/login?auth_error=' + encodeURIComponent('Tempo esgotado ao processar login social. Tente novamente.'));
+      }
+    }, 8000);
+
+    return () => clearTimeout(timeout);
+  }, [user, isAuth0Loading, navigate]);
+
 
   const signUpWithEmail = async (email: string, password: string, name: string, avatarUrl?: string, city?: string) => {
     try {
