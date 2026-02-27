@@ -82,7 +82,6 @@ const AdminDriverForm: React.FC = () => {
             cover_image: (data as any).cover_image || '',
             bio: data.bio || '', street: data.street || '',
             neighborhood: data.neighborhood || '', city: parseCityFromDb(data.city), available: data.available ?? true,
-            expirado: data.expirado || '',
           });
           setLoadingDriver(false);
         });
