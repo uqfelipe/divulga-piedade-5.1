@@ -23,8 +23,32 @@ class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error };
   }
 
+  private isChunkLoadError(error: Error | null): boolean {
+    if (!error) return false;
+    const msg = error.message || '';
+    return (
+      msg.includes('Loading chunk') ||
+      msg.includes('Failed to fetch dynamically imported module') ||
+      msg.includes('Importing a module script failed') ||
+      msg.includes('error loading dynamically imported module')
+    );
+  }
+
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Uncaught error:', error, errorInfo);
+
+    // Auto-reload once for chunk loading errors
+    if (this.isChunkLoadError(error)) {
+      const key = 'error_boundary_reload';
+      const lastReload = sessionStorage.getItem(key);
+      const now = Date.now();
+      // Only auto-reload if we haven't done it in the last 30 seconds
+      if (!lastReload || now - parseInt(lastReload) > 30000) {
+        sessionStorage.setItem(key, String(now));
+        window.location.reload();
+        return;
+      }
+    }
   }
 
   private handleReset = () => {
@@ -38,6 +62,8 @@ class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback;
       }
 
+      const isChunk = this.isChunkLoadError(this.state.error);
+
       return (
         <div className="min-h-screen flex items-center justify-center p-4 bg-background">
           <div className="max-w-md w-full">
@@ -45,7 +71,9 @@ class ErrorBoundary extends Component<Props, State> {
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Ops! Algo deu errado</AlertTitle>
               <AlertDescription className="mt-2">
-                Ocorreu um erro inesperado. Por favor, tente recarregar a página.
+                {isChunk
+                  ? 'Houve um problema ao carregar a página. Verifique sua conexão com a internet e tente novamente.'
+                  : 'Ocorreu um erro inesperado. Por favor, tente recarregar a página.'}
               </AlertDescription>
             </Alert>
             <div className="mt-4 flex gap-2">
