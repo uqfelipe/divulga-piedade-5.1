@@ -1,42 +1,48 @@
 
-# Exibir Prompt Nativo de Instalacao do Chrome
+## Persistencia do carrinho com localStorage (separado por loja)
 
-## Problema
+### Estrutura de dados no localStorage
 
-O codigo atual intercepta o evento `beforeinstallprompt` com `e.preventDefault()`, o que bloqueia o Chrome de exibir automaticamente o prompt nativo de instalacao (aquele bottom sheet "Adicionar a tela inicial" que aparece no screenshot de referencia). Em vez disso, mostra um modal customizado que depende do estado interno do React.
+Chave: `divulga-carts`
+Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
 
-## Solucao
+```text
+{
+  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
+  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
+}
+```
 
-Permitir que o Chrome exiba seu prompt nativo automaticamente, removendo o `e.preventDefault()`. O prompt customizado sera mantido apenas como fallback para iOS (que nao suporta `beforeinstallprompt`).
+### Mudancas
 
-## Alteracoes
+**`src/contexts/CartContext.tsx`**
 
-### 1. `src/hooks/pwa/useInstallPrompt.ts`
+1. Criar funcoes auxiliares para ler/salvar no localStorage:
+   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
+   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
 
-- Remover `e.preventDefault()` do handler `beforeinstallprompt` para que o Chrome mostre o prompt nativo automaticamente
-- Ainda capturar o evento deferred para uso futuro (botao manual de instalar)
-- Manter toda a logica de iOS intacta
+2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
 
-### 2. `src/components/pwa/InstallPrompt.tsx`
+3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
 
-- Condicionar o prompt customizado para aparecer **apenas no iOS** (onde nao existe prompt nativo)
-- No Android/Chrome, o prompt nativo do navegador ja cuida de tudo automaticamente
-- Manter o guia passo-a-passo do iOS com as instrucoes de Safari
+4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
 
-## Como funciona
+5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
 
-Quando o usuario acessa o site no Chrome (Android/Desktop):
-1. O navegador detecta que o site e um PWA valido (manifest + service worker)
-2. O Chrome exibe automaticamente o bottom sheet nativo "Adicionar a tela inicial" com as opcoes "Instalar" e "Criar atalho"
-3. Nenhum codigo customizado necessario - o navegador faz tudo
+6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
 
-Quando o usuario acessa no Safari (iOS):
-1. O prompt customizado aparece com instrucoes de como adicionar a tela inicial manualmente
-2. Comportamento atual mantido
+7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
 
-## Arquivos Modificados
+**`src/pages/BusinessProfile.tsx`**
+- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
 
-| Arquivo | Alteracao |
-|---------|-----------|
-| `src/hooks/pwa/useInstallPrompt.ts` | Remover `e.preventDefault()` do handler |
-| `src/components/pwa/InstallPrompt.tsx` | Mostrar prompt customizado apenas no iOS |
+**`src/pages/ProductDetail.tsx`**
+- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+
+**`src/utils/cleanLogout.ts`**
+- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+
+### Comportamento esperado
+- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
+- Recarregar a pagina: itens do carrinho persistem
+- Fazer logout: todos os carrinhos sao limpos
