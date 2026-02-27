@@ -26,6 +26,7 @@ export type Database = {
           link_url: string | null
           redirect_url: string | null
           title: string
+          updated_at: string | null
           user_id: string | null
           views: number | null
           weight: number | null
@@ -41,6 +42,7 @@ export type Database = {
           link_url?: string | null
           redirect_url?: string | null
           title: string
+          updated_at?: string | null
           user_id?: string | null
           views?: number | null
           weight?: number | null
@@ -56,6 +58,7 @@ export type Database = {
           link_url?: string | null
           redirect_url?: string | null
           title?: string
+          updated_at?: string | null
           user_id?: string | null
           views?: number | null
           weight?: number | null
@@ -112,6 +115,7 @@ export type Database = {
           observacao: string | null
           ordem: number | null
           ponto_saida: string | null
+          updated_at: string | null
         }
         Insert: {
           active?: boolean | null
@@ -123,6 +127,7 @@ export type Database = {
           observacao?: string | null
           ordem?: number | null
           ponto_saida?: string | null
+          updated_at?: string | null
         }
         Update: {
           active?: boolean | null
@@ -134,6 +139,7 @@ export type Database = {
           observacao?: string | null
           ordem?: number | null
           ponto_saida?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -174,6 +180,7 @@ export type Database = {
           ratings: Json | null
           slug: string | null
           takeout: boolean | null
+          updated_at: string | null
           user_id: string | null
           valor_assinatura: string | null
           website: string | null
@@ -215,6 +222,7 @@ export type Database = {
           ratings?: Json | null
           slug?: string | null
           takeout?: boolean | null
+          updated_at?: string | null
           user_id?: string | null
           valor_assinatura?: string | null
           website?: string | null
@@ -256,6 +264,7 @@ export type Database = {
           ratings?: Json | null
           slug?: string | null
           takeout?: boolean | null
+          updated_at?: string | null
           user_id?: string | null
           valor_assinatura?: string | null
           website?: string | null
@@ -272,6 +281,7 @@ export type Database = {
           id: number
           ordem: number | null
           titulo: string
+          updated_at: string | null
         }
         Insert: {
           active?: boolean | null
@@ -281,6 +291,7 @@ export type Database = {
           id?: number
           ordem?: number | null
           titulo: string
+          updated_at?: string | null
         }
         Update: {
           active?: boolean | null
@@ -290,6 +301,7 @@ export type Database = {
           id?: number
           ordem?: number | null
           titulo?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -304,6 +316,7 @@ export type Database = {
           nome: string
           ordem: number | null
           telefone: string
+          updated_at: string | null
           whatsapp: string | null
         }
         Insert: {
@@ -316,6 +329,7 @@ export type Database = {
           nome: string
           ordem?: number | null
           telefone: string
+          updated_at?: string | null
           whatsapp?: string | null
         }
         Update: {
@@ -328,9 +342,18 @@ export type Database = {
           nome?: string
           ordem?: number | null
           telefone?: string
+          updated_at?: string | null
           whatsapp?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fk_contacts_category_id"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "contact_categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       drivers: {
         Row: {
@@ -353,6 +376,7 @@ export type Database = {
           ratings: Json | null
           street: string | null
           total_deliveries: number | null
+          updated_at: string | null
           user_id: string | null
           vehicle_brand: string | null
           vehicle_color: string | null
@@ -384,6 +408,7 @@ export type Database = {
           ratings?: Json | null
           street?: string | null
           total_deliveries?: number | null
+          updated_at?: string | null
           user_id?: string | null
           vehicle_brand?: string | null
           vehicle_color?: string | null
@@ -415,6 +440,7 @@ export type Database = {
           ratings?: Json | null
           street?: string | null
           total_deliveries?: number | null
+          updated_at?: string | null
           user_id?: string | null
           vehicle_brand?: string | null
           vehicle_color?: string | null
@@ -565,6 +591,7 @@ export type Database = {
           horario_abertura: string | null
           horario_fechamento: string | null
           id: string
+          updated_at: string | null
         }
         Insert: {
           active?: boolean | null
@@ -579,6 +606,7 @@ export type Database = {
           horario_abertura?: string | null
           horario_fechamento?: string | null
           id?: string
+          updated_at?: string | null
         }
         Update: {
           active?: boolean | null
@@ -593,6 +621,7 @@ export type Database = {
           horario_abertura?: string | null
           horario_fechamento?: string | null
           id?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -615,7 +644,22 @@ export type Database = {
           id?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fk_pinned_drivers_driver_id"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_pinned_drivers_driver_id"
+            columns: ["driver_id"]
+            isOneToOne: false
+            referencedRelation: "drivers_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -915,6 +959,7 @@ export type Database = {
           ordem: number | null
           price: number
           slug: string
+          updated_at: string | null
         }
         Insert: {
           active?: boolean | null
@@ -926,6 +971,7 @@ export type Database = {
           ordem?: number | null
           price: number
           slug: string
+          updated_at?: string | null
         }
         Update: {
           active?: boolean | null
@@ -937,6 +983,7 @@ export type Database = {
           ordem?: number | null
           price?: number
           slug?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -1347,10 +1394,6 @@ export type Database = {
       }
       can_edit_business: { Args: { p_business_id: number }; Returns: boolean }
       can_edit_driver: { Args: { p_driver_id: number }; Returns: boolean }
-      check_user_vote: {
-        Args: { post_id_param: string; user_id_param: string }
-        Returns: number
-      }
       create_notification: {
         Args: {
           p_action_url?: string
@@ -1378,23 +1421,6 @@ export type Database = {
       delete_payment_record: {
         Args: { p_business_id: number; p_payment_id: string }
         Returns: boolean
-      }
-      fetch_public_profiles: {
-        Args: never
-        Returns: {
-          avatar_url: string
-          bio: string
-          city: Json
-          cover_url: string
-          created_at: string
-          funcao_user: string
-          id: string
-          is_hidden: boolean
-          is_verified: boolean
-          name: string
-          neighborhood: string
-          username: string
-        }[]
       }
       generate_business_slug: {
         Args: { p_business_id: number; p_business_name: string }
@@ -1462,14 +1488,6 @@ export type Database = {
       }
       increment_ad_clicks: { Args: { ad_id: number }; Returns: undefined }
       increment_ad_views: { Args: { ad_id: number }; Returns: undefined }
-      insert_poll_vote: {
-        Args: {
-          option_index_param: number
-          post_id_param: string
-          user_id_param: string
-        }
-        Returns: undefined
-      }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_admin_or_moderator: { Args: { _user_id: string }; Returns: boolean }
       is_moderator: { Args: { _user_id: string }; Returns: boolean }
