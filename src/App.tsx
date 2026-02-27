@@ -21,7 +21,8 @@ const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN;
 const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID;
 
 // Keep callback on the same origin where login started (prevents state/PKCE mismatch)
-const getAuth0RedirectUri = () => `${window.location.origin}/`;
+// IMPORTANT: no trailing slash — must match exactly what's in Auth0 Allowed Callback URLs
+const getAuth0RedirectUri = () => window.location.origin;
 
 // Use cookies for Auth0 transactions in production to survive tab/redirect issues
 const isProductionDomain = window.location.hostname.endsWith('divulgacaratinga.com');

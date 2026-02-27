@@ -19,8 +19,8 @@ const Login = () => {
   // Show auth error toast once
   useEffect(() => {
     if (authError) {
-      toast.error("Não foi possível concluir o login social. Tente novamente.", {
-        duration: 6000,
+      toast.error(`Erro no login social: ${authError}`, {
+        duration: 10000,
       });
       // Clean auth_error from URL
       const url = new URL(window.location.href);
