@@ -3,6 +3,11 @@ if (location.protocol === 'http:' && location.hostname !== 'localhost' && !locat
   location.replace(`https:${location.href.substring(location.protocol.length)}`);
 }
 
+// Forçar www em produção para manter consistência com Auth0 callback
+if (location.hostname === 'divulgacaratinga.com') {
+  location.replace(location.href.replace('://divulgacaratinga.com', '://www.divulgacaratinga.com'));
+}
+
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
