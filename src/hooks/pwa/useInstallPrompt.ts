@@ -28,9 +28,9 @@ export const useInstallPrompt = () => {
     const wasDismissed = localStorage.getItem('pwa-install-dismissed');
     if (wasDismissed) {
       const dismissedAt = parseInt(wasDismissed, 10);
-      const daysSinceDismissed = (Date.now() - dismissedAt) / (1000 * 60 * 60 * 24);
-      // Show again after 1 day
-      if (daysSinceDismissed < 1) {
+      const hoursSinceDismissed = (Date.now() - dismissedAt) / (1000 * 60 * 60);
+      // Show again after 3 hours
+      if (hoursSinceDismissed < 3) {
         setDismissed(true);
       }
     }
