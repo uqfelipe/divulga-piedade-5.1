@@ -1,25 +1,31 @@
-import { useState, useEffect } from 'react';
-import { X, Share, Plus, CheckCircle2, Clock } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { X, Share, Plus, CheckCircle2, Clock, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useInstallPrompt } from '@/hooks/pwa/useInstallPrompt';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const InstallPrompt = () => {
-  const { isIOS, shouldShowPrompt, dismissPrompt } = useInstallPrompt();
+  const { isIOS, shouldShowPrompt, promptInstall, dismissPrompt } = useInstallPrompt();
   const [showBanner, setShowBanner] = useState(false);
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
   useEffect(() => {
-    // Only show custom prompt on iOS (Chrome/Android uses native prompt)
-    if (shouldShowPrompt && isIOS) {
+    if (shouldShowPrompt) {
       setShowBanner(true);
     }
-  }, [shouldShowPrompt, isIOS]);
+  }, [shouldShowPrompt]);
 
   const handleDismiss = () => {
     dismissPrompt();
     setShowBanner(false);
   };
+
+  const handleInstall = useCallback(async () => {
+    const accepted = await promptInstall();
+    if (accepted) {
+      setShowBanner(false);
+    }
+  }, [promptInstall]);
 
   const handleRemindLater = () => {
     dismissPrompt();
@@ -74,19 +80,78 @@ export const InstallPrompt = () => {
             </div>
           </div>
 
-          {/* iOS Install Guide */}
           <div className="p-4">
-            {!showIOSGuide ? (
+            {isIOS ? (
+              !showIOSGuide ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    Instale o app para acesso rápido, notificações e experiência completa offline.
+                  </p>
+                  <Button
+                    size="sm"
+                    onClick={() => setShowIOSGuide(true)}
+                    className="w-full h-10 text-sm gap-2"
+                  >
+                    Como instalar no iPhone
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleRemindLater}
+                    className="w-full h-9 text-xs gap-1.5 text-muted-foreground"
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    Lembrar depois
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-xs text-muted-foreground mb-3">
+                    Siga os passos abaixo no Safari:
+                  </p>
+                  <div className="space-y-2.5">
+                    {iosSteps.map((step, index) => (
+                      <motion.div
+                        key={index}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.15 }}
+                        className={`flex items-center gap-3 p-2.5 rounded-lg ${
+                          step.highlight ? 'bg-primary/10 border border-primary/20' : 'bg-muted/50'
+                        }`}
+                      >
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                          step.highlight ? 'bg-primary text-primary-foreground' : 'bg-muted'
+                        }`}>
+                          <step.icon className="w-4 h-4" />
+                        </div>
+                        <span className="text-sm font-medium flex-1">{step.text}</span>
+                        <span className="text-xs text-muted-foreground font-medium">{index + 1}</span>
+                      </motion.div>
+                    ))}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowIOSGuide(false)}
+                    className="w-full mt-2"
+                  >
+                    Voltar
+                  </Button>
+                </div>
+              )
+            ) : (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
                   Instale o app para acesso rápido, notificações e experiência completa offline.
                 </p>
                 <Button
                   size="sm"
-                  onClick={() => setShowIOSGuide(true)}
+                  onClick={handleInstall}
                   className="w-full h-10 text-sm gap-2"
                 >
-                  Como instalar no iPhone
+                  <Download className="w-4 h-4" />
+                  Instalar Agora
                 </Button>
                 <Button
                   variant="ghost"
@@ -96,41 +161,6 @@ export const InstallPrompt = () => {
                 >
                   <Clock className="w-3.5 h-3.5" />
                   Lembrar depois
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-xs text-muted-foreground mb-3">
-                  Siga os passos abaixo no Safari:
-                </p>
-                <div className="space-y-2.5">
-                  {iosSteps.map((step, index) => (
-                    <motion.div
-                      key={index}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.15 }}
-                      className={`flex items-center gap-3 p-2.5 rounded-lg ${
-                        step.highlight ? 'bg-primary/10 border border-primary/20' : 'bg-muted/50'
-                      }`}
-                    >
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                        step.highlight ? 'bg-primary text-primary-foreground' : 'bg-muted'
-                      }`}>
-                        <step.icon className="w-4 h-4" />
-                      </div>
-                      <span className="text-sm font-medium flex-1">{step.text}</span>
-                      <span className="text-xs text-muted-foreground font-medium">{index + 1}</span>
-                    </motion.div>
-                  ))}
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowIOSGuide(false)}
-                  className="w-full mt-2"
-                >
-                  Voltar
                 </Button>
               </div>
             )}

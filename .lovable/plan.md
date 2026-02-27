@@ -1,44 +1,48 @@
 
+## Persistencia do carrinho com localStorage (separado por loja)
 
-# Corrigir o banner de instalacao PWA para Android/Chrome
+### Estrutura de dados no localStorage
 
-## Problema identificado
-
-O componente `InstallPrompt.tsx` (linha 18) so mostra o banner quando o dispositivo e iOS:
+Chave: `divulga-carts`
+Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
 
 ```text
-if (shouldShowPrompt && isIOS) {  // <-- Bug: ignora Android/Chrome
-  setShowBanner(true);
+{
+  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
+  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
 }
 ```
 
-Para Android/Chrome, o banner nunca aparece. Alem disso, o hook `useInstallPrompt.ts` nao chama `e.preventDefault()` no evento `beforeinstallprompt`, o que e necessario para controlar quando o prompt nativo e exibido.
+### Mudancas
 
-## Correcoes
+**`src/contexts/CartContext.tsx`**
 
-### 1. Hook `useInstallPrompt.ts` - Adicionar `e.preventDefault()`
+1. Criar funcoes auxiliares para ler/salvar no localStorage:
+   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
+   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
 
-No handler do evento `beforeinstallprompt`, adicionar `e.preventDefault()` para impedir o mini-infobar padrao do Chrome e permitir o controle manual do prompt.
+2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
 
-### 2. Componente `InstallPrompt.tsx` - Mostrar banner para todos os dispositivos
+3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
 
-- Remover a condicao `&& isIOS` na linha 18, ficando apenas `if (shouldShowPrompt)`
-- Adicionar um botao "Instalar Agora" para Android/Chrome que chama `promptInstall()` do hook
-- Manter o guia passo-a-passo existente como fallback para iOS
-- O componente tera dois fluxos visuais:
-  - **Android/Chrome**: Botao direto "Instalar Agora" que dispara o prompt nativo
-  - **iOS**: Guia passo-a-passo existente (Compartilhar > Adicionar a Tela de Inicio)
+4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
 
-## Arquivos alterados
+5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
 
-| Arquivo | Alteracao |
-|---------|-----------|
-| `src/hooks/pwa/useInstallPrompt.ts` | Adicionar `e.preventDefault()` no handler |
-| `src/components/pwa/InstallPrompt.tsx` | Remover filtro iOS, adicionar botao de instalacao para Android/Chrome |
+6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
 
-## Detalhes tecnicos
+7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
 
-- O `e.preventDefault()` e necessario conforme a especificacao Web App Manifest para deferrar o prompt
-- O `promptInstall()` ja existe no hook e funciona corretamente -- so precisa ser conectado ao botao no componente
-- O banner continuara respeitando a logica de dismiss (3 horas) e deteccao de app ja instalado
+**`src/pages/BusinessProfile.tsx`**
+- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
 
+**`src/pages/ProductDetail.tsx`**
+- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+
+**`src/utils/cleanLogout.ts`**
+- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+
+### Comportamento esperado
+- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
+- Recarregar a pagina: itens do carrinho persistem
+- Fazer logout: todos os carrinhos sao limpos
