@@ -366,7 +366,6 @@ export type Database = {
           cover_image: string | null
           cpf: string | null
           created_at: string | null
-          expirado: string | null
           id: number
           name: string
           neighborhood: string | null
@@ -398,7 +397,6 @@ export type Database = {
           cover_image?: string | null
           cpf?: string | null
           created_at?: string | null
-          expirado?: string | null
           id: number
           name: string
           neighborhood?: string | null
@@ -430,7 +428,6 @@ export type Database = {
           cover_image?: string | null
           cpf?: string | null
           created_at?: string | null
-          expirado?: string | null
           id?: number
           name?: string
           neighborhood?: string | null
