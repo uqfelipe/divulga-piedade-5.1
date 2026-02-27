@@ -80,31 +80,31 @@ export const InstallPrompt = () => {
             </div>
           </div>
 
-          {/* iOS Install Guide */}
           <div className="p-4">
-            {!showIOSGuide ? (
-              <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  Instale o app para acesso rápido, notificações e experiência completa offline.
-                </p>
-                <Button
-                  size="sm"
-                  onClick={() => setShowIOSGuide(true)}
-                  className="w-full h-10 text-sm gap-2"
-                >
-                  Como instalar no iPhone
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleRemindLater}
-                  className="w-full h-9 text-xs gap-1.5 text-muted-foreground"
-                >
-                  <Clock className="w-3.5 h-3.5" />
-                  Lembrar depois
-                </Button>
-              </div>
-            ) : (
+            {isIOS ? (
+              !showIOSGuide ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    Instale o app para acesso rápido, notificações e experiência completa offline.
+                  </p>
+                  <Button
+                    size="sm"
+                    onClick={() => setShowIOSGuide(true)}
+                    className="w-full h-10 text-sm gap-2"
+                  >
+                    Como instalar no iPhone
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleRemindLater}
+                    className="w-full h-9 text-xs gap-1.5 text-muted-foreground"
+                  >
+                    <Clock className="w-3.5 h-3.5" />
+                    Lembrar depois
+                  </Button>
+                </div>
+              ) : (
               <div className="space-y-3">
                 <p className="text-xs text-muted-foreground mb-3">
                   Siga os passos abaixo no Safari:
