@@ -35,11 +35,6 @@ const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children })
   return <>{children}</>;
 };
 
-// Componente interno que usa o hook consolidado de realtime
-const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  useConsolidatedRealtime();
-  return <>{children}</>;
-};
 
 // Create a client for React Query with cache limits
 const queryClient = new QueryClient({
