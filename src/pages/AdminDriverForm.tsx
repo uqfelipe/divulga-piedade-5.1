@@ -35,13 +35,12 @@ interface DriverForm {
   neighborhood: string;
   city: string[];
   available: boolean;
-  expirado: string;
 }
 
 const emptyForm: DriverForm = {
   name: '', whatsapp: '', phone: '', acesso_email: '', vehicle_type: 'car', vehicle_brand: '', vehicle_model: '',
   vehicle_color: '', vehicle_plate: '', vehicle_year: null, avatar_url: '', vehicle_photo: '', cover_image: '',
-  bio: '', street: '', neighborhood: '', city: [], available: true, expirado: '',
+  bio: '', street: '', neighborhood: '', city: [], available: true,
 };
 
 type UploadField = 'avatar_url' | 'vehicle_photo' | 'cover_image';
@@ -83,7 +82,6 @@ const AdminDriverForm: React.FC = () => {
             cover_image: (data as any).cover_image || '',
             bio: data.bio || '', street: data.street || '',
             neighborhood: data.neighborhood || '', city: parseCityFromDb(data.city), available: data.available ?? true,
-            expirado: data.expirado || '',
           });
           setLoadingDriver(false);
         });
@@ -129,7 +127,6 @@ const AdminDriverForm: React.FC = () => {
       cover_image: form.cover_image || null,
       bio: form.bio || null, street: form.street || null,
       neighborhood: form.neighborhood || null, city: form.city.length > 0 ? form.city : null, available: form.available,
-      expirado: form.expirado || null,
     };
 
     if (isEditing && form.id) {
@@ -282,8 +279,6 @@ const AdminDriverForm: React.FC = () => {
           <div><Label>Bairro</Label><Input value={form.neighborhood} onChange={e => updateField('neighborhood', e.target.value)} /></div>
           <div><Label>Cidade</Label><Input value={form.city.join(', ')} onChange={e => updateField('city', e.target.value.split(',').map(c => c.trim()).filter(Boolean))} /></div>
         </div>
-
-        <div><Label>Data de Expiração</Label><Input value={form.expirado} onChange={e => updateField('expirado', e.target.value)} placeholder="ex: 2025-12-31" /></div>
 
         <div className="flex items-center gap-2">
           <Switch checked={form.available} onCheckedChange={v => updateField('available', v)} />
