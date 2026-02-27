@@ -1347,10 +1347,6 @@ export type Database = {
       }
       can_edit_business: { Args: { p_business_id: number }; Returns: boolean }
       can_edit_driver: { Args: { p_driver_id: number }; Returns: boolean }
-      check_user_vote: {
-        Args: { post_id_param: string; user_id_param: string }
-        Returns: number
-      }
       create_notification: {
         Args: {
           p_action_url?: string
@@ -1378,23 +1374,6 @@ export type Database = {
       delete_payment_record: {
         Args: { p_business_id: number; p_payment_id: string }
         Returns: boolean
-      }
-      fetch_public_profiles: {
-        Args: never
-        Returns: {
-          avatar_url: string
-          bio: string
-          city: Json
-          cover_url: string
-          created_at: string
-          funcao_user: string
-          id: string
-          is_hidden: boolean
-          is_verified: boolean
-          name: string
-          neighborhood: string
-          username: string
-        }[]
       }
       generate_business_slug: {
         Args: { p_business_id: number; p_business_name: string }
@@ -1462,14 +1441,6 @@ export type Database = {
       }
       increment_ad_clicks: { Args: { ad_id: number }; Returns: undefined }
       increment_ad_views: { Args: { ad_id: number }; Returns: undefined }
-      insert_poll_vote: {
-        Args: {
-          option_index_param: number
-          post_id_param: string
-          user_id_param: string
-        }
-        Returns: undefined
-      }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_admin_or_moderator: { Args: { _user_id: string }; Returns: boolean }
       is_moderator: { Args: { _user_id: string }; Returns: boolean }
