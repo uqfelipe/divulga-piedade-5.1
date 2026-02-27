@@ -1,35 +1,44 @@
 
-# Trocar todos os icones do aplicativo pelo novo icone
 
-## Resumo
+# Corrigir o banner de instalacao PWA para Android/Chrome
 
-O novo icone PNG enviado (`rounded-in-photoretrica_3-2.png`) sera copiado para substituir todos os icones do aplicativo: favicon, PWA icons (192x192, 512x512), apple-touch-icon e icone maskable.
+## Problema identificado
 
-## Arquivos a copiar
+O componente `InstallPrompt.tsx` (linha 18) so mostra o banner quando o dispositivo e iOS:
 
-O arquivo enviado sera copiado para as seguintes localizacoes no diretorio `public/`:
+```text
+if (shouldShowPrompt && isIOS) {  // <-- Bug: ignora Android/Chrome
+  setShowBanner(true);
+}
+```
 
-| Destino | Uso |
-|---------|-----|
-| `public/favicon.png` | Favicon do navegador |
-| `public/apple-touch-icon.png` | Icone iOS home screen |
-| `public/pwa-192x192.png` | Icone PWA 192x192 (usado para todos os tamanhos menores no manifest) |
-| `public/pwa-512x512.png` | Icone PWA 512x512 (splash screens iOS e manifest) |
-| `public/pwa-maskable-512x512.png` | Icone maskable para Android (adaptive icons) |
+Para Android/Chrome, o banner nunca aparece. Alem disso, o hook `useInstallPrompt.ts` nao chama `e.preventDefault()` no evento `beforeinstallprompt`, o que e necessario para controlar quando o prompt nativo e exibido.
 
-## Arquivos de codigo que ja referenciam os icones (nenhuma alteracao necessaria)
+## Correcoes
 
-Os seguintes arquivos ja referenciam os caminhos acima e continuarao funcionando automaticamente apos a troca dos arquivos:
+### 1. Hook `useInstallPrompt.ts` - Adicionar `e.preventDefault()`
 
-- `index.html` - favicon, apple-touch-icon, splash screens
-- `vite.config.ts` - manifest PWA com todos os tamanhos de icone
-- `src/components/pwa/InstallPrompt.tsx` - imagem no modal iOS
-- `src/pages/Install.tsx` - pagina de instalacao
-- `src/components/businesses/BusinessJsonLd.tsx` - schema.org logo
-- `src/components/news/NewsJsonLd.tsx` - schema.org logo
+No handler do evento `beforeinstallprompt`, adicionar `e.preventDefault()` para impedir o mini-infobar padrao do Chrome e permitir o controle manual do prompt.
+
+### 2. Componente `InstallPrompt.tsx` - Mostrar banner para todos os dispositivos
+
+- Remover a condicao `&& isIOS` na linha 18, ficando apenas `if (shouldShowPrompt)`
+- Adicionar um botao "Instalar Agora" para Android/Chrome que chama `promptInstall()` do hook
+- Manter o guia passo-a-passo existente como fallback para iOS
+- O componente tera dois fluxos visuais:
+  - **Android/Chrome**: Botao direto "Instalar Agora" que dispara o prompt nativo
+  - **iOS**: Guia passo-a-passo existente (Compartilhar > Adicionar a Tela de Inicio)
+
+## Arquivos alterados
+
+| Arquivo | Alteracao |
+|---------|-----------|
+| `src/hooks/pwa/useInstallPrompt.ts` | Adicionar `e.preventDefault()` no handler |
+| `src/components/pwa/InstallPrompt.tsx` | Remover filtro iOS, adicionar botao de instalacao para Android/Chrome |
 
 ## Detalhes tecnicos
 
-- O mesmo arquivo PNG sera usado em todos os 5 destinos. Navegadores e sistemas operacionais redimensionam automaticamente
-- Nao e necessario alterar nenhum codigo, apenas substituir os arquivos de imagem
-- O icone maskable usara o mesmo arquivo; idealmente teria padding extra para a "safe zone", mas funcionara corretamente
+- O `e.preventDefault()` e necessario conforme a especificacao Web App Manifest para deferrar o prompt
+- O `promptInstall()` ja existe no hook e funciona corretamente -- so precisa ser conectado ao botao no componente
+- O banner continuara respeitando a logica de dismiss (3 horas) e deteccao de app ja instalado
+
