@@ -35,7 +35,6 @@ interface DriverForm {
   neighborhood: string;
   city: string[];
   available: boolean;
-  expirado: string;
 }
 
 const emptyForm: DriverForm = {
