@@ -26,6 +26,7 @@ export type Database = {
           link_url: string | null
           redirect_url: string | null
           title: string
+          updated_at: string | null
           user_id: string | null
           views: number | null
           weight: number | null
@@ -41,6 +42,7 @@ export type Database = {
           link_url?: string | null
           redirect_url?: string | null
           title: string
+          updated_at?: string | null
           user_id?: string | null
           views?: number | null
           weight?: number | null
@@ -56,6 +58,7 @@ export type Database = {
           link_url?: string | null
           redirect_url?: string | null
           title?: string
+          updated_at?: string | null
           user_id?: string | null
           views?: number | null
           weight?: number | null
@@ -112,6 +115,7 @@ export type Database = {
           observacao: string | null
           ordem: number | null
           ponto_saida: string | null
+          updated_at: string | null
         }
         Insert: {
           active?: boolean | null
@@ -123,6 +127,7 @@ export type Database = {
           observacao?: string | null
           ordem?: number | null
           ponto_saida?: string | null
+          updated_at?: string | null
         }
         Update: {
           active?: boolean | null
@@ -134,6 +139,7 @@ export type Database = {
           observacao?: string | null
           ordem?: number | null
           ponto_saida?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -174,6 +180,7 @@ export type Database = {
           ratings: Json | null
           slug: string | null
           takeout: boolean | null
+          updated_at: string | null
           user_id: string | null
           valor_assinatura: string | null
           website: string | null
@@ -215,6 +222,7 @@ export type Database = {
           ratings?: Json | null
           slug?: string | null
           takeout?: boolean | null
+          updated_at?: string | null
           user_id?: string | null
           valor_assinatura?: string | null
           website?: string | null
@@ -256,6 +264,7 @@ export type Database = {
           ratings?: Json | null
           slug?: string | null
           takeout?: boolean | null
+          updated_at?: string | null
           user_id?: string | null
           valor_assinatura?: string | null
           website?: string | null
@@ -272,6 +281,7 @@ export type Database = {
           id: number
           ordem: number | null
           titulo: string
+          updated_at: string | null
         }
         Insert: {
           active?: boolean | null
@@ -281,6 +291,7 @@ export type Database = {
           id?: number
           ordem?: number | null
           titulo: string
+          updated_at?: string | null
         }
         Update: {
           active?: boolean | null
@@ -290,6 +301,7 @@ export type Database = {
           id?: number
           ordem?: number | null
           titulo?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -304,6 +316,7 @@ export type Database = {
           nome: string
           ordem: number | null
           telefone: string
+          updated_at: string | null
           whatsapp: string | null
         }
         Insert: {
@@ -316,6 +329,7 @@ export type Database = {
           nome: string
           ordem?: number | null
           telefone: string
+          updated_at?: string | null
           whatsapp?: string | null
         }
         Update: {
@@ -328,6 +342,7 @@ export type Database = {
           nome?: string
           ordem?: number | null
           telefone?: string
+          updated_at?: string | null
           whatsapp?: string | null
         }
         Relationships: []
@@ -353,6 +368,7 @@ export type Database = {
           ratings: Json | null
           street: string | null
           total_deliveries: number | null
+          updated_at: string | null
           user_id: string | null
           vehicle_brand: string | null
           vehicle_color: string | null
@@ -384,6 +400,7 @@ export type Database = {
           ratings?: Json | null
           street?: string | null
           total_deliveries?: number | null
+          updated_at?: string | null
           user_id?: string | null
           vehicle_brand?: string | null
           vehicle_color?: string | null
@@ -415,6 +432,7 @@ export type Database = {
           ratings?: Json | null
           street?: string | null
           total_deliveries?: number | null
+          updated_at?: string | null
           user_id?: string | null
           vehicle_brand?: string | null
           vehicle_color?: string | null
@@ -565,6 +583,7 @@ export type Database = {
           horario_abertura: string | null
           horario_fechamento: string | null
           id: string
+          updated_at: string | null
         }
         Insert: {
           active?: boolean | null
@@ -579,6 +598,7 @@ export type Database = {
           horario_abertura?: string | null
           horario_fechamento?: string | null
           id?: string
+          updated_at?: string | null
         }
         Update: {
           active?: boolean | null
@@ -593,6 +613,7 @@ export type Database = {
           horario_abertura?: string | null
           horario_fechamento?: string | null
           id?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -915,6 +936,7 @@ export type Database = {
           ordem: number | null
           price: number
           slug: string
+          updated_at: string | null
         }
         Insert: {
           active?: boolean | null
@@ -926,6 +948,7 @@ export type Database = {
           ordem?: number | null
           price: number
           slug: string
+          updated_at?: string | null
         }
         Update: {
           active?: boolean | null
@@ -937,6 +960,7 @@ export type Database = {
           ordem?: number | null
           price?: number
           slug?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
