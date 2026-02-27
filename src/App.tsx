@@ -95,7 +95,7 @@ const App = () => {
         domain={AUTH0_DOMAIN}
         clientId={AUTH0_CLIENT_ID}
         authorizationParams={{
-          redirect_uri: getCanonicalOrigin(),
+          redirect_uri: getAuth0RedirectUri(),
         }}
         cacheLocation="localstorage"
         useRefreshTokens={true}

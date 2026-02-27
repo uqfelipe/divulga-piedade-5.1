@@ -3,10 +3,8 @@ if (location.protocol === 'http:' && location.hostname !== 'localhost' && !locat
   location.replace(`https:${location.href.substring(location.protocol.length)}`);
 }
 
-// Forçar www em produção para manter consistência com Auth0 callback
-if (location.hostname === 'divulgacaratinga.com') {
-  location.replace(location.href.replace('://divulgacaratinga.com', '://www.divulgacaratinga.com'));
-}
+// Não forçar troca entre www/non-www no frontend.
+// O domínio canônico deve ser tratado por redirect 301 na infraestrutura.
 
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
