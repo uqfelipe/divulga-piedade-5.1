@@ -20,20 +20,20 @@ import { useConsolidatedRealtime } from "./hooks/realtime/useConsolidatedRealtim
 const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN;
 const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID;
 
-// Force canonical origin to avoid www/non-www mismatch breaking Auth0 callback
-const getCanonicalOrigin = () => {
-  const origin = window.location.origin;
-  if (origin === 'https://divulgacaratinga.com') {
-    return 'https://www.divulgacaratinga.com';
-  }
-  return origin;
-};
+// Keep callback on the same origin where login started (prevents state/PKCE mismatch)
+const getAuth0RedirectUri = () => `${window.location.origin}/`;
 
-// Use cookies for Auth0 transactions in production to survive cross-domain redirects
+// Use cookies for Auth0 transactions in production to survive tab/redirect issues
 const isProductionDomain = window.location.hostname.endsWith('divulgacaratinga.com');
 const auth0CookieConfig = isProductionDomain
   ? { useCookiesForTransactions: true, cookieDomain: '.divulgacaratinga.com' }
   : {};
+
+// Componente interno que usa o hook consolidado de realtime
+const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  useConsolidatedRealtime();
+  return <>{children}</>;
+};
 
 // Componente interno que usa o hook consolidado de realtime
 const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
