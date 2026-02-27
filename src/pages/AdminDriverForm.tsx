@@ -127,7 +127,6 @@ const AdminDriverForm: React.FC = () => {
       cover_image: form.cover_image || null,
       bio: form.bio || null, street: form.street || null,
       neighborhood: form.neighborhood || null, city: form.city.length > 0 ? form.city : null, available: form.available,
-      expirado: form.expirado || null,
     };
 
     if (isEditing && form.id) {
