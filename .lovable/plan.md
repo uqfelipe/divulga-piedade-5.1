@@ -1,34 +1,48 @@
 
-# Trocar Favicon e Icones do Aplicativo
+## Persistencia do carrinho com localStorage (separado por loja)
 
-## O que sera feito
+### Estrutura de dados no localStorage
 
-Substituir o icone atual do aplicativo pelo novo logo (o "D" azul com pin de localizacao) em todos os lugares do sistema.
+Chave: `divulga-carts`
+Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
 
-## Arquivos de icone a substituir (copiar a imagem para cada um)
+```text
+{
+  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
+  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
+}
+```
 
-| Arquivo | Uso |
-|---------|-----|
-| `public/favicon.png` | Favicon do navegador (aba do browser) |
-| `public/apple-touch-icon.png` | Icone para iOS (adicionar a tela inicial) |
-| `public/pwa-192x192.png` | Icone PWA 192x192 (manifest) |
-| `public/pwa-512x512.png` | Icone PWA 512x512 (manifest + splash screens iOS) |
-| `public/pwa-maskable-512x512.png` | Icone PWA maskable (Android adaptive icon) |
+### Mudancas
 
-Todos esses arquivos serao substituidos pela imagem enviada (`user-uploads://rounded-in-photoretrica_2.png`).
+**`src/contexts/CartContext.tsx`**
 
-## Nenhuma alteracao de codigo necessaria
+1. Criar funcoes auxiliares para ler/salvar no localStorage:
+   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
+   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
 
-Os nomes dos arquivos permanecem os mesmos, entao todas as referencias ja existentes no codigo continuam funcionando automaticamente:
-- `index.html` (favicon, apple-touch-icon, splash screens)
-- `vite.config.ts` (manifest PWA)
-- `InstallPrompt.tsx` (icone no prompt de instalacao)
-- `NewsJsonLd.tsx` e `BusinessJsonLd.tsx` (logo no JSON-LD)
-- `Maintenance.tsx` (usa `background-divulga-caratinga.webp`, que e o banner -- nao o icone)
+2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
 
-## Detalhes tecnicos
+3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
 
-- A imagem sera copiada diretamente para os 5 caminhos no `public/`
-- Como a imagem original e grande (1080x1080 aprox.), ela funcionara bem em todos os tamanhos
-- O navegador e o PWA farao o redimensionamento automatico conforme necessario
-- Apos a substituicao, o cache do service worker precisara ser atualizado (acontece automaticamente com `autoUpdate`)
+4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+
+5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+
+6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+
+7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+
+**`src/pages/BusinessProfile.tsx`**
+- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+
+**`src/pages/ProductDetail.tsx`**
+- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+
+**`src/utils/cleanLogout.ts`**
+- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+
+### Comportamento esperado
+- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
+- Recarregar a pagina: itens do carrinho persistem
+- Fazer logout: todos os carrinhos sao limpos
