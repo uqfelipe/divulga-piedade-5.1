@@ -5,16 +5,15 @@ import { useInstallPrompt } from '@/hooks/pwa/useInstallPrompt';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const InstallPrompt = () => {
-  const { isIOS, shouldShowPrompt, dismissPrompt } = useInstallPrompt();
+  const { isIOS, shouldShowPrompt, promptInstall, dismissPrompt } = useInstallPrompt();
   const [showBanner, setShowBanner] = useState(false);
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
   useEffect(() => {
-    // Only show custom prompt on iOS (Chrome/Android uses native prompt)
-    if (shouldShowPrompt && isIOS) {
+    if (shouldShowPrompt) {
       setShowBanner(true);
     }
-  }, [shouldShowPrompt, isIOS]);
+  }, [shouldShowPrompt]);
 
   const handleDismiss = () => {
     dismissPrompt();

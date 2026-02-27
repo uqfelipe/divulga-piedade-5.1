@@ -48,6 +48,7 @@ export const useInstallPrompt = () => {
 
     // Listen for install prompt
     const handleBeforeInstallPrompt = (e: BeforeInstallPromptEvent) => {
+      e.preventDefault();
       setDeferredPrompt(e);
       setIsInstallable(true);
     };
