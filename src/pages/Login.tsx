@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import SocialLoginButtons from "@/components/auth/SocialLoginButtons";
 import EmailLoginForm from "@/components/auth/EmailLoginForm";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 
 const Login = () => {
   const { user } = useAuth();
