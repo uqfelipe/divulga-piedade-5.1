@@ -100,6 +100,7 @@ const App = () => {
         cacheLocation="localstorage"
         useRefreshTokens={true}
         onRedirectCallback={onRedirectCallback}
+        {...auth0CookieConfig}
       >
         <QueryClientProvider client={queryClient}>
           <ThemeProvider defaultTheme="light" storageKey="divulga-theme">
