@@ -169,7 +169,6 @@ Deno.serve(async (req) => {
     await del('advertisements', 'user_id', targetUserId);
     await del('drivers', 'user_id', targetUserId);
     await del('business_profiles', 'user_id', targetUserId);
-    await del('account_recovery', 'user_id', targetUserId);
 
     // 3. Clean JSONB ratings from business_profiles
     const { data: allBusinesses } = await adminClient.from('business_profiles').select('business_id, ratings');
