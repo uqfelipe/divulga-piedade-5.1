@@ -16,11 +16,9 @@ export const InstallPrompt = () => {
     }
   }, [shouldShowPrompt, isIOS]);
 
-  const handleInstall = async () => {
-    const installed = await promptInstall();
-    if (installed) {
-      setShowBanner(false);
-    }
+  const handleDismiss = () => {
+    dismissPrompt();
+    setShowBanner(false);
   };
 
   const handleDismiss = () => {
