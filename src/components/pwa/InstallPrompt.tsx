@@ -10,13 +10,9 @@ export const InstallPrompt = () => {
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (shouldShowPrompt) {
-        setShowBanner(true);
-      }
-    }, 3000);
-
-    return () => clearTimeout(timer);
+    if (shouldShowPrompt) {
+      setShowBanner(true);
+    }
   }, [shouldShowPrompt]);
 
   const handleInstall = async () => {
