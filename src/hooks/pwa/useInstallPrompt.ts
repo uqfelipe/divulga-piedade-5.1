@@ -29,8 +29,8 @@ export const useInstallPrompt = () => {
     if (wasDismissed) {
       const dismissedAt = parseInt(wasDismissed, 10);
       const daysSinceDismissed = (Date.now() - dismissedAt) / (1000 * 60 * 60 * 24);
-      // Show again after 7 days
-      if (daysSinceDismissed < 7) {
+      // Show again after 1 day
+      if (daysSinceDismissed < 1) {
         setDismissed(true);
       }
     }
