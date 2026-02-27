@@ -83,13 +83,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     error: auth0Error,
   } = useAuth0();
 
-  // Log Auth0 errors
+  // Handle Auth0 errors: clean URL and redirect to login with error message
   useEffect(() => {
     if (auth0Error) {
-      logger.error('Auth0 authentication error:', auth0Error.message);
+      console.error('[Auth] Auth0 authentication error:', auth0Error.message);
+      // Clean sensitive params from URL
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('code') || url.searchParams.has('state')) {
+        url.searchParams.delete('code');
+        url.searchParams.delete('state');
+        url.searchParams.delete('error');
+        url.searchParams.delete('error_description');
+        window.history.replaceState({}, document.title, url.pathname + url.search);
+      }
       setIsLoading(false);
+      navigate('/login?auth_error=' + encodeURIComponent(auth0Error.message || 'Erro ao autenticar'));
     }
-  }, [auth0Error]);
+  }, [auth0Error, navigate]);
 
   const getAccessToken = useCallback(async (): Promise<string | null> => {
     const { data } = await supabase.auth.getSession();
@@ -259,6 +269,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           } catch (e) {
             logger.error('Error checking profile completeness:', e);
           }
+        } else {
+          // Bridge was called but Supabase session is gone — clear flag and retry
+          console.warn('[Auth] Bridge was called but no Supabase session found, retrying bridge...');
+          setBridgeCalled(auth0User.sub, false);
+          // Will re-trigger on next render cycle since isBridgeCalled is now false
         }
         setIsLoading(false);
       });
@@ -282,7 +297,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [isAuthenticated, isAuth0Loading, auth0User, getIdTokenClaims]);
 
-  // --- Email/Password methods (Supabase Auth native) ---
+  // Defensive timeout: if code/state params linger in URL for 8s without auth, clean up and redirect
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('code') || !url.searchParams.has('state')) return;
+
+    const timeout = setTimeout(() => {
+      if (!user && !isAuth0Loading) {
+        console.error('[Auth] Callback timeout: code/state still in URL after 8s, redirecting to login');
+        url.searchParams.delete('code');
+        url.searchParams.delete('state');
+        url.searchParams.delete('error');
+        url.searchParams.delete('error_description');
+        window.history.replaceState({}, document.title, '/login?auth_error=' + encodeURIComponent('Tempo esgotado ao processar login social. Tente novamente.'));
+        navigate('/login?auth_error=' + encodeURIComponent('Tempo esgotado ao processar login social. Tente novamente.'));
+      }
+    }, 8000);
+
+    return () => clearTimeout(timeout);
+  }, [user, isAuth0Loading, navigate]);
+
 
   const signUpWithEmail = async (email: string, password: string, name: string, avatarUrl?: string, city?: string) => {
     try {

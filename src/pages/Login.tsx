@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import SocialLoginButtons from "@/components/auth/SocialLoginButtons";
 import EmailLoginForm from "@/components/auth/EmailLoginForm";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 
 const Login = () => {
   const { user } = useAuth();
@@ -13,6 +14,20 @@ const Login = () => {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
 
   const redirectTo = searchParams.get("redirect") || "/";
+  const authError = searchParams.get("auth_error");
+
+  // Show auth error toast once
+  useEffect(() => {
+    if (authError) {
+      toast.error("Não foi possível concluir o login social. Tente novamente.", {
+        duration: 6000,
+      });
+      // Clean auth_error from URL
+      const url = new URL(window.location.href);
+      url.searchParams.delete("auth_error");
+      window.history.replaceState({}, document.title, url.pathname + url.search);
+    }
+  }, [authError]);
 
   if (user) {
     navigate(redirectTo, { replace: true });
