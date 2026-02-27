@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, Download, Share, Plus, Smartphone, ChevronRight, CheckCircle2 } from 'lucide-react';
+import { X, Share, Plus, CheckCircle2, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useInstallPrompt } from '@/hooks/pwa/useInstallPrompt';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,12 +10,11 @@ export const InstallPrompt = () => {
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
   useEffect(() => {
-    // Delay showing banner for better UX
     const timer = setTimeout(() => {
       if (shouldShowPrompt) {
         setShowBanner(true);
       }
-    }, 3000); // Show after 3 seconds
+    }, 3000);
 
     return () => clearTimeout(timer);
   }, [shouldShowPrompt]);
@@ -32,6 +31,11 @@ export const InstallPrompt = () => {
     setShowBanner(false);
   };
 
+  const handleRemindLater = () => {
+    dismissPrompt();
+    setShowBanner(false);
+  };
+
   if (!showBanner) return null;
 
   const iosSteps = [
@@ -43,16 +47,15 @@ export const InstallPrompt = () => {
   return (
     <AnimatePresence>
       <motion.div
-        initial={{ y: 100, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 100, opacity: 0 }}
-        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+        initial={{ y: 100, opacity: 0, scale: 0.95 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        exit={{ y: 100, opacity: 0, scale: 0.95 }}
+        transition={{ type: 'spring', damping: 20, stiffness: 260 }}
         className="fixed bottom-20 left-4 right-4 z-50 md:left-auto md:right-4 md:max-w-sm safe-area-bottom"
       >
         <div className="bg-card border border-border rounded-2xl shadow-2xl overflow-hidden">
           {/* Header with gradient */}
           <div className="bg-gradient-to-r from-primary to-primary/80 p-4 relative">
-            {/* Close button */}
             <button
               onClick={handleDismiss}
               className="absolute top-3 right-3 p-1.5 rounded-full bg-white/20 hover:bg-white/30 transition-colors"
@@ -62,7 +65,6 @@ export const InstallPrompt = () => {
             </button>
 
             <div className="flex items-center gap-3">
-              {/* App icon */}
               <div className="flex-shrink-0 w-14 h-14 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center shadow-lg">
                 <img 
                   src="/pwa-192x192.png" 
@@ -96,9 +98,16 @@ export const InstallPrompt = () => {
                       onClick={() => setShowIOSGuide(true)}
                       className="w-full h-10 text-sm gap-2"
                     >
-                      <Smartphone className="w-4 h-4" />
                       Como instalar no iPhone
-                      <ChevronRight className="w-4 h-4 ml-auto" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleRemindLater}
+                      className="w-full h-9 text-xs gap-1.5 text-muted-foreground"
+                    >
+                      <Clock className="w-3.5 h-3.5" />
+                      Lembrar depois
                     </Button>
                   </div>
                 ) : (
@@ -159,10 +168,19 @@ export const InstallPrompt = () => {
                     onClick={handleInstall}
                     className="w-full h-11 text-sm gap-2 mt-2"
                   >
-                    <Download className="w-4 h-4" />
                     Instalar Agora
                   </Button>
                 )}
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleRemindLater}
+                  className="w-full h-9 text-xs gap-1.5 text-muted-foreground"
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  Lembrar depois
+                </Button>
               </div>
             )}
           </div>
