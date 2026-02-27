@@ -1,8 +1,9 @@
-import { Download, Share, Plus, Check, Smartphone, Apple, Chrome } from 'lucide-react';
+import { Download, Share, Plus, Check, Apple, Chrome } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useInstallPrompt } from '@/hooks/pwa/useInstallPrompt';
 import Header from '@/components/Header';
 import BottomNavigation from '@/components/BottomNavigation';
+import { motion } from 'framer-motion';
 
 const Install = () => {
   const { isInstallable, isInstalled, isIOS, promptInstall } = useInstallPrompt();
@@ -16,7 +17,12 @@ const Install = () => {
       <div className="min-h-screen bg-background">
         <Header />
         <main className="container max-w-lg mx-auto px-4 py-8 pb-24">
-          <div className="text-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.4 }}
+            className="text-center"
+          >
             <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
               <Check className="w-10 h-10 text-green-500" />
             </div>
@@ -27,7 +33,7 @@ const Install = () => {
               O Divulga Caratinga já está instalado no seu dispositivo.
               Procure o ícone na sua tela inicial.
             </p>
-          </div>
+          </motion.div>
         </main>
         <BottomNavigation />
       </div>
@@ -39,9 +45,18 @@ const Install = () => {
       <Header />
       <main className="container max-w-lg mx-auto px-4 py-8 pb-24">
         {/* Hero Section */}
-        <div className="text-center mb-8">
-          <div className="w-24 h-24 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
-            <Smartphone className="w-12 h-12 text-primary" />
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="text-center mb-8"
+        >
+          <div className="w-24 h-24 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg overflow-hidden">
+            <img
+              src="/pwa-192x192.png"
+              alt="Divulga Caratinga"
+              className="w-24 h-24"
+            />
           </div>
           <h1 className="text-2xl font-bold text-foreground mb-3">
             Instale o Divulga Caratinga
@@ -50,30 +65,43 @@ const Install = () => {
             Tenha acesso rápido ao app direto da sua tela inicial,
             sem precisar abrir o navegador.
           </p>
-        </div>
+        </motion.div>
 
         {/* Benefits */}
-        <div className="grid gap-3 mb-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.15 }}
+          className="grid gap-3 mb-8"
+        >
           {[
             'Acesso rápido com um toque',
             'Funciona offline',
             'Notificações em tempo real',
             'Experiência de app nativo',
           ].map((benefit, index) => (
-            <div
+            <motion.div
               key={index}
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.3 + index * 0.1 }}
               className="flex items-center gap-3 bg-card border border-border rounded-xl p-4"
             >
               <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
                 <Check className="w-4 h-4 text-primary" />
               </div>
               <span className="text-sm text-foreground">{benefit}</span>
-            </div>
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
 
         {/* Install Instructions */}
-        <div className="space-y-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.4 }}
+          className="space-y-6"
+        >
           {isInstallable && (
             <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 text-center">
               <Chrome className="w-10 h-10 text-primary mx-auto mb-4" />
@@ -182,7 +210,7 @@ const Install = () => {
               </div>
             </div>
           )}
-        </div>
+        </motion.div>
       </main>
       <BottomNavigation />
     </div>
