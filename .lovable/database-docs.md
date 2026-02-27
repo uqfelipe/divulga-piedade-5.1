@@ -1,6 +1,6 @@
 # 📚 Documentação Completa do Banco de Dados
-## Projeto: Divulga Piedade
-## Data da Organização: 20/02/2026
+## Projeto: Divulga Caratinga
+## Última Organização: 27/02/2026
 
 ---
 
@@ -8,591 +8,321 @@
 
 | Item | Quantidade |
 |---|---|
-| Tabelas ativas | 22 |
+| Tabelas ativas | 21 |
 | Views (SECURITY DEFINER) | 4 |
-| Funções SQL | 32 |
-| Triggers | 6 |
-| Indexes criados | 14 |
+| Funções SQL | ~35 |
+| Triggers updated_at | 14 tabelas |
+| Indexes personalizados | 16 |
+| Foreign Keys | 3 |
 | RLS ativo em todas as tabelas | ✅ |
 | FORCE RLS ativo | ✅ |
 
 ---
 
-## 🗑️ O Que Foi Removido Nesta Organização
+## 🗑️ Histórico de Remoções
 
-### Tabelas Removidas
-| Tabela | Motivo | Registros perdidos |
+### Organização 27/02/2026
+| Item | Tipo | Motivo |
 |---|---|---|
-| `posts` | Sem uso no frontend, funcionalidade não implementada | 2 posts |
-| `post_comments` | Sem uso no frontend, zerada | 0 |
-| `post_reactions` | Sem uso no frontend | 4 reações |
-| `poll_votes` | Sem uso no frontend | 2 votos |
-| `post_reports` | Sem uso no frontend, zerada | 0 |
+| `insert_poll_vote()` | Função | Referenciava tabela `poll_votes` inexistente |
+| `check_user_vote()` | Função | Referenciava tabela `poll_votes` inexistente |
+| `fetch_public_profiles()` | Função | Substituída pela view `profiles_public` |
+| Ref. `account_recovery` em edge functions | Código | Tabela já removida anteriormente |
 
-### Dados Mockados Removidos
-| Tabela | Quantidade | Motivo |
+### Organização 20/02/2026
+| Item | Tipo | Motivo |
 |---|---|---|
-| `account_recovery` | 6 registros | Emails com domínios gerados aleatoriamente (bwmyga.com, yzcalo.com, etc.) |
-| `sell_items` | 1 registro | Anúncio "Pneu aro 14" com descrição "Postado somente para teste" |
+| `posts` | Tabela | Funcionalidade não implementada |
+| `post_comments` | Tabela | Sem uso no frontend |
+| `post_reactions` | Tabela | Sem uso no frontend |
+| `poll_votes` | Tabela | Sem uso no frontend |
+| `post_reports` | Tabela | Sem uso no frontend |
+| `account_recovery` | Dados | 6 registros com emails falsos |
 
 ---
 
-## 🔄 Triggers Criados
+## 🔄 Triggers
 
 | Tabela | Trigger | Função |
 |---|---|---|
-| `profiles` | `set_updated_at` | `handle_updated_at()` |
-| `sell_items` | `set_updated_at` | `handle_updated_at()` |
-| `sell_item_payments` | `set_updated_at` | `handle_updated_at()` |
-| `game_scores` | `set_updated_at` | `handle_updated_at()` |
-| `news` | `set_updated_at` | `handle_updated_at()` |
-| `app_settings` | `set_updated_at` | `handle_updated_at()` |
+| profiles | set_updated_at | handle_updated_at() |
+| sell_items | set_updated_at | handle_updated_at() |
+| sell_item_payments | set_updated_at | handle_updated_at() |
+| game_scores | set_updated_at | handle_updated_at() |
+| news | set_updated_at | handle_updated_at() |
+| app_settings | set_updated_at | handle_updated_at() |
+| advertisements | set_updated_at | handle_updated_at() |
+| bus_schedules | set_updated_at | handle_updated_at() |
+| business_profiles | set_updated_at | handle_updated_at() |
+| drivers | set_updated_at | handle_updated_at() |
+| contact_categories | set_updated_at | handle_updated_at() |
+| contacts | set_updated_at | handle_updated_at() |
+| pharmacy_shifts | set_updated_at | handle_updated_at() |
+| subscription_plans | set_updated_at | handle_updated_at() |
+| business_profiles | set_business_slug | set_business_slug() |
+| news | set_news_slug | set_news_slug() |
+| sell_item_reports | auto_hide_sell_item | auto_hide_sell_item_on_reports() |
+| sell_items | notify_seller_hidden | notify_seller_on_sell_item_hidden() |
+| auth.users | auto_assign_admin | auto_assign_admin_on_signup() |
+| auth.users | handle_new_user | handle_new_user() |
 
 ---
 
-## 📈 Indexes Criados
+## 📈 Indexes
 
 | Index | Tabela | Coluna | Propósito |
 |---|---|---|---|
-| `idx_sell_items_user_id` | `sell_items` | `user_id` | Consultas por vendedor |
-| `idx_sell_items_seller_id` | `sell_items` | `seller_id` | Consultas por seller_id |
-| `idx_sell_items_is_active` | `sell_items` | `is_active` | Filtro de anúncios ativos |
-| `idx_sell_item_payments_user_id` | `sell_item_payments` | `user_id` | Consultas por usuário |
-| `idx_sell_item_payments_status` | `sell_item_payments` | `status` | Filtro por status |
-| `idx_sell_item_reports_sell_item_id` | `sell_item_reports` | `sell_item_id` | Consultas de denúncias |
-| `idx_sell_item_reports_reporter_id` | `sell_item_reports` | `reporter_id` | Verificação de denúncia duplicada |
-| `idx_advertisements_user_id` | `advertisements` | `user_id` | Consultas por anunciante |
-| `idx_business_profiles_user_id` | `business_profiles` | `user_id` | Consultas por dono |
-| `idx_drivers_user_id` | `drivers` | `user_id` | Consultas por motorista |
-| `idx_notifications_user_id` | `notifications` | `user_id` | Consultas por usuário |
-| `idx_user_favorites_user_id` | `user_favorites` | `user_id` | Consultas por usuário |
-| `idx_news_is_active` | `news` | `is_active` | Filtro de notícias ativas |
-| `idx_news_author_id` | `news` | `author_id` | Consultas por autor |
+| idx_sell_items_user_id | sell_items | user_id | Consultas por vendedor |
+| idx_sell_items_seller_id | sell_items | seller_id | Consultas por seller_id |
+| idx_sell_items_is_active | sell_items | is_active | Filtro de anúncios ativos |
+| idx_sell_item_payments_user_id | sell_item_payments | user_id | Consultas por usuário |
+| idx_sell_item_payments_status | sell_item_payments | status | Filtro por status |
+| idx_sell_item_reports_sell_item_id | sell_item_reports | sell_item_id | Consultas de denúncias |
+| idx_sell_item_reports_reporter_id | sell_item_reports | reporter_id | Verificação duplicada |
+| idx_advertisements_user_id | advertisements | user_id | Por anunciante |
+| idx_business_profiles_user_id | business_profiles | user_id | Por dono |
+| idx_drivers_user_id | drivers | user_id | Por motorista |
+| idx_notifications_user_id | notifications | user_id | Por usuário |
+| idx_user_favorites_user_id | user_favorites | user_id | Por usuário |
+| idx_news_is_active | news | is_active | Notícias ativas |
+| idx_news_author_id | news | author_id | Por autor |
+| idx_contacts_category_id | contacts | category_id | JOIN com categorias |
+| idx_user_roles_user_id | user_roles | user_id | has_role() em RLS |
 
 ---
 
-## 🛡️ Segurança Implementada
+## 🔗 Foreign Keys
+
+| Tabela.Coluna | Referência | ON DELETE |
+|---|---|---|
+| pinned_drivers.driver_id | drivers(id) | CASCADE |
+| contacts.category_id | contact_categories(id) | SET NULL |
+| sell_item_reports.sell_item_id | sell_items(id) | CASCADE |
+
+---
+
+## 🛡️ Segurança
 
 | Medida | Status |
 |---|---|
 | RLS ativo em todas as tabelas | ✅ |
 | FORCE RLS em todas as tabelas | ✅ |
 | REVOKE ALL + GRANT cirúrgico | ✅ |
-| `user_roles` visível apenas pelo próprio usuário | ✅ |
-| Views sensíveis via SECURITY DEFINER | ✅ |
+| Views SECURITY DEFINER para dados públicos | ✅ |
 | Service Role Key fora do frontend | ✅ |
 | Operações críticas via Edge Functions | ✅ |
 
 ---
 
-## 📋 Inventário Completo das Tabelas
+## 📋 Inventário das Tabelas
 
----
-
-### TABELA: `profiles`
-**Descrição:** Armazena o perfil completo de cada usuário cadastrado. Relacionada com auth.users (1:1).  
-**Registros:** ~14 | **Colunas:** 33
+### profiles (35 colunas, ~8 registros)
+Armazena o perfil de cada usuário. Relacionada com auth.users (1:1 por id).
 
 | Coluna | Tipo | Descrição |
 |---|---|---|
-| `id` | uuid | Chave primária — espelha auth.users.id |
-| `name` | text | Nome completo do usuário |
-| `username` | text | @ handle único, gerado automaticamente |
-| `email` | text | Email espelho de auth.users.email |
-| `avatar_url` | text | URL do avatar (bucket: avatars) |
-| `cover_url` | text | URL da capa (bucket: profile-covers) |
-| `bio` | text | Biografia do usuário |
-| `city` | text | Cidade do usuário |
-| `neighborhood` | text | Bairro do usuário |
-| `street` | text | Rua do usuário |
-| `number` | text | Número do endereço |
-| `birthday` | text | Data de nascimento |
-| `gender` | text | Gênero |
-| `religion` | text | Religião |
-| `relationship_status` | text | Estado civil |
-| `instagram` | text | @ do Instagram |
-| `is_banned` | boolean | Se true, usuário banido → /banned |
-| `ban_reason` | text | Motivo do banimento |
-| `ban_image_url` | text | Evidência do banimento |
-| `banned_at` | timestamptz | Data do banimento |
-| `is_verified` | boolean | Badge de verificado |
-| `verified_at` | timestamptz | Data da verificação |
-| `verified_expires_at` | timestamptz | Expiração da verificação |
-| `is_hidden` | boolean | Se true, não aparece na listagem |
-| `funcao_user` | text | Função especial (ex: "jornalista") |
-| `theme_preference` | text | "light", "dark" ou "system" |
-| `name_changed` | boolean | Se true, nome já foi alterado uma vez |
-| `ip_rede` | text | IP para fins de segurança (admin only) |
-| `whatsapp` | text | WhatsApp (sensível, admin/dono) |
-| `cpf` | text | CPF (sensível, admin/dono) |
-| `chave_pix` | text | Chave PIX (sensível, admin/dono) |
-| `created_at` | timestamptz | Data de cadastro |
-| `updated_at` | timestamptz | Última atualização (trigger automático) |
+| id | uuid | PK — Mesmo UUID de auth.users |
+| name | text | Nome completo |
+| email | text | Email do auth.users |
+| username | text | Handle único (/u/username) |
+| avatar_url | text | Foto de perfil (bucket: avatars) |
+| cover_url | text | Capa (bucket: profile-covers) |
+| bio | text | Biografia |
+| cpf | text | CPF (sensível) |
+| whatsapp | text | WhatsApp (XX) XXXXX-XXXX |
+| chave_pix | text | Chave Pix |
+| birthday | text | Data de nascimento |
+| gender | text | Gênero |
+| religion | text | Religião |
+| relationship_status | text | Estado civil |
+| instagram | text | Instagram |
+| street | text | Rua (sensível) |
+| number | text | Número (sensível) |
+| neighborhood | text | Bairro |
+| city | jsonb | Cidades (array) |
+| funcao_user | text | Função especial (jornalista) |
+| ip_rede | text | Último IP |
+| is_banned | boolean | Banido |
+| ban_reason | text | Motivo do banimento |
+| ban_image_url | text | Evidência |
+| banned_at | timestamptz | Data do banimento |
+| is_hidden | boolean | Oculto da listagem |
+| is_verified | boolean | Selo verificado |
+| verified_at | timestamptz | Data da verificação |
+| verified_expires_at | timestamptz | Expiração do selo |
+| sign_up_method | text | Método: email, google, apple |
+| linked_providers | jsonb | Provedores vinculados |
+| name_changed | boolean | Já alterou nome |
+| theme_preference | text | light, dark, system |
+| created_at | timestamptz | Criação |
+| updated_at | timestamptz | Última atualização (trigger) |
 
 ---
 
-### TABELA: `user_roles`
-**Descrição:** Papéis especiais de usuários (admin, moderator). Usuários sem registro têm role "user" por padrão.  
-**Registros:** ~1 | **Colunas:** 4
+### user_roles (4 colunas, ~5 registros)
+Papéis de usuários. Usada em todas as políticas RLS.
 
 | Coluna | Tipo | Descrição |
 |---|---|---|
-| `id` | uuid | Chave primária |
-| `user_id` | uuid | FK implícita → profiles.id |
-| `role` | app_role | "admin" ou "moderator" |
-| `created_at` | timestamptz | Data de atribuição |
+| id | uuid | PK |
+| user_id | uuid | UUID do usuário |
+| role | app_role | admin, moderator, user |
+| created_at | timestamptz | Data de atribuição |
 
 ---
 
-### TABELA: `business_profiles`
-**Descrição:** Perfis completos dos comércios. Acesso público via view business_profiles_public.  
-**Registros:** ~22 | **Colunas:** 38
+### business_profiles (40 colunas, ~9 registros)
+Perfis de negócios. Acesso público via view business_profiles_public.
 
 | Coluna | Tipo | Descrição |
 |---|---|---|
-| `business_id` | integer | Chave primária (auto-incremento) |
-| `user_id` | uuid | Dono principal do comércio |
-| `name` | text | Nome do comércio |
-| `slug` | text | URL amigável (gerado automaticamente) |
-| `category` | text | Categoria do comércio |
-| `description` | text | Descrição do comércio |
-| `avatar_url` | text | Logo do comércio |
-| `cover_image` | text | Imagem de capa |
-| `phone` | text | Telefone |
-| `whatsapp` | text | WhatsApp |
-| `email` | text | Email de contato |
-| `instagram` | text | Instagram |
-| `facebook` | text | Facebook |
-| `website` | text | Website |
-| `address_*` | text | Campos de endereço |
-| `opening_hours` | jsonb | Horários por dia da semana |
-| `is_open` | boolean | Se está aberto agora |
-| `delivery` | boolean | Faz delivery |
-| `takeout` | boolean | Faz retirada |
-| `accepts_pix` | boolean | Aceita PIX |
-| `accepts_card` | boolean | Aceita cartão |
-| `products` | jsonb | Lista de produtos/serviços |
-| `fotos` | jsonb | Galeria de fotos |
-| `ratings` | jsonb | Avaliações: {average, count, reviews[]} |
-| `aprovado` | boolean | Aprovado por admin para exibição |
-| `oculto` | boolean | Oculto mesmo estando aprovado |
-| `acesso_email` | text | Email alternativo de acesso (sensível) |
-| `plano_contratado` | text | Slug do plano ativo |
-| `data_expirar` | timestamptz | Expiração do plano |
-| `valor_assinatura` | text | Valor da assinatura (sensível) |
-| `payment_history` | jsonb | Histórico de pagamentos (sensível) |
-| `analytics` | jsonb | Dados de analytics |
-| `created_at` | timestamptz | Data de cadastro |
+| business_id | integer | PK (auto-incremento) |
+| user_id | uuid | Proprietário |
+| name | text | Nome do negócio |
+| slug | text | URL amigável (trigger) |
+| category | text | Categoria |
+| description | text | Descrição |
+| avatar_url | text | Logo (bucket: business-images) |
+| cover_image | text | Capa |
+| phone/whatsapp/email | text | Contato |
+| acesso_email | text | Email de acesso compartilhado |
+| instagram/facebook/website | text | Redes sociais |
+| address_* | text | Endereço (street, number, neighborhood, city, state, zip) |
+| city | jsonb | Cidades de atuação |
+| opening_hours | jsonb | Horários por dia |
+| is_open | boolean | Aberto |
+| delivery/takeout | boolean | Opções de entrega |
+| accepts_pix/accepts_card | boolean | Formas de pagamento |
+| products | jsonb | Catálogo [{id, name, price, image}] |
+| fotos | jsonb | Galeria de fotos |
+| ratings | jsonb | {average, count, reviews[]} |
+| analytics | jsonb | Métricas |
+| payment_history | jsonb | {payments[], total_spent} |
+| plano_contratado | text | Plano atual |
+| valor_assinatura | text | Valor assinatura |
+| data_expirar | timestamptz | Expiração |
+| aprovado | boolean | Aprovado pelo admin |
+| oculto | boolean | Oculto |
+| created_at | timestamptz | Criação |
+| updated_at | timestamptz | Última atualização (trigger) |
 
 ---
 
-### TABELA: `drivers`
-**Descrição:** Perfis de motoristas/entregadores. Acesso público via view drivers_public.  
-**Registros:** ~5 | **Colunas:** 29
+### drivers (30 colunas, ~4 registros)
+Perfis de motoristas. Acesso público via view drivers_public.
 
 | Coluna | Tipo | Descrição |
 |---|---|---|
-| `id` | integer | Chave primária (definido manualmente) |
-| `user_id` | uuid | FK → profiles.id |
-| `name` | text | Nome do motorista |
-| `avatar_url` | text | Foto do motorista |
-| `cover_image` | text | Imagem de capa |
-| `bio` | text | Biografia |
-| `phone` | text | Telefone |
-| `whatsapp` | text | WhatsApp |
-| `city` | text | Cidade |
-| `neighborhood` | text | Bairro |
-| `vehicle_type` | text | Tipo de veículo |
-| `vehicle_brand` | text | Marca |
-| `vehicle_model` | text | Modelo |
-| `vehicle_color` | text | Cor |
-| `vehicle_plate` | text | Placa |
-| `vehicle_year` | integer | Ano |
-| `vehicle_photo` | text | Foto do veículo |
-| `rating` | numeric | Média calculada das avaliações |
-| `ratings` | jsonb | Avaliações: {average, count, reviews[]} |
-| `total_deliveries` | integer | Total de entregas realizadas |
-| `working_hours` | jsonb | Horários de trabalho |
-| `available` | boolean | Disponível para serviços |
-| `cpf` | text | CPF (sensível — não exposto na view) |
-| `cnh_photo` | text | Foto da CNH (sensível) |
-| `acesso_email` | text | Email alternativo de acesso |
-| `expirado` | text | Anotação manual de expiração pelo admin |
-| `created_at` | timestamptz | Data de cadastro |
+| id | integer | PK (manual pelo admin) |
+| user_id | uuid | Usuário vinculado |
+| name | text | Nome |
+| avatar_url/cover_image | text | Fotos |
+| bio | text | Biografia |
+| whatsapp/phone | text | Contato |
+| cpf | text | CPF (sensível) |
+| cnh_photo | text | CNH (bucket: driver-documents) |
+| acesso_email | text | Email compartilhado |
+| vehicle_* | text/int | type, brand, model, year, color, plate, photo |
+| available | boolean | Disponível |
+| rating | numeric | Nota média (1-5) |
+| ratings | jsonb | {average, count, reviews[]} |
+| total_deliveries | integer | Total entregas |
+| working_hours | jsonb | Horários |
+| city | jsonb | Cidades |
+| street/number/neighborhood | text | Endereço |
+| expirado | text | Controle de expiração (não utilizado) |
+| created_at | timestamptz | Criação |
+| updated_at | timestamptz | Última atualização (trigger) |
 
 ---
 
-### TABELA: `sell_items`
-**Descrição:** Anúncios do sistema de classificados. Visíveis publicamente quando is_active=true.  
-**Registros:** ~5 | **Colunas:** 18
+### advertisements (14 colunas, ~3 registros)
+Anúncios publicitários na homepage.
 
 | Coluna | Tipo | Descrição |
 |---|---|---|
-| `id` | uuid | Chave primária |
-| `user_id` | uuid | Quem criou o anúncio |
-| `seller_id` | uuid | Vendedor (pode diferir de user_id) |
-| `title` | text | Título do anúncio |
-| `description` | text | Descrição detalhada |
-| `price` | numeric | Preço em reais |
-| `item_type` | text | "venda", "compra", "troca", "doação", "serviço" |
-| `category` | text | Categoria (ex: "Eletrônicos") |
-| `location` | text | Localização do item |
-| `whatsapp` | text | WhatsApp do vendedor |
-| `images` | text[] | Array de URLs das imagens |
-| `seller_name` | text | Nome do vendedor (desnormalizado) |
-| `seller_avatar` | text | Avatar do vendedor (desnormalizado) |
-| `is_active` | boolean | Visível publicamente (false após 10 denúncias) |
-| `is_sold` | boolean | Marcado como vendido |
-| `date` | timestamptz | Data de publicação |
-| `created_at` | timestamptz | Data de criação |
-| `updated_at` | timestamptz | Última atualização (trigger automático) |
+| id | integer | PK |
+| user_id | uuid | Anunciante |
+| title | text | Título |
+| image_url | text | Imagem (bucket: advertisement-images) |
+| link_url/redirect_url | text | URLs de destino |
+| active | boolean | Ativo |
+| views/clicks | integer | Contadores (RPC) |
+| weight | integer | Peso para exibição |
+| expires_at | timestamptz | Expiração |
+| deleted_at | timestamptz | Soft-delete |
+| created_at/updated_at | timestamptz | Datas |
 
 ---
 
-### TABELA: `sell_item_payments`
-**Descrição:** Pagamentos de anúncios via PIX (integração MisticPay).  
-**Registros:** ~5 | **Colunas:** 13
+### sell_items (19 colunas, ~1 registro)
+Marketplace de classificados.
 
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `user_id` | uuid | FK → profiles.id |
-| `sell_item_data` | jsonb | Snapshot do anúncio no momento do pagamento |
-| `amount` | numeric | Valor em reais |
-| `status` | text | "pending", "paid", "expired", "cancelled" |
-| `transaction_id` | text | ID do gateway MisticPay |
-| `internal_transaction_id` | text | ID interno do sistema |
-| `qr_code_base64` | text | QR code PIX em base64 |
-| `qr_code_url` | text | URL do QR code |
-| `copy_paste` | text | Código copia-e-cola PIX |
-| `paid_at` | timestamptz | Timestamp do pagamento |
-| `created_at` | timestamptz | Data de criação |
-| `updated_at` | timestamptz | Última atualização (trigger automático) |
+### sell_item_payments (13 colunas, ~1 registro)
+Pagamentos Pix via MisticPay.
 
----
+### sell_item_reports (5 colunas, ~0 registros)
+Denúncias (10+ oculta automaticamente via trigger).
 
-### TABELA: `sell_item_reports`
-**Descrição:** Denúncias de anúncios. Após 10 denúncias, o anúncio é ocultado automaticamente via trigger.  
-**Registros:** ~2 | **Colunas:** 5
+### news (13 colunas, ~0 registros)
+Notícias por jornalistas/admins.
 
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `sell_item_id` | uuid | FK → sell_items.id |
-| `reporter_id` | uuid | FK → profiles.id |
-| `reason` | text | Motivo da denúncia |
-| `created_at` | timestamptz | Data da denúncia |
+### notifications (12 colunas, ~0 registros)
+Notificações do sistema (UUID zero = broadcast).
 
----
+### game_scores (7 colunas, ~0 registros)
+Pontuações do jogo Stick Hero.
 
-### TABELA: `notifications`
-**Descrição:** Notificações do sistema. Suporta individual, broadcast (todos=true) e sistema (UUID zero).  
-**Registros:** ~10 | **Colunas:** 12
+### review_likes (6 colunas, ~0 registros)
+Reações em avaliações de negócios.
 
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `user_id` | uuid | Destinatário (UUID zero = sistema) |
-| `title` | text | Título da notificação |
-| `message` | text | Conteúdo da notificação |
-| `type` | text | "info", "success", "warning", "error" |
-| `action_url` | text | URL de destino ao clicar |
-| `related_type` | text | Tipo da entidade relacionada |
-| `related_id` | uuid | ID da entidade relacionada |
-| `read` | boolean | Se foi lida pelo usuário |
-| `todos` | boolean | Se true, broadcast para todos |
-| `can_delete` | boolean | Se o usuário pode deletar |
-| `created_at` | timestamptz | Data de criação |
+### user_favorites (20 colunas, ~0 registros)
+Itens favoritados (snapshot desnormalizado).
+
+### pinned_drivers (4 colunas, ~0 registros)
+Motoristas fixados pelo usuário.
+
+### bus_schedules (10 colunas, ~1 registro)
+Horários de ônibus.
+
+### pharmacy_shifts (13 colunas, ~1 registro)
+Plantões de farmácia.
+
+### contacts (11 colunas, ~26 registros)
+Telefones úteis da cidade.
+
+### contact_categories (8 colunas, ~6 registros)
+Categorias de telefones úteis.
+
+### subscription_plans (10 colunas, ~4 registros)
+Planos de assinatura para negócios.
+
+### app_settings (10 colunas, 1 registro)
+Configurações globais (singleton).
+
+### whatsapp_verification_codes (7 colunas, ~5 registros)
+Códigos de verificação WhatsApp (service_role only).
 
 ---
 
-### TABELA: `advertisements`
-**Descrição:** Anúncios/propagandas exibidos na home. Sistema de peso para exibição aleatória.  
-**Registros:** ~4 | **Colunas:** 13
+## 👁️ Views
 
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | integer | Chave primária (auto-incremento) |
-| `user_id` | uuid | FK → profiles.id do anunciante |
-| `title` | text | Título do anúncio |
-| `image_url` | text | URL da imagem |
-| `link_url` | text | URL de destino |
-| `redirect_url` | text | URL de redirecionamento com tracking |
-| `weight` | integer | Peso de exibição aleatória |
-| `views` | integer | Total de visualizações |
-| `clicks` | integer | Total de cliques |
-| `active` | boolean | Visível publicamente |
-| `deleted_at` | timestamptz | Soft-delete |
-| `expires_at` | timestamptz | Expiração do anúncio |
-| `created_at` | timestamptz | Data de criação |
+| View | Descrição |
+|---|---|
+| profiles_public | Dados públicos de profiles (sem PII) |
+| business_profiles_public | Dados públicos de negócios (sem dados financeiros) |
+| drivers_public | Dados públicos de motoristas (sem CPF/CNH) |
+| notifications_with_user | Notificações + dados básicos do perfil |
 
 ---
 
-### TABELA: `news`
-**Descrição:** Notícias publicadas por jornalistas. Slug gerado automaticamente.  
-**Registros:** ~5 | **Colunas:** 12
+## ✅ Checklist da Organização 27/02/2026
 
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `author_id` | uuid | FK → profiles.id (deve ter funcao_user="jornalista") |
-| `title` | text | Título da notícia |
-| `subtitulo` | text | Subtítulo |
-| `summary` | text | Resumo/lead |
-| `slug` | text | URL amigável (gerado via trigger) |
-| `image_url` | text | Imagem principal |
-| `images` | text[] | Galeria de imagens adicionais |
-| `video_url` | text | URL de vídeo embeddado |
-| `is_active` | boolean | Visível publicamente |
-| `created_at` | timestamptz | Data de publicação |
-| `updated_at` | timestamptz | Última edição (trigger automático) |
-
----
-
-### TABELA: `user_favorites`
-**Descrição:** Itens favoritados pelos usuários. Desnormalizada com snapshot dos dados.  
-**Registros:** ~3 | **Colunas:** 20
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `user_id` | uuid | FK → profiles.id |
-| `item_id` | uuid/text | ID do item favoritado |
-| `item_type` | text | "sell_item", "business", "post" |
-| `title` | text | Título do item (snapshot) |
-| `description` | text | Descrição (snapshot) |
-| `price` | numeric | Preço (snapshot) |
-| `location` | text | Localização (snapshot) |
-| `image` | text | Imagem principal (snapshot) |
-| `avatar_url` | text | Avatar do dono (snapshot) |
-| `seller` | text | Nome do vendedor (snapshot) |
-| `author` | text | Autor (snapshot) |
-| `author_avatar` | text | Avatar do autor (snapshot) |
-| `content` | text | Conteúdo (snapshot) |
-| `date` | timestamptz | Data do item (snapshot) |
-| `has_poll` | boolean | Se tem enquete (snapshot) |
-| `poll_question` | text | Pergunta da enquete (snapshot) |
-| `poll_options` | text[] | Opções da enquete (snapshot) |
-| `cover_image` | text | Imagem de capa (snapshot — coluna legada) |
-| `created_at` | timestamptz | Data do favorito |
-
----
-
-### TABELA: `account_recovery`
-**Descrição:** Dados criptografados para recuperação de conta via WhatsApp. Somente admin pode acessar.  
-**Registros:** ~17 | **Colunas:** 8
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `user_id` | uuid | FK → auth.users.id |
-| `name` | text | Nome do usuário |
-| `email` | text | Email do usuário |
-| `whatsapp` | text | WhatsApp do usuário |
-| `avatar_url` | text | URL do avatar |
-| `encoded_password` | text | Senha codificada (dado sensível) |
-| `created_at` | timestamptz | Data de cadastro |
-
----
-
-### TABELA: `app_settings`
-**Descrição:** Configurações globais da aplicação. Tabela singleton (sempre 1 registro).  
-**Registros:** 1 | **Colunas:** 10
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | integer | Sempre = 1 (singleton) |
-| `maintenance_mode` | boolean | Modo manutenção ativo |
-| `allow_admin_access` | boolean | Admins acessam mesmo em manutenção |
-| `maintenance_title` | text | Título da tela de manutenção |
-| `maintenance_message` | text | Mensagem da tela de manutenção |
-| `maintenance_end_time` | timestamptz | Previsão de retorno |
-| `free_listings_enabled` | boolean | Classificados gratuitos |
-| `game_enabled` | boolean | Mini-jogo habilitado |
-| `created_at` | timestamptz | Data de criação |
-| `updated_at` | timestamptz | Última atualização (trigger automático) |
-
----
-
-### TABELA: `bus_schedules`
-**Descrição:** Horários das linhas de ônibus da cidade.  
-**Registros:** ~1 | **Colunas:** 9
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `linha` | text | Nome/número da linha |
-| `destino` | text | Destino final |
-| `ponto_saida` | text | Ponto de partida |
-| `horarios` | jsonb | {seg_sex: [...], sabado: [...], domingo: [...]} |
-| `observacao` | text | Observações adicionais |
-| `ordem` | integer | Ordem de exibição |
-| `active` | boolean | Visível publicamente |
-| `created_at` | timestamptz | Data de criação |
-
----
-
-### TABELA: `pharmacy_shifts`
-**Descrição:** Escala de plantão das farmácias da cidade.  
-**Registros:** ~1 | **Colunas:** 12
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `farmacia_nome` | text | Nome da farmácia |
-| `farmacia_endereco` | text | Endereço |
-| `farmacia_telefone` | text | Telefone |
-| `farmacia_whatsapp` | text | WhatsApp |
-| `banner` | text | URL da imagem/banner |
-| `data_inicio` | date | Início do plantão (inclusive) |
-| `data_fim` | date | Fim do plantão (inclusive) |
-| `horario_abertura` | text | Horário de abertura |
-| `horario_fechamento` | text | Horário de fechamento |
-| `active` | boolean | Visível publicamente |
-| `created_at` | timestamptz | Data de criação |
-
----
-
-### TABELA: `contacts`
-**Descrição:** Contatos de serviços essenciais (prefeitura, hospitais, etc.) agrupados por categoria.  
-**Registros:** ~26 | **Colunas:** 10
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `category_id` | integer | FK → contact_categories.id |
-| `nome` | text | Nome do serviço/órgão |
-| `descricao` | text | Descrição |
-| `telefone` | text | Telefone principal |
-| `whatsapp` | text | WhatsApp (opcional) |
-| `icon_name` | text | Ícone Lucide (ex: "Phone") |
-| `ordem` | integer | Ordem de exibição |
-| `active` | boolean | Visível publicamente |
-| `created_at` | timestamptz | Data de criação |
-
----
-
-### TABELA: `contact_categories`
-**Descrição:** Categorias dos serviços essenciais (Saúde, Segurança, etc.).  
-**Registros:** ~6 | **Colunas:** 7
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | integer | Chave primária (auto-incremento) |
-| `titulo` | text | Título da categoria |
-| `icon_name` | text | Ícone Lucide da categoria |
-| `icon_color` | text | Classe CSS de cor do ícone |
-| `ordem` | integer | Ordem de exibição |
-| `active` | boolean | Visível publicamente |
-| `created_at` | timestamptz | Data de criação |
-
----
-
-### TABELA: `subscription_plans`
-**Descrição:** Planos de assinatura disponíveis para comércios.  
-**Registros:** ~4 | **Colunas:** 9
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | integer | Chave primária (auto-incremento) |
-| `slug` | text | Identificador único (ex: "basico") |
-| `name` | text | Nome do plano |
-| `description` | text | Descrição |
-| `price` | numeric | Preço mensal em BRL |
-| `features` | jsonb | Lista de funcionalidades incluídas |
-| `ordem` | integer | Ordem de exibição |
-| `active` | boolean | Disponível para contratação |
-| `created_at` | timestamptz | Data de criação |
-
----
-
-### TABELA: `whatsapp_verification_codes`
-**Descrição:** Códigos de verificação para autenticação via WhatsApp. Expiram automaticamente.  
-**Registros:** ~5 | **Colunas:** 7
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `phone` | text | Número WhatsApp (formato: 5511999999999) |
-| `code` | text | Código de 6 dígitos |
-| `expires_at` | timestamptz | Data de expiração |
-| `attempts` | integer | Contador de tentativas |
-| `verified` | boolean | Se já foi utilizado |
-| `created_at` | timestamptz | Data de criação |
-
----
-
-### TABELA: `pinned_drivers`
-**Descrição:** Motoristas fixados/favoritados por usuários na listagem.  
-**Registros:** ~0 | **Colunas:** 4
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `user_id` | uuid | FK → profiles.id |
-| `driver_id` | integer | FK → drivers.id |
-| `created_at` | timestamptz | Data do pin |
-
----
-
-### TABELA: `game_scores`
-**Descrição:** Pontuação dos jogadores no mini-jogo Stick Hero. Um registro por usuário.  
-**Registros:** ~1 | **Colunas:** 7
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `user_id` | uuid | FK → profiles.id |
-| `coins` | bigint | Total de moedas acumuladas |
-| `level` | text | Nível/título do jogador |
-| `oculta_game` | boolean | Se oculto do ranking público |
-| `created_at` | timestamptz | Data de criação |
-| `updated_at` | timestamptz | Última atualização (trigger automático) |
-
----
-
-### TABELA: `review_likes`
-**Descrição:** Curtidas em avaliações de comércios. O review_id aponta para o JSON ratings.reviews.  
-**Registros:** ~1 | **Colunas:** 6
-
-| Coluna | Tipo | Descrição |
-|---|---|---|
-| `id` | uuid | Chave primária |
-| `user_id` | uuid | FK → profiles.id |
-| `business_id` | integer | FK → business_profiles.business_id |
-| `review_id` | text | ID da avaliação dentro do JSON |
-| `reaction_type` | text | "like" ou "helpful" |
-| `created_at` | timestamptz | Data da curtida |
-
----
-
-## 🔍 Views (SECURITY DEFINER)
-
-### `profiles_public`
-Expõe apenas campos não-sensíveis dos perfis: id, name, username, avatar_url, cover_url, bio, city, neighborhood, funcao_user, is_hidden, is_verified, created_at.
-
-### `business_profiles_public`
-Expõe comércios aprovados e não-ocultos sem dados sensíveis (omite: payment_history, acesso_email, analytics, valor_assinatura, aprovado).
-
-### `drivers_public`
-Expõe motoristas sem dados sensíveis (omite: cpf, cnh_photo, acesso_email, expirado).
-
-### `notifications_with_user`
-Junta notifications com profiles para retornar user_name, user_username, user_avatar junto com cada notificação.
-
----
-
-## ✅ Checklist Final
-
-- [x] Todas as tabelas desnecessárias foram removidas (5 tabelas de posts)
-- [x] Dados mockados removidos (6 account_recovery + 1 sell_item)
-- [x] Todas as tabelas têm comentário em português
-- [x] Principais colunas têm comentário em português  
-- [x] Triggers de updated_at configurados (6 tabelas)
-- [x] 14 indexes criados nas colunas mais consultadas
-- [x] FORCE RLS ativo em todas as tabelas
-- [x] REVOKE/GRANT cirúrgico implementado
-- [x] policy user_roles restrita ao próprio usuário
-- [x] Service Role Key fora do frontend
-- [x] Operações críticas via Edge Functions
-- [x] Documentação final gerada
+- [x] Funções órfãs removidas (3)
+- [x] updated_at + trigger em 14 tabelas
+- [x] 2 indexes criados
+- [x] 2 foreign keys criadas
+- [x] Comentários em todas as tabelas e colunas (~250)
+- [x] Edge functions atualizadas
+- [x] Documentação atualizada
+- [x] Nenhuma tabela/coluna/dado necessitou remoção
