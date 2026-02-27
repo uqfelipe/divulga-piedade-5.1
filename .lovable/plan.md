@@ -1,48 +1,101 @@
 
-## Persistencia do carrinho com localStorage (separado por loja)
 
-### Estrutura de dados no localStorage
+# PWA Completo - Melhorias e Otimizacoes
 
-Chave: `divulga-carts`
-Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
+## Situacao Atual
+
+O aplicativo ja possui uma configuracao PWA bastante completa:
+- Manifest configurado via `vite-plugin-pwa` com nome, icones, cores e orientacao
+- Service Worker com Workbox (cache de fontes, imagens, API)
+- Meta tags iOS (apple-mobile-web-app-capable, splash screens para todos os iPhones/iPads)
+- Prompt de instalacao (`InstallPrompt.tsx`) com suporte Android e iOS
+- Pagina dedicada `/install` com instrucoes detalhadas
+- Icones em 192x192, 512x512 e maskable ja substituidos pelo novo logo
+- `navigateFallbackDenylist` para `/~oauth` (compatibilidade Auth0)
+
+## Melhorias Planejadas
+
+### 1. Adicionar icones em tamanhos intermediarios ao manifest
+
+Atualmente so existem 192x192 e 512x512. Adicionar tamanhos 72x72, 96x96, 128x128, 144x144, 384x384 melhora a compatibilidade com diferentes dispositivos Android e Chrome.
+
+**Arquivo:** `vite.config.ts` (secao `manifest.icons`)
+
+### 2. Melhorar o prompt de instalacao (InstallPrompt.tsx)
+
+- Mostrar o icone real do app (imagem do logo) no prompt em vez de um icone generico do Lucide
+- Adicionar botao "Lembrar depois" alem do "X" de fechar (UX mais amigavel)
+- Melhorar a animacao de entrada para chamar mais atencao
+- Garantir safe-area-bottom para iPhones com notch
+
+**Arquivo:** `src/components/pwa/InstallPrompt.tsx`
+
+### 3. Melhorar a pagina /install
+
+- Usar o icone real do app no hero ao inves do icone generico `Smartphone`
+- Adicionar animacoes suaves com framer-motion
+- Melhorar visual para ser mais convidativo
+
+**Arquivo:** `src/pages/Install.tsx`
+
+### 4. Adicionar meta tag theme-color dinâmica para modo escuro
+
+Atualmente o `theme-color` e fixo em `#04ABD0`. Adicionar uma segunda meta tag com `media="(prefers-color-scheme: dark)"` para o modo escuro.
+
+**Arquivo:** `index.html`
+
+### 5. Melhorar configuracao do Service Worker
+
+- Aumentar `maximumFileSizeToCacheInBytes` para 5MB (garantir que chunks maiores sejam cacheados)
+- Adicionar cache para imagens externas (imgbb, supabase storage)
+- Configurar `skipWaiting` para ativar atualizacoes mais rapidamente
+
+**Arquivo:** `vite.config.ts` (secao `workbox`)
+
+## Detalhes Tecnicos
+
+### Alteracao em `vite.config.ts`
 
 ```text
-{
-  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
-  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
-}
+manifest.icons:
+  Adicionar: 72x72, 96x96, 128x128, 144x144, 384x384
+  (todos usando o mesmo arquivo pwa-512x512.png - o browser redimensiona)
+
+workbox:
+  maximumFileSizeToCacheInBytes: 5MB
+  skipWaiting: true
+  clientsClaim: true
+  Novo runtimeCaching para imagens do Supabase Storage
 ```
 
-### Mudancas
+### Alteracao em `InstallPrompt.tsx`
 
-**`src/contexts/CartContext.tsx`**
+```text
+- Substituir icone generico por <img src="/pwa-192x192.png">
+- Adicionar botao "Lembrar depois" que fecha mas mostra novamente em 1 dia
+- Manter botao X que fecha por 1 dia (comportamento atual)
+```
 
-1. Criar funcoes auxiliares para ler/salvar no localStorage:
-   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
-   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
+### Alteracao em `Install.tsx`
 
-2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+```text
+- Substituir <Smartphone> por <img src="/pwa-192x192.png"> no hero
+- Adicionar animacoes de entrada com framer-motion
+```
 
-3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+### Alteracao em `index.html`
 
-4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+```text
+Adicionar:
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+```
 
-5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+## Arquivos Modificados
 
-6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+| Arquivo | Tipo de Alteracao |
+|---------|-------------------|
+| `vite.config.ts` | Icones adicionais no manifest + melhorias no Workbox |
+| `src/components/pwa/InstallPrompt.tsx` | UX melhorada com icone real e botao "Lembrar depois" |
+| `src/pages/Install.tsx` | Icone real + animacoes |
+| `index.html` | Meta tag theme-color para dark mode |
 
-7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
-
-**`src/pages/BusinessProfile.tsx`**
-- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
-
-**`src/pages/ProductDetail.tsx`**
-- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
-
-**`src/utils/cleanLogout.ts`**
-- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
-
-### Comportamento esperado
-- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
-- Recarregar a pagina: itens do carrinho persistem
-- Fazer logout: todos os carrinhos sao limpos
