@@ -15,48 +15,51 @@ export function formatCurrency(value: number): string {
 }
 
 export function isBusinessOpen(openingHours: any): boolean {
-  if (!openingHours) return false;
-  
-  // Get current time in São Paulo timezone
-  const saoPauloTimeZone = 'America/Sao_Paulo';
-  const now = new Date();
-  
-  // Get day of week and formatted time in São Paulo timezone
-  const dayOfWeekInSaoPaulo = parseInt(formatInTimeZone(now, saoPauloTimeZone, 'i')) - 1; // 0 = Sunday
-  const currentHourInSaoPaulo = parseInt(formatInTimeZone(now, saoPauloTimeZone, 'HH'));
-  const currentMinuteInSaoPaulo = parseInt(formatInTimeZone(now, saoPauloTimeZone, 'mm'));
-  
-  const currentTimeInMinutes = currentHourInSaoPaulo * 60 + currentMinuteInSaoPaulo;
-  
-  const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-  const today = dayNames[dayOfWeekInSaoPaulo];
-  
-  if (!openingHours[today] || !openingHours[today].open) {
-    return false; // Closed on this day
-  }
-  
-  // Check if the business is manually closed for this day
-  if (openingHours[today].closed === true) {
-    return false; // Manually closed
-  }
-  
-  const { open, close } = openingHours[today];
-  
-  if (!open || !close) return false;
-  
-  // Convert opening hours to minutes
-  const [openHour, openMinute] = open.split(':').map(Number);
-  const openTime = openHour * 60 + openMinute;
-  
-  // Convert closing hours to minutes
-  const [closeHour, closeMinute] = close.split(':').map(Number);
-  const closeTime = closeHour * 60 + closeMinute;
-  
-  // Handle overnight hours (e.g., 22:00 -> 02:00)
-  if (closeTime > openTime) {
-    return currentTimeInMinutes >= openTime && currentTimeInMinutes < closeTime;
-  } else {
-    return currentTimeInMinutes >= openTime || currentTimeInMinutes < closeTime;
+  try {
+    if (!openingHours) return false;
+    
+    // Get current time in São Paulo timezone
+    const saoPauloTimeZone = 'America/Sao_Paulo';
+    const now = new Date();
+    
+    // 'i' returns ISO day: 1=Monday..7=Sunday. Use modulo to convert: 7%7=0(Sun), 1%7=1(Mon)..6%7=6(Sat)
+    const isoDay = parseInt(formatInTimeZone(now, saoPauloTimeZone, 'i'));
+    const dayOfWeekInSaoPaulo = isoDay % 7; // 0=Sunday, 1=Monday...6=Saturday
+    const currentHourInSaoPaulo = parseInt(formatInTimeZone(now, saoPauloTimeZone, 'HH'));
+    const currentMinuteInSaoPaulo = parseInt(formatInTimeZone(now, saoPauloTimeZone, 'mm'));
+    
+    const currentTimeInMinutes = currentHourInSaoPaulo * 60 + currentMinuteInSaoPaulo;
+    
+    const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const today = dayNames[dayOfWeekInSaoPaulo];
+    
+    if (!openingHours[today] || !openingHours[today].open) {
+      return false;
+    }
+    
+    if (openingHours[today].closed === true) {
+      return false;
+    }
+    
+    const { open, close } = openingHours[today];
+    
+    // Defensive: ensure open/close are strings before splitting
+    if (!open || !close || typeof open !== 'string' || typeof close !== 'string') return false;
+    
+    const [openHour, openMinute] = open.split(':').map(Number);
+    const openTime = openHour * 60 + (openMinute || 0);
+    
+    const [closeHour, closeMinute] = close.split(':').map(Number);
+    const closeTime = closeHour * 60 + (closeMinute || 0);
+    
+    if (closeTime > openTime) {
+      return currentTimeInMinutes >= openTime && currentTimeInMinutes < closeTime;
+    } else {
+      return currentTimeInMinutes >= openTime || currentTimeInMinutes < closeTime;
+    }
+  } catch (error) {
+    console.warn('isBusinessOpen error:', error);
+    return false;
   }
 }
 

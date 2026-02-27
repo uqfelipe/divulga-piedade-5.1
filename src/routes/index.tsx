@@ -10,18 +10,34 @@ import AnimatedPage from '../components/AnimatedPage';
 // Import non-lazy loaded components
 import NotFound from '../pages/NotFound';
 
-function lazyWithRetry(importFn: () => Promise<any>, retries = 3) {
+function LazyLoadFallback() {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-background text-foreground gap-4">
+      <p className="text-lg font-medium">Erro ao carregar a página</p>
+      <p className="text-sm text-muted-foreground">Verifique sua conexão e tente novamente.</p>
+      <button
+        onClick={() => window.location.reload()}
+        className="px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  );
+}
+
+function lazyWithRetry(importFn: () => Promise<any>, retries = 4) {
   return lazy(() => {
-    return new Promise((resolve, reject) => {
+    return new Promise<{ default: React.ComponentType<any> }>((resolve) => {
       const attempt = (retriesLeft: number) => {
         importFn()
           .then(resolve)
           .catch((error: Error) => {
             if (retriesLeft <= 0) {
-              reject(error);
+              console.warn('Lazy load failed after retries:', error);
+              resolve({ default: LazyLoadFallback });
               return;
             }
-            setTimeout(() => attempt(retriesLeft - 1), 1000);
+            setTimeout(() => attempt(retriesLeft - 1), 1500);
           });
       };
       attempt(retries);

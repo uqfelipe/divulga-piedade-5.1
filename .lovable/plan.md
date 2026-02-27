@@ -1,60 +1,48 @@
 
-# Corrigir erro intermitente "Ops! Algo deu errado"
+## Persistencia do carrinho com localStorage (separado por loja)
 
-## Problema
+### Estrutura de dados no localStorage
 
-O ErrorBoundary esta capturando erros nao tratados que acontecem esporadicamente. Apos analise detalhada, identifiquei **3 causas provaveis**:
-
-### 1. Falha ao carregar chunks (lazy loading)
-O `lazyWithRetry` em `src/routes/index.tsx` tenta 3 vezes carregar cada pagina. Se a rede estiver instavel (WiFi fraco, 3G, etc.), todas as 3 tentativas falham e o erro propaga para o ErrorBoundary, exibindo a tela de "Ops! Algo deu errado" sem opcao de tentar novamente de forma inteligente.
-
-### 2. Crash em `isBusinessOpen` (src/lib/utils.ts)
-Na linha 25, o codigo usa `formatInTimeZone(now, saoPauloTimeZone, 'i')` que retorna dia ISO (1=Segunda, 7=Domingo), mas subtrai 1 e mapeia para um array que comeca com `sunday` no indice 0. Resultado: **todos os dias da semana ficam deslocados em 1 posicao** (segunda mapeia para domingo, terca para segunda, etc.).
-
-Alem disso, na linha 48, `open.split(':')` pode crashar se o campo `open` no banco for um booleano `true` em vez de uma string como "08:00". Esse erro propagaria durante o render e seria capturado pelo ErrorBoundary.
-
-### 3. ErrorBoundary sem recuperacao inteligente
-O ErrorBoundary atual so oferece "Voltar para pagina inicial" ou "Recarregar". Nao tenta recuperar automaticamente de erros de carregamento de chunks nem distingue tipos de erro.
-
-## Correcoes
-
-### Arquivo 1: `src/lib/utils.ts` - Corrigir `isBusinessOpen`
-
-- Corrigir o mapeamento de dia da semana: `'i'` retorna 1-7 (ISO), precisa converter para 0-6 onde 0=domingo
-- Adicionar validacao defensiva: verificar se `open` e `close` sao strings antes de chamar `.split()`
-- Envolver toda a funcao em try/catch para nunca crashar o render
-
-### Arquivo 2: `src/routes/index.tsx` - Melhorar `lazyWithRetry`
-
-- Aumentar retries de 3 para 4
-- Quando todas as tentativas falham, retornar um componente de fallback em vez de rejeitar a Promise (isso evita que o ErrorBoundary seja acionado por falha de rede)
-- O componente fallback mostra "Erro ao carregar pagina" com botao "Tentar novamente" que recarrega
-
-### Arquivo 3: `src/components/ErrorBoundary.tsx` - Melhorar recuperacao
-
-- Detectar erros de carregamento de chunk (mensagem contem "Loading chunk" ou "Failed to fetch dynamically imported module")
-- Para erros de chunk: tentar `window.location.reload()` automaticamente na primeira vez
-- Adicionar contador de tentativas para evitar loop infinito de reload
-- Melhorar a mensagem exibida ao usuario com mais contexto
-
-## Detalhes tecnicos
-
-### Correcao do dia da semana em `isBusinessOpen`:
+Chave: `divulga-carts`
+Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
 
 ```text
-Antes (bugado):
-  i=1 (Segunda) -> 1-1=0 -> dayNames[0]='sunday'  (ERRADO)
-  i=7 (Domingo) -> 7-1=6 -> dayNames[6]='saturday' (ERRADO)
-
-Depois (correto):
-  i=1 (Segunda) -> (1 % 7)=1 -> dayNames[1]='monday'  (CORRETO)
-  i=7 (Domingo) -> (7 % 7)=0 -> dayNames[0]='sunday'   (CORRETO)
+{
+  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
+  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
+}
 ```
 
-### Fallback para lazy loading:
+### Mudancas
 
-Em vez de rejeitar a Promise quando todas as tentativas falham, o `lazyWithRetry` vai resolver com um componente que exibe uma mensagem de erro amigavel com botao de retry. Isso impede que o ErrorBoundary seja acionado por problemas de rede.
+**`src/contexts/CartContext.tsx`**
 
-### ErrorBoundary com auto-recovery:
+1. Criar funcoes auxiliares para ler/salvar no localStorage:
+   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
+   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
 
-O ErrorBoundary vai detectar erros de chunk loading e automaticamente recarregar a pagina uma vez. Um flag em `sessionStorage` impede loops infinitos de reload.
+2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+
+3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+
+4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+
+5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+
+6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+
+7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+
+**`src/pages/BusinessProfile.tsx`**
+- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+
+**`src/pages/ProductDetail.tsx`**
+- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+
+**`src/utils/cleanLogout.ts`**
+- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+
+### Comportamento esperado
+- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
+- Recarregar a pagina: itens do carrinho persistem
+- Fazer logout: todos os carrinhos sao limpos
