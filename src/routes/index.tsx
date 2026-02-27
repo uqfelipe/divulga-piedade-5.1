@@ -27,14 +27,13 @@ function LazyLoadFallback() {
 
 function lazyWithRetry(importFn: () => Promise<any>, retries = 4) {
   return lazy(() => {
-    return new Promise((resolve) => {
+    return new Promise<{ default: React.ComponentType<any> }>((resolve) => {
       const attempt = (retriesLeft: number) => {
         importFn()
           .then(resolve)
           .catch((error: Error) => {
             if (retriesLeft <= 0) {
               console.warn('Lazy load failed after retries:', error);
-              // Return fallback component instead of rejecting
               resolve({ default: LazyLoadFallback });
               return;
             }
