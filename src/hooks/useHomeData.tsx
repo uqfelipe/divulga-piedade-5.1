@@ -61,12 +61,17 @@ export const useHomeData = () => {
   const { toast } = useToast();
   const cityCtx = useUserCityContext();
 
+  const cacheKey = `home-businesses-${JSON.stringify(cityCtx.userCities)}`;
+
   const { data: businesses = [], isLoading: isLoadingBusinesses } = useQuery({
     queryKey: ['home-businesses', cityCtx.userCities, cityCtx.isAdminOrMod],
     queryFn: async () => {
       const all = await fetchBusinessesData();
-      return all.filter(b => shouldShowByCity((b as any)._rawCity, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod));
+      const filtered = all.filter(b => shouldShowByCity((b as any)._rawCity, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod));
+      persistQueryData(cacheKey, filtered);
+      return filtered;
     },
+    placeholderData: () => getPersistedQueryData<HomeBusinessItem[]>(cacheKey),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });
