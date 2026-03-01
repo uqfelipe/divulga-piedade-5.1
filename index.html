@@ -233,25 +233,22 @@
 
   <body>
     <div id="root">
-      <!-- Splash screen - substituído automaticamente pelo React -->
-      <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fafafa;font-family:system-ui,sans-serif">
-        <div style="text-align:center;animation:splashPulse 2s ease-in-out infinite">
-          <div style="font-size:1.75rem;font-weight:800;color:#04ABD0;letter-spacing:-0.5px">Divulga Caratinga</div>
-          <div style="font-size:0.8rem;color:#888;margin-top:6px">Carregando...</div>
-        </div>
+      <!-- Conteúdo estático para SEO - substituído automaticamente pelo React -->
+      <div style="max-width:600px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif;color:#333">
+        <h1 style="font-size:1.5rem;font-weight:700;color:#04ABD0;margin-bottom:8px">Divulga Caratinga</h1>
+        <p style="font-size:0.95rem;margin-bottom:16px">Plataforma digital oficial de Caratinga, Minas Gerais. Conectamos moradores, comércios locais e serviços da região em um só lugar.</p>
+        <nav>
+          <ul style="list-style:none;padding:0">
+            <li style="margin-bottom:8px"><a href="/all-businesses" style="color:#04ABD0;text-decoration:underline">Comércios Locais</a> — Encontre lojas, restaurantes e estabelecimentos de Caratinga</li>
+            <li style="margin-bottom:8px"><a href="/all-services" style="color:#04ABD0;text-decoration:underline">Todos os Serviços</a> — Serviços disponíveis na cidade de Caratinga</li>
+            <li style="margin-bottom:8px"><a href="/all-users" style="color:#04ABD0;text-decoration:underline">Usuários</a> — Conheça os moradores da comunidade de Caratinga</li>
+            <li style="margin-bottom:8px"><a href="/all-drivers" style="color:#04ABD0;text-decoration:underline">Motoristas e Entregadores</a> — Encontre motoristas disponíveis em Caratinga</li>
+            <li style="margin-bottom:8px"><a href="/news" style="color:#04ABD0;text-decoration:underline">Notícias</a> — Fique por dentro das novidades de Caratinga</li>
+            <li style="margin-bottom:8px"><a href="/sell-items" style="color:#04ABD0;text-decoration:underline">Desapegos</a> — Compre e venda itens usados em Caratinga</li>
+            <li style="margin-bottom:8px"><a href="/essencial" style="color:#04ABD0;text-decoration:underline">Essencial</a> — Informações essenciais da cidade</li>
+          </ul>
+        </nav>
       </div>
-      <style>@keyframes splashPulse{0%,100%{opacity:.6;transform:scale(.97)}50%{opacity:1;transform:scale(1)}}</style>
-      <!-- SEO links ocultos -->
-      <nav style="display:none" aria-hidden="false">
-        <a href="/all-businesses">Comércios Locais</a>
-        <a href="/all-services">Serviços</a>
-        <a href="/all-users">Usuários</a>
-        <a href="/all-drivers">Motoristas</a>
-        <a href="/news">Notícias</a>
-        <a href="/sell-items">Desapegos</a>
-        <a href="/essencial">Essencial</a>
-        <a href="/about">Sobre</a>
-      </nav>
     </div>
 
     <noscript>

@@ -19,15 +19,9 @@ const AnimatedPage = ({ children }: AnimatedPageProps) => {
       x: '-100%',
       opacity: 0,
     },
-    fadeIn: {
-      x: 0,
-      opacity: 0,
-      scale: 0.98,
-    },
     center: {
       x: 0,
       opacity: 1,
-      scale: 1,
     },
     exitLeft: {
       x: '-100%',
@@ -43,7 +37,7 @@ const AnimatedPage = ({ children }: AnimatedPageProps) => {
   const getInitialState = () => {
     if (direction === 'left') return 'enterRight';
     if (direction === 'right') return 'enterLeft';
-    return 'fadeIn';
+    return 'center';
   };
 
   const getExitState = () => {
