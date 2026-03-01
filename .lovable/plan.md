@@ -1,48 +1,83 @@
 
-## Persistencia do carrinho com localStorage (separado por loja)
+## Sistema Avancado de Cache e Carregamento Progressivo
 
-### Estrutura de dados no localStorage
+### Diagnostico Atual
 
-Chave: `divulga-carts`
-Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
+O projeto ja possui uma base solida:
+- **Service Worker (Workbox/VitePWA)**: Cache First para estaticos, Network First para API, runtime caching para imagens externas
+- **Skeleton loaders**: LoadingScreen com fade-in
+- **OfflineIndicator**: Banner "Sem conexao"
+- **IndexedDB**: Para acoes offline (reactions, favorites, etc.)
+- **React Query**: staleTime/gcTime configurados
 
-```text
-{
-  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
-  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
-}
-```
+### O Que Falta (e Sera Implementado)
 
-### Mudancas
+---
 
-**`src/contexts/CartContext.tsx`**
+**1. Persistir Cache do React Query no localStorage**
 
-1. Criar funcoes auxiliares para ler/salvar no localStorage:
-   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
-   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
+Quando o usuario atualiza a pagina, o React Query perde todos os dados em memoria. Isso causa tela branca ou skeletons desnecessarios. A solucao e persistir o cache usando `@tanstack/react-query-persist-client` + `createSyncStoragePersister`.
 
-2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+- Instalar `@tanstack/react-query-persist-client`
+- Configurar em `App.tsx` com `PersistQueryClientProvider`
+- Dados ficam disponiveis instantaneamente no refresh (sem tela branca)
+- Cache persistido com TTL de 24h e tamanho limitado
 
-3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+**2. Mudar API Supabase para Stale-While-Revalidate no Service Worker**
 
-4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+Atualmente a API usa `NetworkFirst` (espera a rede ou timeout de 10s). Com `StaleWhileRevalidate`, o usuario ve os dados do cache imediatamente enquanto a rede atualiza em background.
 
-5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+- Alterar `vite.config.ts`: handler da API Supabase de `NetworkFirst` para `StaleWhileRevalidate`
+- Manter `NetworkFirst` apenas para chamadas de autenticacao (`/auth/`)
 
-6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+**3. Background Sync ao Reconectar**
 
-7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+O evento `connectionRestored` ja e disparado mas ninguem o consome para re-sincronizar dados. Criar um hook `useBackgroundSync` que:
 
-**`src/pages/BusinessProfile.tsx`**
-- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+- Escuta o evento `connectionRestored`
+- Invalida todas as queries do React Query para buscar dados frescos
+- Sincroniza acoes offline pendentes do IndexedDB
+- Mostra toast discreto "Dados atualizados"
 
-**`src/pages/ProductDetail.tsx`**
-- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+**4. Versionamento de Cache Explicito**
 
-**`src/utils/cleanLogout.ts`**
-- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+Adicionar constante de versao do cache no `vite.config.ts` como prefixo nos nomes dos caches do Workbox. O Workbox ja limpa caches antigos automaticamente via precache manifest, mas nomes versionados facilitam debug e garantem limpeza em deploys grandes.
 
-### Comportamento esperado
-- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
-- Recarregar a pagina: itens do carrinho persistem
-- Fazer logout: todos os carrinhos sao limpos
+---
+
+### Detalhes Tecnicos
+
+**Arquivo: `src/App.tsx`**
+- Substituir `QueryClientProvider` por `PersistQueryClientProvider` do pacote `@tanstack/react-query-persist-client`
+- Criar persister com `createSyncStoragePersister` usando localStorage
+- Configurar `maxAge` de 24h e `buster` com versao do app
+- Queries sensiveis (auth, user-specific) serao excluidas da persistencia via `shouldDehydrateQuery`
+
+**Arquivo: `vite.config.ts`**
+- Alterar o runtimeCaching da API Supabase:
+  - Manter `NetworkFirst` para URLs contendo `/auth/`
+  - Usar `StaleWhileRevalidate` para demais chamadas (`/rest/`, storage queries)
+- Adicionar prefixo de versao nos cacheName (ex: `v1-api-cache`)
+
+**Arquivo: `src/hooks/useBackgroundSync.ts` (novo)**
+- Hook que escuta `connectionRestored` e `online`
+- Invalida queries stale do React Query
+- Processa acoes pendentes do IndexedDB (`offlineActionsDB`)
+- Executa cada acao pendente contra o Supabase e remove do IndexedDB em caso de sucesso
+- Mostra toast ao concluir sync
+
+**Arquivo: `src/App.tsx`**
+- Adicionar `useBackgroundSync()` dentro do `RealtimeProvider`
+
+**Arquivo: `src/hooks/useOnlineStatus.tsx`**
+- Sem alteracoes necessarias (ja dispara `connectionRestored`)
+
+### Resultado Esperado
+
+| Cenario | Antes | Depois |
+|---------|-------|--------|
+| Refresh da pagina | Skeletons por 2-5s | Dados aparecem instantaneamente do cache persistido |
+| Navegacao offline | Tela branca em rotas novas | Dados do cache visivel + banner "offline" |
+| Volta online | Nada acontece | Sync automatico + toast "Dados atualizados" |
+| Novo deploy | Cache pode conflitar | Versao do cache garante limpeza |
+| API lenta | Espera ate 10s (NetworkFirst) | Mostra cache antigo imediatamente (StaleWhileRevalidate) |
