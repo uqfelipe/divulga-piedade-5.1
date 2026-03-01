@@ -7,6 +7,7 @@ import { Auth0Provider, AppState } from "@auth0/auth0-react";
 import { logger } from "@/utils/logger";
 import { persistQueryData } from "@/utils/queryPersistence";
 import { ThemeProvider } from "./components/ThemeProvider";
+import { AuthProvider } from "./contexts/AuthContext";
 import { FavoritesProvider } from "./contexts/FavoritesContext";
 import { CartProvider } from "./contexts/CartContext";
 import { NavigationProvider } from "./contexts/NavigationContext";
