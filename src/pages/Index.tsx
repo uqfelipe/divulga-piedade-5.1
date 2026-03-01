@@ -12,7 +12,8 @@ import LazySection from '../components/common/LazySection';
 import AnimatedSection from '../components/common/AnimatedSection';
 
 import BusinessSection from '../components/home/BusinessSection';
-import DriversSection, { VehicleFilter } from '../components/home/DriversSection';
+
+const DriversSection = lazy(() => import('../components/home/DriversSection'));
 
 const RandomAdvertisement = lazy(() => import('../components/home/RandomAdvertisement'));
 const PharmacyShiftSection = lazy(() => import('../components/home/PharmacyShiftSection'));
