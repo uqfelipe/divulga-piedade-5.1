@@ -26,13 +26,15 @@ export function useBackgroundSync() {
         try {
           await offlineActionsDB.updateAction(action.id, { status: 'syncing' });
 
+          const table = action.table as any;
+
           if (action.action === 'insert') {
-            await supabase.from(action.table).insert(action.data);
+            await supabase.from(table).insert(action.data);
           } else if (action.action === 'update') {
             const { id, ...rest } = action.data;
-            await supabase.from(action.table).update(rest).eq('id', id);
+            await supabase.from(table).update(rest).eq('id', id);
           } else if (action.action === 'delete') {
-            await supabase.from(action.table).delete().eq('id', action.data.id);
+            await supabase.from(table).delete().eq('id', action.data.id);
           }
 
           await offlineActionsDB.removeAction(action.id);
