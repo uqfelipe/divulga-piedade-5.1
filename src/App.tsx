@@ -1,7 +1,9 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
+import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { BrowserRouter } from "react-router-dom";
 import { Auth0Provider, AppState } from "@auth0/auth0-react";
 import { logger } from "@/utils/logger";
@@ -16,35 +18,57 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { OfflineIndicator } from "./components/common/OfflineIndicator";
 import { InstallPrompt } from "./components/pwa/InstallPrompt";
 import { useConsolidatedRealtime } from "./hooks/realtime/useConsolidatedRealtime";
+import { useBackgroundSync } from "./hooks/useBackgroundSync";
 
 const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN;
 const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID;
 
-// Keep callback on the same origin where login started (prevents state/PKCE mismatch)
-// IMPORTANT: no trailing slash — must match exactly what's in Auth0 Allowed Callback URLs
 const getAuth0RedirectUri = () => window.location.origin;
 
-// Use cookies for Auth0 transactions in production to survive tab/redirect issues
 const isProductionDomain = window.location.hostname.endsWith('divulgacaratinga.com');
 const auth0CookieConfig = isProductionDomain
   ? { useCookiesForTransactions: true, cookieDomain: '.divulgacaratinga.com' }
   : {};
 
-// Componente interno que usa o hook consolidado de realtime
+// Versão do cache — incrementar em deploys grandes para limpar cache persistido
+const CACHE_VERSION = 'v1';
+
+// Componente interno que usa hooks de realtime e background sync
 const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   useConsolidatedRealtime();
+  useBackgroundSync();
   return <>{children}</>;
 };
 
-
-// Create a client for React Query with cache limits
+// React Query client
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 5 * 60 * 1000,
-      gcTime: 10 * 60 * 1000,
+      gcTime: 24 * 60 * 60 * 1000, // 24h para persistência
       refetchOnWindowFocus: false,
     },
+  },
+});
+
+// Persistir cache no localStorage para carregamento instantâneo no refresh
+const persister = createSyncStoragePersister({
+  storage: window.localStorage,
+  key: 'divulga-query-cache',
+  throttleTime: 2000, // Throttle writes para performance
+  serialize: (data) => {
+    try {
+      return JSON.stringify(data);
+    } catch {
+      return '';
+    }
+  },
+  deserialize: (data) => {
+    try {
+      return JSON.parse(data);
+    } catch {
+      return {};
+    }
   },
 });
 
@@ -76,12 +100,8 @@ const checkCacheSize = () => {
 
 queryClient.getQueryCache().subscribe(() => checkCacheSize());
 
-/**
- * Main App component that sets up the providers and routing
- */
 const App = () => {
   const onRedirectCallback = (appState?: AppState) => {
-    // Clean up URL after Auth0 callback
     window.history.replaceState({}, document.title, appState?.returnTo || window.location.pathname);
   };
 
@@ -98,7 +118,24 @@ const App = () => {
         onRedirectCallback={onRedirectCallback}
         {...auth0CookieConfig}
       >
-        <QueryClientProvider client={queryClient}>
+        <PersistQueryClientProvider
+          client={queryClient}
+          persistOptions={{
+            persister,
+            maxAge: 24 * 60 * 60 * 1000, // 24h
+            buster: CACHE_VERSION,
+            dehydrateOptions: {
+              shouldDehydrateQuery: (query) => {
+                // Não persistir queries sensíveis ou de autenticação
+                const key = query.queryKey;
+                if (!key || !Array.isArray(key)) return true;
+                const first = String(key[0] ?? '');
+                const sensitive = ['auth', 'session', 'user-role', 'ban-check'];
+                return !sensitive.some(s => first.includes(s));
+              },
+            },
+          }}
+        >
           <ThemeProvider defaultTheme="light" storageKey="divulga-theme">
             <TooltipProvider>
               <Toaster />
@@ -122,7 +159,7 @@ const App = () => {
               </NavigationProvider>
             </TooltipProvider>
           </ThemeProvider>
-        </QueryClientProvider>
+        </PersistQueryClientProvider>
       </Auth0Provider>
     </ErrorBoundary>
   );
