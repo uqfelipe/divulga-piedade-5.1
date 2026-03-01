@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import BottomNavigation from '@/components/BottomNavigation';
+import { useSEO } from '@/hooks/useSEO';
 import Header from '@/components/Header';
 import SearchBar from '@/components/SearchBar';
 import { Badge } from '@/components/ui/badge';
