@@ -67,8 +67,13 @@ export const useHomeData = () => {
     queryFn: async () => {
       const all = await fetchBusinessesData();
       const filtered = all.filter(b => shouldShowByCity((b as any)._rawCity, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod));
-      persistQueryData(cacheKey, filtered);
-      return filtered;
+      // Separate favorites first, shuffle non-favorites, take 4
+      const favs = filtered.filter(b => isFavorite(String(b.id)));
+      const nonFavs = filtered.filter(b => !isFavorite(String(b.id)));
+      const shuffled = [...nonFavs].sort(() => 0.5 - Math.random());
+      const result = [...favs, ...shuffled].slice(0, 4);
+      persistQueryData(cacheKey, result);
+      return result;
     },
     placeholderData: () => getPersistedQueryData<HomeBusinessItem[]>(cacheKey),
     staleTime: 5 * 60 * 1000,

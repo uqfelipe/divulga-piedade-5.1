@@ -148,7 +148,7 @@ export default function Router() {
   }
   
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <AnimatePresence mode="sync" initial={false}>
       <Routes location={location} key={location.pathname}>
         <Route path="/banido" element={<Suspense fallback={<LoadingScreen />}><Banned /></Suspense>} />
         <Route path="/manutencao" element={<Suspense fallback={<LoadingScreen />}><Maintenance /></Suspense>} />
