@@ -1,48 +1,72 @@
 
-## Persistencia do carrinho com localStorage (separado por loja)
 
-### Estrutura de dados no localStorage
+# Corrigir Erro Soft 404 no Google Search Console
 
-Chave: `divulga-carts`
-Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
+## Problema
+
+O Google esta reportando "Erro soft 404" para 3 paginas: `/all-businesses`, `/all-services` e `/all-users`. Isso acontece porque o Googlebot rastreia essas paginas e ve apenas um `<div id="root"></div>` vazio -- todo o conteudo e carregado via JavaScript. Enquanto os dados carregam, o Google ve apenas skeletons (loading), interpreta como pagina sem conteudo e marca como "soft 404".
+
+Alem disso, a pagina `AllServices` nao tem o hook `useSEO`, entao suas meta tags nunca sao atualizadas.
+
+## Correcoes
+
+### 1. Adicionar `useSEO` na pagina AllServices
+
+A pagina `/all-services` e a unica das 3 que nao chama `useSEO()`. Sem isso, o Google ve meta tags genericas da homepage em vez de meta tags especificas da pagina de servicos.
+
+**Arquivo:** `src/pages/AllServices.tsx`
+- Importar e chamar `useSEO` com titulo "Todos os Servicos", descricao relevante e URL `/all-services`
+
+### 2. Adicionar conteudo `<noscript>` no index.html
+
+Adicionar um bloco `<noscript>` dentro do `<body>` com conteudo HTML estatico descrevendo as principais paginas do site. Isso garante que crawlers que nao executam JavaScript (ou que falham ao executar) vejam conteudo real em vez de uma pagina vazia.
+
+**Arquivo:** `index.html`
+- Adicionar `<noscript>` com titulo, descricao do site e links para as paginas principais (comercios, servicos, usuarios, noticias, etc.)
+
+### 3. Adicionar conteudo pre-renderizado visivel antes do JavaScript
+
+Adicionar um bloco de HTML estatico dentro do `<div id="root">` que sera exibido antes do React montar e sera automaticamente substituido quando a app carregar. Isso da ao Googlebot conteudo real para indexar mesmo se o JS demorar ou falhar.
+
+**Arquivo:** `index.html`
+- Dentro de `<div id="root">`, adicionar HTML estatico com:
+  - Titulo "Divulga Caratinga"
+  - Descricao da plataforma
+  - Links navegaveis para `/all-businesses`, `/all-services`, `/all-users`, `/news`, `/sell-items`, `/essencial`
+  - Texto semantico descrevendo cada secao
+- Esse conteudo sera **automaticamente removido** quando o React montar (React substitui o innerHTML do root)
+
+### 4. Atualizar o sitemap.xml com o dominio correto
+
+O CSV mostra URLs com `divulgapiedade.com` mas o sitemap.xml usa `divulgacaratinga.com`. Se o projeto tambem roda em `divulgapiedade.com`, o sitemap precisa usar o dominio correto. Caso contrario, nenhuma alteracao e necessaria no sitemap.
+
+## Detalhes tecnicos
+
+### Por que soft 404 acontece em SPAs?
 
 ```text
-{
-  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
-  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
-}
+1. Googlebot acessa /all-businesses
+2. Servidor retorna index.html com <div id="root"></div> (vazio)
+3. JavaScript carrega e faz fetch() ao Supabase
+4. Enquanto carrega, pagina mostra skeletons (sem conteudo real)
+5. Google pode nao esperar o JS terminar -> ve pagina "vazia"
+6. Google classifica como "soft 404" (pagina existe mas sem conteudo)
 ```
 
-### Mudancas
+### Solucao: conteudo estatico dentro do root
 
-**`src/contexts/CartContext.tsx`**
+```text
+1. Googlebot acessa /all-businesses
+2. Servidor retorna index.html com conteudo HTML real dentro de <div id="root">
+3. Googlebot ve titulo, descricao e links -> conteudo real = nao e soft 404
+4. Quando JS carrega, React substitui o conteudo estatico pela app dinamica
+5. Usuario normal nunca ve o conteudo estatico (JS carrega rapido)
+```
 
-1. Criar funcoes auxiliares para ler/salvar no localStorage:
-   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
-   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
+### Arquivos alterados
 
-2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+| Arquivo | Alteracao |
+|---------|-----------|
+| `index.html` | Adicionar conteudo estatico dentro do root + bloco noscript |
+| `src/pages/AllServices.tsx` | Adicionar hook useSEO com meta tags da pagina |
 
-3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
-
-4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
-
-5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
-
-6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
-
-7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
-
-**`src/pages/BusinessProfile.tsx`**
-- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
-
-**`src/pages/ProductDetail.tsx`**
-- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
-
-**`src/utils/cleanLogout.ts`**
-- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
-
-### Comportamento esperado
-- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
-- Recarregar a pagina: itens do carrinho persistem
-- Fazer logout: todos os carrinhos sao limpos
