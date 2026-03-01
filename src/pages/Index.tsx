@@ -87,6 +87,17 @@ const Index = () => {
             <SellItemsSection />
           </LazySection>
         </AnimatedSection>
+
+        {/* Footer with SEO links */}
+        <footer className="mt-8 mb-6 pt-6 border-t border-border/50">
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            <a href="/about" className="hover:text-primary transition-colors">Sobre</a>
+            <a href="/politica-de-privacidade" className="hover:text-primary transition-colors">Privacidade</a>
+            <a href="/termos-de-uso" className="hover:text-primary transition-colors">Termos de Uso</a>
+            <a href="/essencial" className="hover:text-primary transition-colors">Essencial</a>
+          </div>
+          <p className="text-center text-[11px] text-muted-foreground/60 mt-3">© 2026 Divulga Caratinga</p>
+        </footer>
       </main>
       <ScrollToTop />
       <BottomNavigation />
