@@ -343,7 +343,7 @@ const CreateSellItem: React.FC = () => {
       <ElegantAlert
         isOpen={showConfirmAlert}
         onClose={() => setShowConfirmAlert(false)}
-        onConfirm={() => { setShowConfirmAlert(false); if (pendingFormData) submitHandler.onSubmit(pendingFormData); }}
+        onConfirm={() => { setShowConfirmAlert(false); if (pendingFormData) submitHandler.onSubmit(pendingFormData as any); }}
         type="confirm"
         title="Conferir anúncio"
         message={pendingFormData ? `Título: ${pendingFormData.title}\nPreço: ${pendingFormData.itemType === 'donate' ? 'Doação' : `R$ ${pendingFormData.price || 0}`}\nLocal: ${pendingFormData.location}\nImagens: ${imageSelection.totalImages}\n\nTudo certo para prosseguir?` : ''}
