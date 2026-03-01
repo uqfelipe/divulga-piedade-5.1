@@ -121,27 +121,20 @@ export const MaintenanceProvider = ({ children }: MaintenanceProviderProps) => {
 
     fetchSettings();
 
-    const channel = supabase
-      .channel('app-settings-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'app_settings',
-        },
-        (payload) => {
-          if (payload.new) {
-            const newSettings = payload.new as AppSettings;
-            setSettings(newSettings);
-            setCachedSettings(newSettings);
-          }
-        }
-      )
-      .subscribe();
+    // Listen for realtime updates via custom event dispatched by useConsolidatedRealtime
+    const handleSettingsUpdate = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail) {
+        const newSettings = detail as AppSettings;
+        setSettings(newSettings);
+        setCachedSettings(newSettings);
+      }
+    };
+
+    window.addEventListener('app-settings-updated', handleSettingsUpdate);
 
     return () => {
-      supabase.removeChannel(channel);
+      window.removeEventListener('app-settings-updated', handleSettingsUpdate);
     };
   }, []);
 

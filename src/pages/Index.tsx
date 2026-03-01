@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState, type ComponentProps } from 'react';
 import Header from '../components/Header';
 import SearchBar from '../components/SearchBar';
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,7 +12,8 @@ import LazySection from '../components/common/LazySection';
 import AnimatedSection from '../components/common/AnimatedSection';
 
 import BusinessSection from '../components/home/BusinessSection';
-import DriversSection, { VehicleFilter } from '../components/home/DriversSection';
+
+const DriversSection = lazy(() => import('../components/home/DriversSection'));
 
 const RandomAdvertisement = lazy(() => import('../components/home/RandomAdvertisement'));
 const PharmacyShiftSection = lazy(() => import('../components/home/PharmacyShiftSection'));
@@ -22,6 +23,7 @@ const NewsSection = lazy(() => import('../components/home/NewsSection'));
 const SellItemsSection = lazy(() => import('../components/home/SellItemsSection'));
 
 const Index = () => {
+type VehicleFilter = 'all' | 'Carro' | 'Moto' | 'Caminhão' | 'Van';
   const [vehicleFilter, setVehicleFilter] = useState<VehicleFilter>('all');
   const { user } = useAuth();
   const { avatarUrl } = useUserAvatar(user?.id);
@@ -68,7 +70,11 @@ const Index = () => {
           </Suspense>
         </AnimatedSection>
         <AnimatedSection>
-          <DriversSection vehicleFilter={vehicleFilter} setVehicleFilter={setVehicleFilter} />
+          <LazySection minHeight="280px" className="mb-6">
+            <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+              <DriversSection vehicleFilter={vehicleFilter} setVehicleFilter={setVehicleFilter} />
+            </Suspense>
+          </LazySection>
         </AnimatedSection>
         {user && (
           <AnimatedSection>

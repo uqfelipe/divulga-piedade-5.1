@@ -1,51 +1,48 @@
 
-# Otimizar carregamento inicial da pagina
+## Persistencia do carrinho com localStorage (separado por loja)
 
-## Problemas identificados
+### Estrutura de dados no localStorage
 
-### 1. BusinessSection busca dados duplicados
-O `BusinessSection` recebe `businesses` via props do `useHomeData`, mas **ignora esses dados** e faz sua propria query no `useEffect` (linhas 43-100). Isso causa duas requests identicas ao Supabase no carregamento inicial.
+Chave: `divulga-carts`
+Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
 
-### 2. DriversSection e importado de forma sincrona
-No `Index.tsx`, `BusinessSection` e `DriversSection` sao importados com `import` estatico, enquanto todas as outras secoes usam `lazy()`. Isso forca o bundle dessas secoes a carregar no chunk principal.
+```text
+{
+  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
+  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
+}
+```
 
-### 3. AnimatePresence com mode="wait" bloqueia renderizacao
-No router (`routes/index.tsx` linha 151), `AnimatePresence mode="wait"` faz com que a pagina nova so comece a renderizar apos a animacao de saida da pagina anterior terminar, adicionando ~300ms ao tempo percebido.
+### Mudancas
 
-### 4. MaintenanceContext abre canal realtime separado
-O `MaintenanceContext` cria seu proprio canal de realtime para `app_settings` (linhas 124-141), alem do canal consolidado em `useConsolidatedRealtime`. Sao dois canais WebSocket abertos simultaneamente.
+**`src/contexts/CartContext.tsx`**
 
-## Mudancas planejadas
+1. Criar funcoes auxiliares para ler/salvar no localStorage:
+   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
+   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
 
-### Tarefa 1: Eliminar fetch duplicado no BusinessSection
-- Remover o `useEffect` com `fetchRealBusinesses` do `BusinessSection.tsx`
-- Usar diretamente os dados recebidos via props (`businesses`)
-- Atualizar `useHomeData` para incluir a logica de ordenacao (favoritos primeiro) e filtro `oculto`
-- Resultado: **1 request a menos ao Supabase** no carregamento da home
+2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
 
-### Tarefa 2: Tornar DriversSection lazy
-- No `Index.tsx`, trocar o import estatico de `DriversSection` por `lazy()`
-- Envolve-lo em `LazySection` como as demais secoes
-- Resultado: **chunk menor** para o carregamento inicial
+3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
 
-### Tarefa 3: Remover AnimatePresence mode="wait"
-- No `routes/index.tsx`, mudar `AnimatePresence mode="wait"` para `AnimatePresence mode="sync"` ou simplesmente remover o `mode`
-- Isso permite que a nova pagina comece a renderizar imediatamente em vez de esperar a animacao de saida
-- Resultado: **~300ms a menos** no tempo percebido de navegacao
+4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
 
-### Tarefa 4: Mover realtime do MaintenanceContext para o canal consolidado
-- Remover o canal `app-settings-changes` do `MaintenanceContext.tsx`
-- Adicionar listener para `app_settings` no `useConsolidatedRealtime.ts`, disparando um evento customizado ou invalidando uma query
-- Converter `MaintenanceContext` para usar `useQuery` em vez de estado manual, permitindo invalidacao via realtime consolidado
-- Resultado: **1 canal WebSocket a menos**
+5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
 
-### Tarefa 5: Lazy load do framer-motion no AnimatedSection
-- Substituir o import direto de `motion` por CSS transitions simples (opacity + transform) no `AnimatedSection`
-- O componente ja usa `useInView` do `react-intersection-observer`, entao basta trocar o `motion.div` por uma `div` com classes CSS condicionais
-- Resultado: **framer-motion sai do chunk critico** da home (so carrega quando uma pagina com AnimatedPage for acessada)
+6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
 
-## Resumo de impacto
-- 1 request Supabase eliminada (BusinessSection)
-- 1 canal WebSocket eliminado (MaintenanceContext)
-- Chunk inicial menor (DriversSection lazy + framer-motion removido do AnimatedSection)
-- Navegacao mais rapida (sem AnimatePresence blocking)
+7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+
+**`src/pages/BusinessProfile.tsx`**
+- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+
+**`src/pages/ProductDetail.tsx`**
+- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+
+**`src/utils/cleanLogout.ts`**
+- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+
+### Comportamento esperado
+- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
+- Recarregar a pagina: itens do carrinho persistem
+- Fazer logout: todos os carrinhos sao limpos

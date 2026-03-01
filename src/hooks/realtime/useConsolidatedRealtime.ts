@@ -103,6 +103,18 @@ export function useConsolidatedRealtime() {
       }
     );
 
+    // App settings changes - dispatch custom event for MaintenanceContext
+    channel.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'app_settings' },
+      (payload) => {
+        logger.log('App settings change:', payload.eventType);
+        if (payload.new) {
+          window.dispatchEvent(new CustomEvent('app-settings-updated', { detail: payload.new }));
+        }
+      }
+    );
+
     // Drivers changes - debounce 500ms
     channel.on(
       'postgres_changes',

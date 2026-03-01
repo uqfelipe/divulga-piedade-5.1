@@ -26,7 +26,8 @@ const fetchBusinessesData = async (): Promise<(HomeBusinessItem & { _rawCity?: u
   const { data: businessData, error: businessError } = await supabase
     .from('business_profiles_public')
     .select('*, city')
-    .limit(10);
+    .or('oculto.is.null,oculto.eq.false')
+    .limit(20);
   
   if (businessError) throw businessError;
   
@@ -50,9 +51,7 @@ const fetchBusinessesData = async (): Promise<(HomeBusinessItem & { _rawCity?: u
     };
   });
   
-  // Shuffle and take 4 random businesses
-  const shuffled = [...businessesWithRatings].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, 4);
+  return businessesWithRatings;
 };
 
 export const useHomeData = () => {
@@ -68,8 +67,13 @@ export const useHomeData = () => {
     queryFn: async () => {
       const all = await fetchBusinessesData();
       const filtered = all.filter(b => shouldShowByCity((b as any)._rawCity, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod));
-      persistQueryData(cacheKey, filtered);
-      return filtered;
+      // Separate favorites first, shuffle non-favorites, take 4
+      const favs = filtered.filter(b => isFavorite(String(b.id)));
+      const nonFavs = filtered.filter(b => !isFavorite(String(b.id)));
+      const shuffled = [...nonFavs].sort(() => 0.5 - Math.random());
+      const result = [...favs, ...shuffled].slice(0, 4);
+      persistQueryData(cacheKey, result);
+      return result;
     },
     placeholderData: () => getPersistedQueryData<HomeBusinessItem[]>(cacheKey),
     staleTime: 5 * 60 * 1000,
