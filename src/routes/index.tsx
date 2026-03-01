@@ -95,6 +95,7 @@ const Admin = lazyWithRetry(() => import('../pages/Admin'));
 const AdminDriverForm = lazyWithRetry(() => import('../pages/AdminDriverForm'));
 const Banned = lazyWithRetry(() => import('../pages/Banned'));
 const ResetPassword = lazyWithRetry(() => import('../pages/ResetPassword'));
+const About = lazyWithRetry(() => import('../pages/About'));
 
 // Protected route wrapper - redirects to login page for Auth0
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
