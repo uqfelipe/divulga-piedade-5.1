@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Label } from "@/components/ui/label";
 import { MapPin, ChevronDown, Check } from "lucide-react";
 
-const AVAILABLE_CITIES = ["Caratinga", "Pederneira"] as const;
+const AVAILABLE_CITIES = ["Caratinga", "Piedade de Caratinga"] as const;
 
 interface CityMultiSelectProps {
   value: string[];

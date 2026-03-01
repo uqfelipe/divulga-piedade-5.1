@@ -1,6 +1,6 @@
 /**
  * Helpers para manipulação do campo city (jsonb array no banco).
- * O banco armazena city como jsonb: ["Caratinga", "Pederneira"]
+ * O banco armazena city como jsonb: ["Caratinga", "Piedade de Caratinga"]
  */
 
 /** Converte o valor vindo do banco (jsonb) em string[] */
