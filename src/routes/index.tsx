@@ -201,6 +201,7 @@ export default function Router() {
         <Route path="/termos-de-uso" element={<Suspense fallback={<LoadingScreen />}><TermsOfUse /></Suspense>} />
         <Route path="/termos-uso" element={<Navigate to="/termos-de-uso" replace />} />
         <Route path="/install" element={<Suspense fallback={<LoadingScreen />}><Install /></Suspense>} />
+        <Route path="/about" element={<Suspense fallback={<LoadingScreen />}><About /></Suspense>} />
         <Route path="/install" element={<Suspense fallback={<LoadingScreen />}><Install /></Suspense>} />
         <Route path="/admin" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><Admin /></Suspense></ProtectedRoute>} />
         <Route path="/admin/drivers/new" element={<ProtectedRoute><Suspense fallback={<LoadingScreen />}><AdminDriverForm /></Suspense></ProtectedRoute>} />
