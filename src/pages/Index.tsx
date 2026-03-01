@@ -70,7 +70,11 @@ type VehicleFilter = 'all' | 'Carro' | 'Moto' | 'Caminhão' | 'Van';
           </Suspense>
         </AnimatedSection>
         <AnimatedSection>
-          <DriversSection vehicleFilter={vehicleFilter} setVehicleFilter={setVehicleFilter} />
+          <LazySection minHeight="280px" className="mb-6">
+            <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+              <DriversSection vehicleFilter={vehicleFilter} setVehicleFilter={setVehicleFilter} />
+            </Suspense>
+          </LazySection>
         </AnimatedSection>
         {user && (
           <AnimatedSection>
