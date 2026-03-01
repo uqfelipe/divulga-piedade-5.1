@@ -1,7 +1,11 @@
 import React, { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigation } from '../contexts/NavigationContext';
-import { pageTransitionConfig } from '../config/animations';
+const pageTransitionConfig = {
+  duration: 0.3,
+  stiffness: 300,
+  damping: 30,
+};
 
 interface AnimatedPageProps {
   children: ReactNode;
