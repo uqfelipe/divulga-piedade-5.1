@@ -26,7 +26,8 @@ const fetchBusinessesData = async (): Promise<(HomeBusinessItem & { _rawCity?: u
   const { data: businessData, error: businessError } = await supabase
     .from('business_profiles_public')
     .select('*, city')
-    .limit(10);
+    .or('oculto.is.null,oculto.eq.false')
+    .limit(20);
   
   if (businessError) throw businessError;
   
@@ -50,9 +51,7 @@ const fetchBusinessesData = async (): Promise<(HomeBusinessItem & { _rawCity?: u
     };
   });
   
-  // Shuffle and take 4 random businesses
-  const shuffled = [...businessesWithRatings].sort(() => 0.5 - Math.random());
-  return shuffled.slice(0, 4);
+  return businessesWithRatings;
 };
 
 export const useHomeData = () => {
