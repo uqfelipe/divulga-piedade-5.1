@@ -66,6 +66,13 @@ const ServiceCategory: React.FC<ServiceCategoryProps> = ({ icon, label, count, o
 const AllServices: React.FC = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState<string>('');
+
+  useSEO({
+    title: 'Todos os Serviços',
+    description: 'Encontre todos os serviços disponíveis em Caratinga, Minas Gerais. Comércio local, alimentação, saúde, beleza, construção, educação e muito mais.',
+    keywords: 'serviços caratinga, comércio local, alimentação, saúde, beleza, construção, educação, caratinga minas gerais',
+    url: '/all-services',
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [filteredCategories, setFilteredCategories] = useState<any[]>([]);
 
