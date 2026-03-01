@@ -23,6 +23,7 @@ const NewsSection = lazy(() => import('../components/home/NewsSection'));
 const SellItemsSection = lazy(() => import('../components/home/SellItemsSection'));
 
 const Index = () => {
+type VehicleFilter = 'all' | 'Carro' | 'Moto' | 'Caminhão' | 'Van';
   const [vehicleFilter, setVehicleFilter] = useState<VehicleFilter>('all');
   const { user } = useAuth();
   const { avatarUrl } = useUserAvatar(user?.id);
