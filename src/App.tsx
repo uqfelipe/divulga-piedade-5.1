@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { Auth0Provider, AppState } from "@auth0/auth0-react";
 import { logger } from "@/utils/logger";
+import { persistQueryData } from "@/utils/queryPersistence";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { AuthProvider } from "./contexts/AuthContext";
 import { FavoritesProvider } from "./contexts/FavoritesContext";
@@ -75,6 +76,14 @@ const checkCacheSize = () => {
 };
 
 queryClient.getQueryCache().subscribe(() => checkCacheSize());
+
+// Persist key queries to localStorage for instant reload
+const PERSIST_KEYS = ['home-businesses', 'news', 'sell-items', 'drivers'];
+queryClient.getQueryCache().subscribe(({ query }) => {
+  if (query?.state?.data && PERSIST_KEYS.some(k => query.queryKey[0] === k)) {
+    persistQueryData(String(query.queryKey[0]), query.state.data);
+  }
+});
 
 /**
  * Main App component that sets up the providers and routing

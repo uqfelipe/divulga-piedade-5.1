@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
@@ -7,6 +7,7 @@ import { isBusinessOpen } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { useUserCityContext } from '@/hooks/useUserCityContext';
 import { shouldShowByCity } from '@/utils/cityFilter';
+import { persistQueryData, getPersistedQueryData } from '@/utils/queryPersistence';
 
 export interface HomeBusinessItem {
   id: number;
@@ -60,12 +61,17 @@ export const useHomeData = () => {
   const { toast } = useToast();
   const cityCtx = useUserCityContext();
 
+  const cacheKey = `home-businesses-${JSON.stringify(cityCtx.userCities)}`;
+
   const { data: businesses = [], isLoading: isLoadingBusinesses } = useQuery({
     queryKey: ['home-businesses', cityCtx.userCities, cityCtx.isAdminOrMod],
     queryFn: async () => {
       const all = await fetchBusinessesData();
-      return all.filter(b => shouldShowByCity((b as any)._rawCity, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod));
+      const filtered = all.filter(b => shouldShowByCity((b as any)._rawCity, cityCtx.userCities, cityCtx.userId, cityCtx.isAdminOrMod));
+      persistQueryData(cacheKey, filtered);
+      return filtered;
     },
+    placeholderData: () => getPersistedQueryData<HomeBusinessItem[]>(cacheKey),
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });
