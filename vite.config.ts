@@ -132,7 +132,7 @@ export default defineConfig(({ mode }) => ({
             urlPattern: /^https:\/\/.*supabase\.co\/storage\/.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'supabase-storage-cache',
+              cacheName: 'v1-supabase-storage-cache',
               expiration: {
                 maxEntries: 200,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
