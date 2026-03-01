@@ -174,7 +174,7 @@ export default defineConfig(({ mode }) => ({
             urlPattern: /^https:\/\/i\.ibb\.co\/.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'imgbb-cache',
+              cacheName: 'v1-imgbb-cache',
               expiration: {
                 maxEntries: 200,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
