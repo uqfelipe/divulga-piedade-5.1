@@ -1,48 +1,42 @@
 
-## Persistencia do carrinho com localStorage (separado por loja)
+## Melhorar a Transicao de Pagina ao Atualizar
 
-### Estrutura de dados no localStorage
+### Problema Atual
+Quando a pagina e atualizada (refresh), o `LoadingScreen` aparece de forma abrupta (skeletons sem animacao) e a transicao para o conteudo real e instantanea, sem suavidade. O `AnimatedPage` so anima navegacoes internas (slide left/right), nao o carregamento inicial.
 
-Chave: `divulga-carts`
-Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
+### Solucao
 
+Melhorar a experiencia em 3 frentes:
+
+**1. Animar o LoadingScreen com fade-in**
+- Adicionar animacao de entrada suave (`animate-fade-in`) ao `LoadingScreen` para que os skeletons aparecam gradualmente em vez de piscar na tela.
+- Adicionar animacao de pulso sutil nos skeletons para dar feedback visual de carregamento ativo.
+
+**2. Animar a transicao do conteudo carregado (fade-in)**
+- No `AnimatedPage`, quando `direction === 'none'` (refresh/carregamento inicial), usar um fade-in com leve scale em vez de aparecer instantaneamente (`center` sem animacao).
+- Criar uma variante `fadeIn` que faz `opacity: 0 -> 1` com `scale: 0.98 -> 1` para uma entrada elegante.
+
+**3. Adicionar splash visual no index.html**
+- Substituir o conteudo estatico do `<div id="root">` por um mini splash screen com o logo/nome "Divulga Caratinga" centralizado e uma animacao CSS pura de fade/pulse, que sera substituido automaticamente quando o React montar.
+
+---
+
+### Detalhes Tecnicos
+
+**`src/components/common/LoadingScreen.tsx`**
+- Envolver o container principal com classes `animate-fade-in` do Tailwind.
+- Adicionar `animate-pulse` nos grupos de skeletons com delays escalonados para um efeito cascata.
+
+**`src/components/AnimatedPage.tsx`**
+- Adicionar variante `fadeIn` aos variants:
 ```text
-{
-  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
-  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
-}
+fadeIn: { opacity: 0, scale: 0.98 }
 ```
+- Alterar `getInitialState()` para retornar `'fadeIn'` quando `direction === 'none'` (em vez de `'center'`, que pula a animacao).
 
-### Mudancas
-
-**`src/contexts/CartContext.tsx`**
-
-1. Criar funcoes auxiliares para ler/salvar no localStorage:
-   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
-   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
-
-2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
-
-3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
-
-4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
-
-5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
-
-6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
-
-7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
-
-**`src/pages/BusinessProfile.tsx`**
-- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
-
-**`src/pages/ProductDetail.tsx`**
-- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
-
-**`src/utils/cleanLogout.ts`**
-- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
-
-### Comportamento esperado
-- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
-- Recarregar a pagina: itens do carrinho persistem
-- Fazer logout: todos os carrinhos sao limpos
+**`index.html`**
+- Substituir o conteudo SEO visivel dentro de `<div id="root">` por um splash centralizado com CSS inline:
+  - Logo/nome "Divulga Caratinga" centralizado vertical e horizontalmente
+  - Animacao CSS `@keyframes` de pulse no nome
+  - Fundo usando a cor do tema (`#04ABD0` claro ou neutro)
+  - Manter o bloco `<noscript>` com os links SEO intacto
