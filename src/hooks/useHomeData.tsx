@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFavorites } from '@/contexts/FavoritesContext';
@@ -7,6 +7,7 @@ import { isBusinessOpen } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { useUserCityContext } from '@/hooks/useUserCityContext';
 import { shouldShowByCity } from '@/utils/cityFilter';
+import { persistQueryData, getPersistedQueryData } from '@/utils/queryPersistence';
 
 export interface HomeBusinessItem {
   id: number;
