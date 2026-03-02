@@ -10,6 +10,7 @@ import { useSEO } from '@/hooks/useSEO';
 import { useHomeData } from '@/hooks/useHomeData';
 import LazySection from '../components/common/LazySection';
 import AnimatedSection from '../components/common/AnimatedSection';
+import { InstallPrompt } from '../components/pwa/InstallPrompt';
 
 import BusinessSection from '../components/home/BusinessSection';
 
@@ -105,6 +106,7 @@ type VehicleFilter = 'all' | 'Carro' | 'Moto' | 'Caminhão' | 'Van';
           <p className="text-center text-[11px] text-muted-foreground/60 mt-3">© 2026 Divulga Caratinga</p>
         </footer>
       </main>
+      <InstallPrompt />
       <ScrollToTop />
       <BottomNavigation />
     </div>
