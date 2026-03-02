@@ -104,10 +104,10 @@
     --sidebar-foreground: 0 0% 98%;
     --sidebar-primary: 0 0% 98%;
     --sidebar-primary-foreground: 240 5.9% 10%;
-    --sidebar-accent: 214 30% 18%;
-    --sidebar-accent-foreground: 214 70% 75%;
+    --sidebar-accent: 162 30% 18%;
+    --sidebar-accent-foreground: 162 70% 75%;
     --sidebar-border: 240 5% 18%;
-    --sidebar-ring: 214 50% 60%;
+    --sidebar-ring: 162 50% 60%;
 
     /* Divulga brand colors - dark mode */
     --divulga-light: 214 50% 20%;
