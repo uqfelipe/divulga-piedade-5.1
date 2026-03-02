@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => ({
         short_name: 'Divulga Caratinga',
         description: 'A plataforma digital de Piedade de Caratinga - Comércios, Notícias, Motoristas e muito mais!',
         theme_color: '#04ABD0',
-        background_color: '#0a0a0a',
+        background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait',
         scope: '/',
