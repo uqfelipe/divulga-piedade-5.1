@@ -10,6 +10,7 @@ import { useSEO } from '@/hooks/useSEO';
 import { useHomeData } from '@/hooks/useHomeData';
 import LazySection from '../components/common/LazySection';
 import AnimatedSection from '../components/common/AnimatedSection';
+import { InstallPrompt } from '../components/pwa/InstallPrompt';
 
 import BusinessSection from '../components/home/BusinessSection';
 
