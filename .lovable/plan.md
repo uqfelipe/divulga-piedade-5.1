@@ -1,45 +1,48 @@
 
-# Alterar tema de azul para verde (#00C98D)
+## Persistencia do carrinho com localStorage (separado por loja)
 
-## Cor alvo
-`#00C98D` = HSL `162 100% 39%` (verde esmeralda)
+### Estrutura de dados no localStorage
 
-## Arquivos a modificar
+Chave: `divulga-carts`
+Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
 
-### 1. `src/index.css` - Variáveis CSS (principal)
+```text
+{
+  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
+  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
+}
+```
 
-**Modo claro (:root):**
-- `--primary`: `214 89% 52%` → `162 100% 39%`
-- `--ring`: `214 89% 52%` → `162 100% 39%`
-- `--accent`: `214 70% 93%` → `162 70% 93%`
-- `--accent-foreground`: `214 70% 35%` → `162 70% 25%`
-- `--sidebar-accent`: `214 70% 93%` → `162 70% 93%`
-- `--sidebar-accent-foreground`: `214 70% 35%` → `162 70% 25%`
-- `--sidebar-ring`: `214 89% 52%` → `162 100% 39%`
-- `--chart-1`: `214 89% 52%` → `162 100% 39%`
-- `--divulga-light`: `214 70% 93%` → `162 70% 93%`
-- `--divulga-cyan`: `214 89% 52%` → `162 100% 39%`
-- `--divulga-blue`: `214 70% 35%` → `162 70% 25%`
+### Mudancas
 
-**Modo escuro (.dark):**
-- `--primary`: `214 89% 58%` → `162 90% 45%`
-- `--ring`: `214 80% 60%` → `162 80% 50%`
-- `--accent`: `214 30% 18%` → `162 30% 18%`
-- `--accent-foreground`: `214 70% 75%` → `162 70% 75%`
-- `--sidebar-accent`: `214 30% 18%` → `162 30% 18%`
-- `--sidebar-accent-foreground`: `214 70% 75%` → `162 70% 75%`
-- `--sidebar-ring`: `214 50% 60%` → `162 50% 60%`
-- `--chart-1`: `214 89% 58%` → `162 90% 45%`
-- `--divulga-light`: `214 50% 20%` → `162 50% 20%`
-- `--divulga-cyan`: `214 89% 58%` → `162 90% 45%`
-- `--divulga-blue`: `214 70% 45%` → `162 70% 35%`
+**`src/contexts/CartContext.tsx`**
 
-### 2. `index.html` - Meta theme-color e spinner
-- `theme-color` de `#04ABD0` → `#00C98D`
-- Cor do spinner `border-top-color` de `#04ABD0` → `#00C98D`
+1. Criar funcoes auxiliares para ler/salvar no localStorage:
+   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
+   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
 
-### 3. `vite.config.ts` - PWA theme_color
-- `theme_color` de `#04ABD0` → `#00C98D`
+2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
 
-## Resultado
-Toda a interface (botões, links, badges, spinner de loading, barra de status do PWA) passará de azul para verde esmeralda, mantendo a mesma estrutura e sem necessidade de alterar componentes individuais.
+3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+
+4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+
+5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+
+6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+
+7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+
+**`src/pages/BusinessProfile.tsx`**
+- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+
+**`src/pages/ProductDetail.tsx`**
+- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+
+**`src/utils/cleanLogout.ts`**
+- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+
+### Comportamento esperado
+- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
+- Recarregar a pagina: itens do carrinho persistem
+- Fazer logout: todos os carrinhos sao limpos
