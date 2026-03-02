@@ -121,7 +121,7 @@ const App = () => {
                           <RealtimeProvider>
                             <AppRoutes />
                             <OfflineIndicator />
-                            <InstallPrompt />
+                            
                           </RealtimeProvider>
                         </CartProvider>
                       </FavoritesProvider>
