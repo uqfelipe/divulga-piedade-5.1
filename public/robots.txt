@@ -38,19 +38,22 @@ Crawl-delay: 1
 # Páginas protegidas/privadas (não indexar)
 Disallow: /profile
 Disallow: /edit-profile
-Disallow: /favorites
-Disallow: /notifications
-Disallow: /create-post
 Disallow: /create-sell-item
-Disallow: /edit-post
-Disallow: /edit-sell-item
-Disallow: /my-posts
+Disallow: /sell-items/*/edit
 Disallow: /my-sell-items
 Disallow: /complete-profile
 Disallow: /complete-sell-profile
-Disallow: /debug/
+Disallow: /complete-social-profile
+Disallow: /gerenciar-loja
+Disallow: /verificado-pagamento
+Disallow: /sell-item-payment
+Disallow: /anunciar-promocao
+Disallow: /admin
 Disallow: /manutencao
-Disallow: /storage-debug
+Disallow: /banido
 
-# Sitemap Dinâmico (principal - atualizado em tempo real)
+# Sitemap Dinâmico
 Sitemap: https://divulgacaratinga.com/sitemap.xml
+
+# Sitemap Dinâmico (conteúdo do banco de dados)
+Sitemap: https://divulgacaratinga.com/dynamic-sitemap.xml
