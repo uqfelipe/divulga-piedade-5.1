@@ -1,48 +1,78 @@
 
-## Persistencia do carrinho com localStorage (separado por loja)
+# Notificacoes em Cache Local (localStorage) com Limpeza Automatica do Banco
 
-### Estrutura de dados no localStorage
+## Resumo
 
-Chave: `divulga-carts`
-Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
+Mover o gerenciamento de notificacoes para localStorage no dispositivo do usuario. O banco de dados continua sendo usado apenas como canal de broadcast temporario (necessario para Realtime funcionar), mas com limpeza automatica. Todas as acoes do usuario (ler, deletar) acontecem apenas no localStorage, sem escrever no banco.
+
+## Como vai funcionar
 
 ```text
-{
-  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
-  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
-}
+Admin/Sistema --> INSERT no banco --> Realtime --> Cliente recebe
+                                                       |
+                                                       v
+                                                  localStorage
+                                                  (permanente)
+                                                       |
+                                          Usuario le/deleta aqui
+                                          (sem tocar no banco)
+
+Banco: limpeza automatica de notificacoes > 7 dias
 ```
 
-### Mudancas
+## Arquivos a modificar
 
-**`src/contexts/CartContext.tsx`**
+### 1. `src/hooks/useNotifications.tsx` - Reescrita completa
 
-1. Criar funcoes auxiliares para ler/salvar no localStorage:
-   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
-   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
+**Novo fluxo:**
+- No primeiro load, busca notificacoes do banco (para pegar as que chegaram enquanto estava offline)
+- Faz merge com o que ja esta no localStorage (evita duplicatas pelo `id`)
+- Salva tudo no localStorage
+- Todas as acoes (marcar como lida, deletar, deletar todas) operam APENAS no localStorage
+- Realtime continua funcionando: quando chega nova notificacao via postgres_changes, adiciona ao localStorage e mostra toast
+- Limite de 100 notificacoes no localStorage (as mais antigas sao descartadas)
 
-2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+**Resultado:** Zero escritas no banco para acoes do usuario. Notificacoes persistem entre sessoes no dispositivo.
 
-3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+### 2. `src/pages/Notifications.tsx` - Ajuste minimo
 
-4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+- Nenhuma mudanca estrutural necessaria, pois ja consome o hook `useNotifications`
+- O hook continua retornando a mesma interface (`notifications`, `unreadCount`, `markAsRead`, `deleteNotification`, etc.)
 
-5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+### 3. `src/components/admin/AdminPushNotifications.tsx` - Sem mudanca
 
-6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+- Admin continua inserindo no banco (necessario para Realtime broadcast)
+- O historico do admin continua lendo do banco (apenas para referencia do admin)
 
-7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+### 4. Nova Edge Function: `cleanup-old-notifications`
 
-**`src/pages/BusinessProfile.tsx`**
-- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+- Cron job que deleta notificacoes com mais de 7 dias da tabela `notifications`
+- Isso mantem o banco limpo automaticamente
+- As notificacoes ja estarao salvas no localStorage dos usuarios que as receberam
 
-**`src/pages/ProductDetail.tsx`**
-- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+### 5. `supabase/config.toml` - Adicionar schedule
 
-**`src/utils/cleanLogout.ts`**
-- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+- Agendar `cleanup-old-notifications` para rodar diariamente
 
-### Comportamento esperado
-- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
-- Recarregar a pagina: itens do carrinho persistem
-- Fazer logout: todos os carrinhos sao limpos
+## Detalhes tecnicos do localStorage
+
+- Chave: `app-notifications-{userId}`
+- Estrutura: array de objetos Notification (mesma interface atual)
+- Campo `read` gerenciado localmente
+- Limite: 100 notificacoes (FIFO - first in, first out)
+- Merge inteligente: ao buscar do banco, so adiciona as que nao existem no localStorage (por `id`)
+
+## O que NAO muda
+
+- `create_notification` (funcao do banco) continua funcionando normalmente
+- Notificacoes pessoais criadas por webhooks, triggers e edge functions continuam sendo inseridas no banco
+- Realtime continua entregando em tempo real
+- A interface visual da pagina de notificacoes permanece identica
+- O admin continua gerenciando notificacoes globais pelo painel
+
+## Beneficios
+
+- Banco de dados nao acumula notificacoes indefinidamente (limpeza automatica em 7 dias)
+- Acoes do usuario (ler/deletar) sao instantaneas (sem latencia de rede)
+- Funciona offline para acoes de leitura/exclusao
+- Notificacoes pessoais do usuario nao se perdem (ficam no dispositivo)
