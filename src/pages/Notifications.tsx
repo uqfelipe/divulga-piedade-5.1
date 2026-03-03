@@ -131,7 +131,7 @@ const NotificationCard: React.FC<{
       <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
         {isUnread && (
           <button
-            className="p-1.5 rounded-lg hover:bg-muted text-primary opacity-0 group-hover:opacity-100 transition-opacity"
+            className="p-1.5 rounded-lg hover:bg-muted active:bg-muted text-primary transition-colors"
             title="Marcar como lida"
             onClick={e => { e.stopPropagation(); onRead(notification.id); }}
           >
