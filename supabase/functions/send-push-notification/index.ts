@@ -36,6 +36,8 @@ Deno.serve(async (req) => {
       });
     }
 
+    const userId = claimsData.claims.sub;
+
     // Check admin role
     const { data: roleData, error: roleError } = await supabase.rpc("get_my_role");
     if (roleError || roleData !== "admin") {
@@ -98,6 +100,22 @@ Deno.serve(async (req) => {
         }
       );
     }
+
+    // Save to database using service role
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    await supabaseAdmin.from("push_notifications").insert({
+      onesignal_id: result.id,
+      title: title.trim(),
+      message: message.trim(),
+      url: url?.trim() || null,
+      segment: segment || "Subscribed Users",
+      recipients: result.recipients || 0,
+      sent_by: userId,
+    });
 
     return new Response(
       JSON.stringify({
