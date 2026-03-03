@@ -82,7 +82,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        navigateFallbackDenylist: [/^\/~oauth/, /^\/OneSignalSDKWorker\.js$/],
+        navigateFallbackDenylist: [/^\/~oauth/, /^\/OneSignalSDKWorker\.js$/, /^\/push\//],
         skipWaiting: true,
         clientsClaim: true,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB

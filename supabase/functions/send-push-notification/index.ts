@@ -89,6 +89,7 @@ Deno.serve(async (req) => {
     });
 
     const result = await response.json();
+    console.log("OneSignal full response:", JSON.stringify(result));
 
     if (!response.ok) {
       console.error("OneSignal API error:", result);
