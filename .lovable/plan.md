@@ -1,48 +1,19 @@
 
-## Persistencia do carrinho com localStorage (separado por loja)
 
-### Estrutura de dados no localStorage
+# Adicionar metatag de verificacao do Google Search Console
 
-Chave: `divulga-carts`
-Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
+## O que sera feito
+Adicionar a metatag `google-site-verification` no `<head>` do `index.html`, logo apos as metatags de geolocalizacao existentes.
 
-```text
-{
-  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
-  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
-}
+## Alteracao
+
+**Arquivo: `index.html`** (linha 16)
+
+Adicionar apos a tag `<meta name="ICBM">`:
+
+```html
+<meta name="google-site-verification" content="-2QXD5wAyLqD-8OhtKTNuPSd0YCBgOh0iQGqkH93HYY" />
 ```
 
-### Mudancas
+Isso permitira que o Google Search Console verifique a propriedade do site por meio dessa segunda metatag, complementando a verificacao ja existente via arquivo HTML (`public/google1ca3cb1df03adc44.html`).
 
-**`src/contexts/CartContext.tsx`**
-
-1. Criar funcoes auxiliares para ler/salvar no localStorage:
-   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
-   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
-
-2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
-
-3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
-
-4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
-
-5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
-
-6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
-
-7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
-
-**`src/pages/BusinessProfile.tsx`**
-- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
-
-**`src/pages/ProductDetail.tsx`**
-- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
-
-**`src/utils/cleanLogout.ts`**
-- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
-
-### Comportamento esperado
-- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
-- Recarregar a pagina: itens do carrinho persistem
-- Fazer logout: todos os carrinhos sao limpos
