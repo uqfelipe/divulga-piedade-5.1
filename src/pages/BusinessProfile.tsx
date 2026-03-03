@@ -11,6 +11,7 @@ import { useBusinessProfile } from '@/hooks/useBusinessProfile';
 import { useCart } from '@/contexts/CartContext';
 import BusinessCartWrapper from '@/components/businesses/BusinessCartWrapper';
 import BusinessJsonLd from '@/components/businesses/BusinessJsonLd';
+import { useSEO } from '@/hooks/useSEO';
 
 // Import the new components
 import BusinessProfileHeader from '@/components/businesses/profile/BusinessProfileHeader';
@@ -36,6 +37,14 @@ const BusinessProfile = () => {
     refreshBusinessData,
     products
   } = useBusinessProfile(id);
+
+  useSEO({
+    title: business?.name,
+    description: business?.description?.substring(0, 160) || `${business?.name} - ${business?.category || 'Comércio'} em Caratinga`,
+    image: business?.cover_image || business?.avatar_url || undefined,
+    url: `/c/${business?.slug || id}`,
+    type: 'place',
+  });
 
   React.useEffect(() => {
     if (business?.business_id) {

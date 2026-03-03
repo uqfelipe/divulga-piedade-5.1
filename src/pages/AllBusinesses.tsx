@@ -40,7 +40,7 @@ const AllBusinesses: React.FC = () => {
     title: 'Todos os Comércios',
     description: 'Encontre todos os comércios e estabelecimentos de Caratinga-MG. Restaurantes, lojas, serviços e muito mais.',
     keywords: 'comércios caratinga, estabelecimentos, restaurantes, lojas, serviços locais, caratinga, minas gerais',
-    url: '/all-businesses',
+    url: '/businesses',
   });
 
   useEffect(() => {

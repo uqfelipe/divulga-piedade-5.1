@@ -92,7 +92,7 @@ const AllDrivers: React.FC = () => {
     title: 'Motoristas e Entregadores',
     description: 'Encontre motoristas e entregadores em Caratinga, Minas Gerais. Serviço de transporte e entregas rápidas.',
     keywords: 'motoristas caratinga, entregadores, motoboys, transporte, entregas, caratinga, minas gerais, divulga caratinga',
-    url: '/all-drivers',
+    url: '/drivers/all',
   });
   
   useEffect(() => {
