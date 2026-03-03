@@ -12,7 +12,8 @@ import AdminNews from '@/components/admin/AdminNews';
 import AdminBusinesses from '@/components/admin/AdminBusinesses';
 import AdminSettings from '@/components/admin/AdminSettings';
 import AdminAdvertisements from '@/components/admin/AdminAdvertisements';
-import { LayoutDashboard, Users, Car, ShoppingBag, Newspaper, Store, Settings, Megaphone } from 'lucide-react';
+import AdminPushNotifications from '@/components/admin/AdminPushNotifications';
+import { LayoutDashboard, Users, Car, ShoppingBag, Newspaper, Store, Settings, Megaphone, Bell } from 'lucide-react';
 
 const Admin: React.FC = () => {
   const { isAdmin, isLoading } = useUserRole();
