@@ -45,6 +45,17 @@ const NewsDetail = () => {
   const currentNews = news.find(item => item.slug === id || item.id === id);
   const shareUrl = window.location.href;
   const shareTitle = currentNews?.title || 'Notícia';
+
+  useSEO({
+    title: currentNews?.title,
+    description: currentNews?.subtitulo || currentNews?.summary?.substring(0, 160) || undefined,
+    image: currentNews?.images?.[0] || currentNews?.image_url || undefined,
+    url: `/n/${currentNews?.slug || id}`,
+    type: 'article',
+    author: currentNews?.author_name || undefined,
+    publishedTime: currentNews?.created_at,
+    modifiedTime: currentNews?.updated_at,
+  });
   const handleReadArticle = () => {
     if (!isSupported) {
       toast({

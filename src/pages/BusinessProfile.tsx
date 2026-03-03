@@ -38,6 +38,14 @@ const BusinessProfile = () => {
     products
   } = useBusinessProfile(id);
 
+  useSEO({
+    title: business?.name,
+    description: business?.description?.substring(0, 160) || `${business?.name} - ${business?.category || 'Comércio'} em Caratinga`,
+    image: business?.cover_image || business?.avatar_url || undefined,
+    url: `/c/${business?.slug || id}`,
+    type: 'place',
+  });
+
   React.useEffect(() => {
     if (business?.business_id) {
       setActiveBusinessId(business.business_id);
