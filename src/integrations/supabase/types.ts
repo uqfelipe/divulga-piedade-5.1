@@ -539,6 +539,7 @@ export type Database = {
           read: boolean
           related_id: string | null
           related_type: string | null
+          target_info: Json | null
           title: string
           todos: boolean | null
           type: string
@@ -553,6 +554,7 @@ export type Database = {
           read?: boolean
           related_id?: string | null
           related_type?: string | null
+          target_info?: Json | null
           title: string
           todos?: boolean | null
           type?: string
@@ -567,6 +569,7 @@ export type Database = {
           read?: boolean
           related_id?: string | null
           related_type?: string | null
+          target_info?: Json | null
           title?: string
           todos?: boolean | null
           type?: string
@@ -1537,6 +1540,18 @@ export type Database = {
       respond_to_business_review: {
         Args: { p_business_id: number; p_response: string; p_review_id: string }
         Returns: undefined
+      }
+      send_targeted_notification: {
+        Args: {
+          p_action_url?: string
+          p_cities?: Json
+          p_message: string
+          p_mode?: string
+          p_title: string
+          p_type?: string
+          p_user_ids?: string[]
+        }
+        Returns: number
       }
       toggle_driver_availability: {
         Args: { p_available: boolean; p_driver_id: number }
