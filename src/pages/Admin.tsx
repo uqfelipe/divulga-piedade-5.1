@@ -63,6 +63,7 @@ const Admin: React.FC = () => {
           <TabsContent value="news"><AdminNews /></TabsContent>
           <TabsContent value="businesses"><AdminBusinesses /></TabsContent>
           <TabsContent value="promotions"><AdminAdvertisements /></TabsContent>
+          <TabsContent value="push"><AdminPushNotifications /></TabsContent>
           <TabsContent value="settings"><AdminSettings /></TabsContent>
         </Tabs>
       </div>
