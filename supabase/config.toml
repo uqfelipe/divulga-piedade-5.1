@@ -42,9 +42,4 @@ verify_jwt = false
 [functions.generate-sitemap]
 verify_jwt = false
 
-[functions.send-push-notification]
-verify_jwt = false
-
-[functions.push-notification-stats]
-verify_jwt = false
 
