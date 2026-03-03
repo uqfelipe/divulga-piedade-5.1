@@ -28,7 +28,7 @@ export const useBusinessAnalytics = (businessId?: number | string) => {
     };
 
     try {
-      // With Third-Party Auth, the accessToken callback auto-injects the Clerk JWT
+      // With Third-Party Auth (Auth0), the token is handled by the Supabase client
       await supabase.functions.invoke('track-business-analytics', {
         body: event
       });
