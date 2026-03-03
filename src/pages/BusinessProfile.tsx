@@ -11,6 +11,7 @@ import { useBusinessProfile } from '@/hooks/useBusinessProfile';
 import { useCart } from '@/contexts/CartContext';
 import BusinessCartWrapper from '@/components/businesses/BusinessCartWrapper';
 import BusinessJsonLd from '@/components/businesses/BusinessJsonLd';
+import { useSEO } from '@/hooks/useSEO';
 
 // Import the new components
 import BusinessProfileHeader from '@/components/businesses/profile/BusinessProfileHeader';
