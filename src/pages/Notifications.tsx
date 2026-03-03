@@ -176,7 +176,7 @@ const Notifications: React.FC = () => {
 
   const displayed = filter === 'unread' ? notifications.filter(n => !n.read) : notifications;
   const groups = groupByDate(displayed);
-  const deletableCount = notifications.filter(n => n.can_delete === undefined || n.can_delete === true).length;
+  const deletableCount = notifications.filter(n => n.can_delete !== false).length;
 
   return (
     <div className="min-h-screen pb-24 bg-background">
