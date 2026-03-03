@@ -14,6 +14,7 @@ import { ptBR } from 'date-fns/locale';
 import { useToast } from '@/hooks/use-toast';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import NewsJsonLd from '@/components/news/NewsJsonLd';
+import { useSEO } from '@/hooks/useSEO';
 const NewsDetail = () => {
   const {
     id
