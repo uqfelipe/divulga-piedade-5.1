@@ -1,48 +1,100 @@
 
-## Persistencia do carrinho com localStorage (separado por loja)
+# Analytics de Notificacoes Push
 
-### Estrutura de dados no localStorage
+## Resumo
+Criar um sistema completo de historico e analytics de notificacoes push, salvando cada envio no banco de dados e consultando a API do OneSignal para obter metricas de entrega, cliques e dismissals.
 
-Chave: `divulga-carts`
-Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
+## Arquitetura
 
 ```text
-{
-  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
-  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
-}
++-------------------+       +---------------------+       +-------------------+
+|   Admin envia     | ----> | send-push-notification| ---> | OneSignal API     |
+|   notificacao     |       | (salva no DB + envia)|       | POST /notifications
++-------------------+       +---------------------+       +-------------------+
+                                                                    |
+                                                           returns notification_id
+                                                                    |
++-------------------+       +---------------------+       +-------------------+
+|   Admin ve stats  | ----> | push-notification-  | ----> | OneSignal API     |
+|   no painel       |       | stats (edge fn)     |       | GET /notifications/{id}
++-------------------+       +---------------------+       +-------------------+
 ```
 
-### Mudancas
+## Etapas
 
-**`src/contexts/CartContext.tsx`**
+### 1. Criar tabela `push_notifications` no banco
+Armazena o historico de cada notificacao enviada com o ID retornado pelo OneSignal.
 
-1. Criar funcoes auxiliares para ler/salvar no localStorage:
-   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
-   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
+```sql
+CREATE TABLE public.push_notifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  onesignal_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  url TEXT,
+  segment TEXT DEFAULT 'Subscribed Users',
+  recipients INTEGER DEFAULT 0,
+  sent_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
 
-2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+-- Comentarios
+COMMENT ON TABLE public.push_notifications IS 'Historico de notificacoes push enviadas via OneSignal';
 
-3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+-- RLS
+ALTER TABLE public.push_notifications ENABLE ROW LEVEL SECURITY;
 
-4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+-- Somente admins podem ver/inserir
+CREATE POLICY "Admins can manage push notifications"
+  ON public.push_notifications FOR ALL TO authenticated
+  USING (public.has_role(auth.uid(), 'admin'))
+  WITH CHECK (public.has_role(auth.uid(), 'admin'));
 
-5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+-- Trigger updated_at
+CREATE TRIGGER handle_push_notifications_updated_at
+  BEFORE UPDATE ON public.push_notifications
+  FOR EACH ROW EXECUTE FUNCTION handle_updated_at();
+```
 
-6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+### 2. Atualizar edge function `send-push-notification`
+Apos enviar com sucesso para o OneSignal, salvar o registro na tabela `push_notifications` usando o service role key (para contornar RLS no contexto da funcao).
 
-7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+### 3. Criar edge function `push-notification-stats`
+Nova funcao que:
+- Valida admin (mesmo padrao da funcao de envio)
+- Recebe `onesignal_id` como parametro
+- Faz GET para `https://onesignal.com/api/v1/notifications/{onesignal_id}?app_id=...`
+- Retorna metricas: `successful` (entregues), `converted` (clicaram), `failed`, `remaining`, `errored`
 
-**`src/pages/BusinessProfile.tsx`**
-- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+### 4. Atualizar componente `AdminPushNotifications.tsx`
+Adicionar uma segunda secao abaixo do formulario com:
+- **Historico de notificacoes**: lista as ultimas notificacoes enviadas (da tabela `push_notifications`)
+- Para cada notificacao, mostrar: titulo, data de envio, destinatarios
+- Botao "Ver stats" que consulta a edge function `push-notification-stats` e exibe:
+  - Entregues (successful)
+  - Clicaram (converted)
+  - Falharam (failed)
+  - Taxa de clique (converted/successful * 100)
 
-**`src/pages/ProductDetail.tsx`**
-- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+### 5. Configurar a nova edge function
+Adicionar `push-notification-stats` ao `supabase/config.toml` com `verify_jwt = false`.
 
-**`src/utils/cleanLogout.ts`**
-- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+## Detalhes Tecnicos
 
-### Comportamento esperado
-- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
-- Recarregar a pagina: itens do carrinho persistem
-- Fazer logout: todos os carrinhos sao limpos
+### Metricas do OneSignal (GET /v1/notifications/{id})
+A API retorna campos como:
+- `successful`: numero de dispositivos que receberam
+- `converted`: numero de dispositivos que clicaram
+- `failed`: numero de falhas
+- `remaining`: ainda em processamento
+- `errored`: erros
+
+### Arquivos modificados/criados
+| Arquivo | Acao |
+|---------|------|
+| Migracao SQL | Criar tabela `push_notifications` |
+| `supabase/functions/send-push-notification/index.ts` | Salvar registro no DB apos envio |
+| `supabase/functions/push-notification-stats/index.ts` | Criar - consulta stats do OneSignal |
+| `supabase/config.toml` | Adicionar config da nova funcao |
+| `src/components/admin/AdminPushNotifications.tsx` | Adicionar historico + stats |
