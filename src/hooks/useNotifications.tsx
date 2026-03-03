@@ -202,21 +202,6 @@ export const useNotifications = () => {
     });
   }, [userId, toast]);
 
-  const deleteBusinessNotifications = useCallback(() => {
-    if (!userId) return;
-    setLocalNotifications(prev => {
-      const updated = prev.filter(n =>
-        n.related_type !== 'business' || n.can_delete === false
-      );
-      saveLocal(userId, updated);
-      return updated;
-    });
-    toast({
-      title: "Notificações de comércios removidas",
-      description: "Todas as notificações sobre comércios foram removidas",
-    });
-  }, [userId, toast]);
-
   const unreadCount = localNotifications.filter(n => !n.read).length;
 
   return {
@@ -227,6 +212,5 @@ export const useNotifications = () => {
     markAllAsRead,
     deleteNotification,
     deleteAllNotifications,
-    deleteBusinessNotifications,
   };
 };
