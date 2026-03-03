@@ -48,6 +48,9 @@ const Admin: React.FC = () => {
             <TabsTrigger value="promotions" className="flex items-center gap-1.5 text-xs">
               <Megaphone className="h-3.5 w-3.5" /> Promoções
             </TabsTrigger>
+            <TabsTrigger value="push" className="flex items-center gap-1.5 text-xs">
+              <Bell className="h-3.5 w-3.5" /> Push
+            </TabsTrigger>
             <TabsTrigger value="settings" className="flex items-center gap-1.5 text-xs">
               <Settings className="h-3.5 w-3.5" /> Config
             </TabsTrigger>
