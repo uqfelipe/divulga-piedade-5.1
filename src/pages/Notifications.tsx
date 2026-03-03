@@ -127,24 +127,24 @@ const NotificationCard: React.FC<{
         </div>
       </div>
 
-      {/* Actions (shown on hover) */}
-      <div className="absolute top-2 right-7 hidden group-hover:flex items-center gap-1 bg-background border border-border rounded-lg shadow-sm px-1 py-0.5">
+      {/* Actions */}
+      <div className="absolute top-2.5 right-2.5 flex items-center gap-1">
         {isUnread && (
           <button
-            className="p-1 rounded hover:bg-muted text-primary"
+            className="p-1.5 rounded-lg hover:bg-muted text-primary opacity-0 group-hover:opacity-100 transition-opacity"
             title="Marcar como lida"
             onClick={e => { e.stopPropagation(); onRead(notification.id); }}
           >
-            <Check className="h-3 w-3" />
+            <Check className="h-3.5 w-3.5" />
           </button>
         )}
         {canDelete && (
           <button
-            className="p-1 rounded hover:bg-destructive/10 text-destructive"
+            className="p-1.5 rounded-lg hover:bg-destructive/10 active:bg-destructive/10 text-muted-foreground/50 hover:text-destructive active:text-destructive transition-colors"
             title="Remover"
             onClick={e => { e.stopPropagation(); onDelete(notification.id); }}
           >
-            <Trash2 className="h-3 w-3" />
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
