@@ -77,7 +77,7 @@ const NotificationCard: React.FC<{
 }> = ({ notification, onRead, onDelete, onClick }) => {
   const style = getNotificationStyle(notification);
   const Icon = style.icon;
-  const canDelete = notification.can_delete === undefined || notification.can_delete === true;
+  const canDelete = notification.can_delete !== false;
   const isUnread = !notification.read;
 
   const timeStr = formatDistanceToNow(new Date(notification.created_at), {
@@ -176,7 +176,7 @@ const Notifications: React.FC = () => {
 
   const displayed = filter === 'unread' ? notifications.filter(n => !n.read) : notifications;
   const groups = groupByDate(displayed);
-  const deletableCount = notifications.filter(n => n.can_delete === undefined || n.can_delete === true).length;
+  const deletableCount = notifications.filter(n => n.can_delete !== false).length;
 
   return (
     <div className="min-h-screen pb-24 bg-background">
