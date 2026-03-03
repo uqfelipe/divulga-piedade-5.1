@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Bell, Send, Link as LinkIcon, Eye, AlertTriangle, BarChart3, RefreshCw, MousePointerClick, Users, XCircle, Loader2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Bell, Send, Link as LinkIcon, Eye, AlertTriangle, RefreshCw, Trash2, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -16,126 +16,107 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { useToastNotification } from '@/hooks/common/useToastNotification';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 const MAX_TITLE = 50;
 const MAX_MESSAGE = 200;
+const GLOBAL_USER_ID = '00000000-0000-0000-0000-000000000000';
 
-interface PushNotification {
-  id: string;
-  onesignal_id: string;
-  title: string;
-  message: string;
-  url: string | null;
-  segment: string;
-  recipients: number;
-  created_at: string;
-}
+type NotificationType = 'info' | 'success' | 'warning' | 'error';
 
-interface NotificationStats {
-  successful: number;
-  failed: number;
-  errored: number;
-  converted: number;
-  remaining: number;
-}
+const typeConfig: Record<NotificationType, { label: string; color: string }> = {
+  info: { label: 'Informação', color: 'bg-blue-500' },
+  success: { label: 'Sucesso', color: 'bg-green-500' },
+  warning: { label: 'Aviso', color: 'bg-yellow-500' },
+  error: { label: 'Urgente', color: 'bg-destructive' },
+};
 
 const AdminPushNotifications: React.FC = () => {
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   const [url, setUrl] = useState('');
+  const [type, setType] = useState<NotificationType>('info');
   const [isSending, setIsSending] = useState(false);
-  const [notifications, setNotifications] = useState<PushNotification[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState(true);
-  const [statsMap, setStatsMap] = useState<Record<string, NotificationStats | 'loading' | 'error'>>({});
   const { showSuccess, showError } = useToastNotification();
+  const queryClient = useQueryClient();
 
   const isValid = title.trim().length > 0 && message.trim().length > 0;
 
-  const fetchHistory = async () => {
-    setLoadingHistory(true);
-    const { data, error } = await supabase
-      .from('push_notifications')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(20);
+  // Fetch global notifications history
+  const { data: notifications = [], isLoading: loadingHistory, refetch } = useQuery({
+    queryKey: ['admin-global-notifications'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('notifications')
+        .select('*')
+        .eq('todos', true)
+        .order('created_at', { ascending: false })
+        .limit(30);
 
-    if (!error && data) {
-      setNotifications(data as PushNotification[]);
-    }
-    setLoadingHistory(false);
-  };
+      if (error) throw error;
+      return data;
+    },
+  });
 
-  useEffect(() => {
-    fetchHistory();
-  }, []);
+  // Send notification mutation
+  const sendMutation = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from('notifications').insert({
+        user_id: GLOBAL_USER_ID,
+        title: title.trim(),
+        message: message.trim(),
+        type,
+        action_url: url.trim() || null,
+        todos: true,
+        can_delete: false,
+        read: false,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      showSuccess('Notificação enviada!', 'Todos os usuários receberão a notificação.');
+      setTitle('');
+      setMessage('');
+      setUrl('');
+      setType('info');
+      queryClient.invalidateQueries({ queryKey: ['admin-global-notifications'] });
+    },
+    onError: (err: any) => {
+      showError('Erro ao enviar', err.message || 'Tente novamente.');
+    },
+  });
 
-  const handleSend = async () => {
+  // Delete notification mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('notifications').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      showSuccess('Removida', 'Notificação removida com sucesso.');
+      queryClient.invalidateQueries({ queryKey: ['admin-global-notifications'] });
+    },
+    onError: (err: any) => {
+      showError('Erro', err.message);
+    },
+  });
+
+  const handleSend = () => {
     if (!isValid) return;
     setIsSending(true);
-
-    try {
-      const { data, error } = await supabase.functions.invoke('send-push-notification', {
-        body: {
-          title: title.trim(),
-          message: message.trim(),
-          url: url.trim() || undefined,
-        },
-      });
-
-      if (error) throw error;
-
-      if (data?.success) {
-        showSuccess(
-          'Notificação enviada!',
-          `Enviada para ${data.recipients ?? 0} dispositivo(s).`
-        );
-        setTitle('');
-        setMessage('');
-        setUrl('');
-        fetchHistory();
-      } else {
-        throw new Error(data?.error || 'Erro desconhecido');
-      }
-    } catch (err: any) {
-      console.error('Push error:', err);
-      showError('Erro ao enviar', err.message || 'Tente novamente.');
-    } finally {
-      setIsSending(false);
-    }
-  };
-
-  const fetchStats = async (onesignalId: string) => {
-    setStatsMap(prev => ({ ...prev, [onesignalId]: 'loading' }));
-
-    try {
-      const { data, error } = await supabase.functions.invoke('push-notification-stats', {
-        body: { onesignal_id: onesignalId },
-      });
-
-      if (error) throw error;
-
-      setStatsMap(prev => ({ ...prev, [onesignalId]: data as NotificationStats }));
-    } catch {
-      setStatsMap(prev => ({ ...prev, [onesignalId]: 'error' }));
-    }
-  };
-
-  const getClickRate = (stats: NotificationStats) => {
-    if (stats.successful === 0) return '0%';
-    return ((stats.converted / stats.successful) * 100).toFixed(1) + '%';
+    sendMutation.mutate(undefined, { onSettled: () => setIsSending(false) });
   };
 
   return (
@@ -146,7 +127,7 @@ const AdminPushNotifications: React.FC = () => {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <Bell className="h-5 w-5 text-primary" />
-              Enviar Notificação Push
+              Enviar Notificação Global
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -180,25 +161,40 @@ const AdminPushNotifications: React.FC = () => {
             </div>
 
             <div className="space-y-2">
+              <Label>Tipo</Label>
+              <Select value={type} onValueChange={(v) => setType(v as NotificationType)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(typeConfig).map(([key, cfg]) => (
+                    <SelectItem key={key} value={key}>
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2 h-2 rounded-full ${cfg.color}`} />
+                        {cfg.label}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="push-url" className="flex items-center gap-1.5">
                 <LinkIcon className="h-3.5 w-3.5" />
                 URL de redirecionamento (opcional)
               </Label>
               <Input
                 id="push-url"
-                placeholder="https://divulgacaratinga.com/news"
+                placeholder="/news ou https://divulgacaratinga.com/news"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                type="url"
               />
             </div>
 
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button
-                  className="w-full mt-2"
-                  disabled={!isValid || isSending}
-                >
+                <Button className="w-full mt-2" disabled={!isValid || isSending}>
                   <Send className="h-4 w-4 mr-2" />
                   {isSending ? 'Enviando...' : 'Enviar Notificação'}
                 </Button>
@@ -210,14 +206,12 @@ const AdminPushNotifications: React.FC = () => {
                     Confirmar envio
                   </AlertDialogTitle>
                   <AlertDialogDescription>
-                    Esta notificação será enviada para <strong>todos os usuários inscritos</strong>. Deseja continuar?
+                    Esta notificação será visível para <strong>todos os usuários</strong> do site. Deseja continuar?
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleSend}>
-                    Enviar agora
-                  </AlertDialogAction>
+                  <AlertDialogAction onClick={handleSend}>Enviar agora</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
@@ -241,9 +235,10 @@ const AdminPushNotifications: React.FC = () => {
                   className="w-10 h-10 rounded-lg flex-shrink-0"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted-foreground mb-0.5">
-                    Divulga Caratinga • agora
-                  </p>
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <p className="text-xs text-muted-foreground">Divulga Caratinga • agora</p>
+                    <span className={`w-2 h-2 rounded-full ${typeConfig[type].color}`} />
+                  </div>
                   <p className="font-semibold text-sm truncate">
                     {title || 'Título da notificação'}
                   </p>
@@ -254,20 +249,20 @@ const AdminPushNotifications: React.FC = () => {
               </div>
             </div>
             <p className="text-xs text-muted-foreground mt-3 text-center">
-              Visualização aproximada — pode variar entre dispositivos
+              Aparecerá no sino de notificações e na página de notificações de todos os usuários
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* History & Analytics */}
+      {/* History */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2 text-lg">
-            <BarChart3 className="h-5 w-5 text-primary" />
-            Histórico de Notificações
+            <Bell className="h-5 w-5 text-primary" />
+            Histórico de Notificações Globais
           </CardTitle>
-          <Button variant="outline" size="sm" onClick={fetchHistory} disabled={loadingHistory}>
+          <Button variant="outline" size="sm" onClick={() => refetch()} disabled={loadingHistory}>
             <RefreshCw className={`h-4 w-4 mr-1.5 ${loadingHistory ? 'animate-spin' : ''}`} />
             Atualizar
           </Button>
@@ -279,80 +274,52 @@ const AdminPushNotifications: React.FC = () => {
             </div>
           ) : notifications.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">
-              Nenhuma notificação enviada ainda.
+              Nenhuma notificação global enviada ainda.
             </p>
           ) : (
             <div className="space-y-3">
-              {notifications.map((notif) => {
-                const stats = statsMap[notif.onesignal_id];
-                const isLoading = stats === 'loading';
-                const isError = stats === 'error';
-                const hasStats = stats && stats !== 'loading' && stats !== 'error';
-
-                return (
-                  <div key={notif.id} className="border rounded-lg p-4 space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
+              {notifications.map((notif) => (
+                <div key={notif.id} className="border rounded-lg p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 mb-1">
                         <p className="font-semibold text-sm truncate">{notif.title}</p>
-                        <p className="text-sm text-muted-foreground line-clamp-1">{notif.message}</p>
-                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                          <Badge variant="secondary" className="text-xs">
-                            <Users className="h-3 w-3 mr-1" />
-                            {notif.recipients} destinatário(s)
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {format(new Date(notif.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
-                          </span>
-                        </div>
+                        <Badge variant="outline" className="text-xs capitalize">
+                          {typeConfig[notif.type as NotificationType]?.label || notif.type}
+                        </Badge>
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => fetchStats(notif.onesignal_id)}
-                        disabled={isLoading}
-                      >
-                        {isLoading ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <>
-                            <BarChart3 className="h-4 w-4 mr-1.5" />
-                            Stats
-                          </>
-                        )}
-                      </Button>
+                      <p className="text-sm text-muted-foreground line-clamp-2">{notif.message}</p>
+                      {notif.action_url && (
+                        <p className="text-xs text-primary mt-1 truncate">{notif.action_url}</p>
+                      )}
+                      <span className="text-xs text-muted-foreground mt-1 block">
+                        {format(new Date(notif.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                      </span>
                     </div>
-
-                    {isError && (
-                      <p className="text-sm text-destructive">Erro ao carregar estatísticas.</p>
-                    )}
-
-                    {hasStats && (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <div className="bg-muted/50 rounded-lg p-3 text-center">
-                          <Users className="h-4 w-4 mx-auto mb-1 text-primary" />
-                          <p className="text-lg font-bold">{(stats as NotificationStats).successful}</p>
-                          <p className="text-xs text-muted-foreground">Entregues</p>
-                        </div>
-                        <div className="bg-muted/50 rounded-lg p-3 text-center">
-                          <MousePointerClick className="h-4 w-4 mx-auto mb-1 text-green-500" />
-                          <p className="text-lg font-bold">{(stats as NotificationStats).converted}</p>
-                          <p className="text-xs text-muted-foreground">Clicaram</p>
-                        </div>
-                        <div className="bg-muted/50 rounded-lg p-3 text-center">
-                          <XCircle className="h-4 w-4 mx-auto mb-1 text-destructive" />
-                          <p className="text-lg font-bold">{(stats as NotificationStats).failed}</p>
-                          <p className="text-xs text-muted-foreground">Falharam</p>
-                        </div>
-                        <div className="bg-muted/50 rounded-lg p-3 text-center">
-                          <BarChart3 className="h-4 w-4 mx-auto mb-1 text-blue-500" />
-                          <p className="text-lg font-bold">{getClickRate(stats as NotificationStats)}</p>
-                          <p className="text-xs text-muted-foreground">Taxa de clique</p>
-                        </div>
-                      </div>
-                    )}
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Remover notificação?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Esta notificação será removida para todos os usuários.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => deleteMutation.mutate(notif.id)}>
+                            Remover
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           )}
         </CardContent>
