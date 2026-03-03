@@ -1,63 +1,48 @@
 
+## Persistencia do carrinho com localStorage (separado por loja)
 
-## Plano: Notificações Segmentadas no Admin
+### Estrutura de dados no localStorage
 
-### Contexto
-Atualmente o painel admin envia notificações apenas para **todos os usuários** (`todos=true`). O objetivo é adicionar 3 modos de envio:
-1. **Todos** -- comportamento atual
-2. **Por cidade** -- enviar para todos os usuários de uma cidade específica
-3. **Usuário específico** -- buscar e selecionar um ou mais usuários
-
-### Mudanças Necessárias
-
-#### 1. Nova função no banco de dados (Migration)
-Criar `send_targeted_notification` (SECURITY DEFINER, admin-only) que:
-- Recebe: título, mensagem, tipo, url, modo (`all` / `city` / `users`), cidades (jsonb) ou lista de user_ids (uuid[])
-- Modo `all`: insere 1 registro com `todos=true` e `user_id=00000000...` (como hoje)
-- Modo `city`: consulta `profiles` filtrando por interseção de cidade (jsonb) e insere 1 notificação por usuário encontrado
-- Modo `users`: insere 1 notificação por user_id fornecido
-- Retorna quantidade de notificações inseridas
-
-#### 2. Atualizar `AdminPushNotifications.tsx`
-- Adicionar estado `targetMode`: `'all' | 'city' | 'users'`
-- Adicionar seletor de público-alvo com 3 opções (radio ou select)
-- Quando `city`: exibir `CityMultiSelect` para escolher a(s) cidade(s)
-- Quando `users`: exibir campo de busca que consulta `profiles_public` por nome/username, com chips dos selecionados
-- Atualizar a mutation para chamar a RPC `send_targeted_notification` em vez de insert direto
-- Atualizar o preview e o diálogo de confirmação para refletir o público-alvo
-- No histórico, mostrar badge indicando o tipo de envio (todos / cidade X / N usuários)
-
-#### 3. Ajustes no histórico
-Adicionar coluna `target_info` (jsonb, nullable) na tabela `notifications` para armazenar metadados do envio (modo, cidades ou usernames), exibindo no histórico do admin.
-
-### Detalhes Técnicos
+Chave: `divulga-carts`
+Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
 
 ```text
-┌─────────────────────────────────────┐
-│ Formulário Admin                     │
-│                                     │
-│  Público-alvo: [Todos ▼]           │
-│    ○ Todos os usuários              │
-│    ○ Por cidade                     │
-│    ○ Usuários específicos           │
-│                                     │
-│  [Se cidade: CityMultiSelect]       │
-│  [Se usuários: SearchInput + Chips] │
-│                                     │
-│  Título, Mensagem, Tipo, URL...     │
-│  [Enviar]                           │
-└─────────────────────────────────────┘
+{
+  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
+  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
+}
 ```
 
-**Busca de usuários**: query em `profiles_public` filtrando `name` ou `username` via `ilike`, limitando a 10 resultados. Exibir avatar + nome + username. Permitir selecionar múltiplos com chips removíveis.
+### Mudancas
 
-**Migration SQL** (resumo):
-- `ALTER TABLE notifications ADD COLUMN target_info jsonb DEFAULT NULL`
-- Criar função RPC `send_targeted_notification`
+**`src/contexts/CartContext.tsx`**
 
-### Prioridade
-1. Migration (tabela + função RPC)
-2. UI do formulário com os 3 modos
-3. Busca de usuários com debounce
-4. Histórico com badge de segmentação
+1. Criar funcoes auxiliares para ler/salvar no localStorage:
+   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
+   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
 
+2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+
+3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+
+4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+
+5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+
+6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+
+7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+
+**`src/pages/BusinessProfile.tsx`**
+- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+
+**`src/pages/ProductDetail.tsx`**
+- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+
+**`src/utils/cleanLogout.ts`**
+- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+
+### Comportamento esperado
+- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
+- Recarregar a pagina: itens do carrinho persistem
+- Fazer logout: todos os carrinhos sao limpos
