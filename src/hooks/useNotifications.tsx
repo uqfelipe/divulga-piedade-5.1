@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { useEffect } from 'react';
+import { useEffect, useCallback, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { logger } from '@/utils/logger';
 
@@ -20,187 +20,127 @@ export interface Notification {
   todos?: boolean;
 }
 
+const MAX_LOCAL_NOTIFICATIONS = 100;
+const STORAGE_KEY_PREFIX = 'app-notifications-';
+
+function getStorageKey(userId: string) {
+  return `${STORAGE_KEY_PREFIX}${userId}`;
+}
+
+function loadLocal(userId: string): Notification[] {
+  try {
+    const raw = localStorage.getItem(getStorageKey(userId));
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocal(userId: string, notifications: Notification[]) {
+  try {
+    // Keep only the most recent MAX_LOCAL_NOTIFICATIONS
+    const trimmed = notifications.slice(0, MAX_LOCAL_NOTIFICATIONS);
+    localStorage.setItem(getStorageKey(userId), JSON.stringify(trimmed));
+  } catch (e) {
+    logger.error('Failed to save notifications to localStorage:', e);
+  }
+}
+
+/** Merge DB notifications into local list (no duplicates by id) */
+function mergeNotifications(local: Notification[], fromDb: Notification[]): Notification[] {
+  const existingIds = new Set(local.map(n => n.id));
+  const newOnes = fromDb.filter(n => !existingIds.has(n.id));
+  // Combine and sort by created_at desc
+  const merged = [...newOnes, ...local].sort(
+    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+  return merged.slice(0, MAX_LOCAL_NOTIFICATIONS);
+}
+
 export const useNotifications = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [localNotifications, setLocalNotifications] = useState<Notification[]>([]);
 
-  // Fetch notifications (pessoais + globais)
-  const { data: notifications = [], isLoading } = useQuery({
-    queryKey: ['notifications', user?.id],
+  const userId = user?.id;
+
+  // Load from localStorage on mount / user change
+  useEffect(() => {
+    if (userId) {
+      setLocalNotifications(loadLocal(userId));
+    } else {
+      setLocalNotifications([]);
+    }
+  }, [userId]);
+
+  // Fetch from DB (sync new ones into localStorage)
+  useQuery({
+    queryKey: ['notifications-sync', userId],
     queryFn: async () => {
-      if (!user) return [];
-      
+      if (!userId) return [];
+
       const { data, error } = await supabase
         .from('notifications')
         .select('*')
-        .or(`user_id.eq.${user.id},todos.eq.true`)
-        .order('created_at', { ascending: false });
+        .or(`user_id.eq.${userId},todos.eq.true`)
+        .order('created_at', { ascending: false })
+        .limit(100);
 
       if (error) throw error;
-      return data as Notification[];
+
+      const dbNotifications = (data || []) as Notification[];
+      const current = loadLocal(userId);
+      const merged = mergeNotifications(current, dbNotifications);
+      saveLocal(userId, merged);
+      setLocalNotifications(merged);
+
+      return dbNotifications;
     },
-    enabled: !!user,
+    enabled: !!userId,
+    staleTime: 60_000, // only re-sync every 60s
   });
 
-  // Mark as read mutation
-  const markAsReadMutation = useMutation({
-    mutationFn: async (notificationId: string) => {
-      const { error } = await supabase
-        .from('notifications')
-        .update({ read: true })
-        .eq('id', notificationId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-    },
-  });
-
-  // Mark all as read mutation
-  const markAllAsReadMutation = useMutation({
-    mutationFn: async () => {
-      if (!user) return;
-      
-      const { error } = await supabase
-        .from('notifications')
-        .update({ read: true })
-        .eq('user_id', user.id)
-        .eq('read', false)
-        .or('todos.is.null,todos.eq.false');
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      toast({
-        title: "Notificações",
-        description: "Todas as notificações foram marcadas como lidas",
-      });
-    },
-  });
-
-  // Delete notification mutation
-  const deleteNotificationMutation = useMutation({
-    mutationFn: async (notificationId: string) => {
-      const { error } = await supabase
-        .from('notifications')
-        .delete()
-        .eq('id', notificationId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      toast({
-        title: "Notificação removida",
-        description: "A notificação foi removida com sucesso",
-      });
-    },
-  });
-
-  // Delete all notifications mutation (exceto as que não podem ser deletadas)
-  const deleteAllNotificationsMutation = useMutation({
-    mutationFn: async () => {
-      if (!user) return;
-      
-      const { error } = await supabase
-        .from('notifications')
-        .delete()
-        .eq('user_id', user.id)
-        .or('can_delete.is.null,can_delete.eq.true')
-        .or('todos.is.null,todos.eq.false');
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      toast({
-        title: "Notificações limpas",
-        description: "As notificações deletáveis foram removidas com sucesso",
-      });
-    },
-  });
-
-  // Delete business notifications mutation
-  const deleteBusinessNotificationsMutation = useMutation({
-    mutationFn: async () => {
-      if (!user) return;
-      
-      const { error } = await supabase
-        .from('notifications')
-        .delete()
-        .eq('user_id', user.id)
-        .eq('related_type', 'business')
-        .or('can_delete.is.null,can_delete.eq.true');
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      toast({
-        title: "Notificações de comércios removidas",
-        description: "Todas as notificações sobre comércios foram removidas",
-      });
-    },
-  });
-
-  // Realtime subscription (pessoais + globais)
+  // Realtime subscriptions
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
 
-    // Canal para notificações pessoais
+    const handleNewNotification = (payload: any) => {
+      if (payload.eventType === 'INSERT') {
+        const newNotification = payload.new as Notification;
+        logger.log('New notification received via realtime:', newNotification.title);
+
+        setLocalNotifications(prev => {
+          const updated = mergeNotifications(prev, [newNotification]);
+          saveLocal(userId, updated);
+          return updated;
+        });
+
+        toast({
+          title: newNotification.title,
+          description: newNotification.message,
+        });
+      } else {
+        // For UPDATE/DELETE from DB, just re-sync
+        queryClient.invalidateQueries({ queryKey: ['notifications-sync'] });
+      }
+    };
+
     const personalChannel = supabase
       .channel('notifications-personal')
       .on(
         'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${user.id}`,
-        },
-        (payload) => {
-          logger.log('Personal notification change:', payload);
-          queryClient.invalidateQueries({ queryKey: ['notifications'] });
-          
-          // Show toast for new notifications
-          if (payload.eventType === 'INSERT') {
-            const newNotification = payload.new as Notification;
-            toast({
-              title: newNotification.title,
-              description: newNotification.message,
-            });
-          }
-        }
+        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
+        handleNewNotification
       )
       .subscribe();
 
-    // Canal para notificações globais (via campo todos)
     const globalChannel = supabase
       .channel('notifications-global-todos')
       .on(
         'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'notifications',
-          filter: 'todos=eq.true',
-        },
-        (payload) => {
-          logger.log('Global notification (todos) change:', payload);
-          queryClient.invalidateQueries({ queryKey: ['notifications'] });
-          
-          // Show toast for new global notifications
-          if (payload.eventType === 'INSERT') {
-            const newNotification = payload.new as Notification;
-            toast({
-              title: newNotification.title,
-              description: newNotification.message,
-            });
-          }
-        }
+        { event: '*', schema: 'public', table: 'notifications', filter: 'todos=eq.true' },
+        handleNewNotification
       )
       .subscribe();
 
@@ -208,18 +148,85 @@ export const useNotifications = () => {
       supabase.removeChannel(personalChannel);
       supabase.removeChannel(globalChannel);
     };
-  }, [user, queryClient, toast]);
+  }, [userId, queryClient, toast]);
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  // ── Local-only actions ──
+
+  const markAsRead = useCallback((notificationId: string) => {
+    if (!userId) return;
+    setLocalNotifications(prev => {
+      const updated = prev.map(n =>
+        n.id === notificationId ? { ...n, read: true } : n
+      );
+      saveLocal(userId, updated);
+      return updated;
+    });
+  }, [userId]);
+
+  const markAllAsRead = useCallback(() => {
+    if (!userId) return;
+    setLocalNotifications(prev => {
+      const updated = prev.map(n => ({ ...n, read: true }));
+      saveLocal(userId, updated);
+      return updated;
+    });
+    toast({
+      title: "Notificações",
+      description: "Todas as notificações foram marcadas como lidas",
+    });
+  }, [userId, toast]);
+
+  const deleteNotification = useCallback((notificationId: string) => {
+    if (!userId) return;
+    setLocalNotifications(prev => {
+      const updated = prev.filter(n => n.id !== notificationId);
+      saveLocal(userId, updated);
+      return updated;
+    });
+    toast({
+      title: "Notificação removida",
+      description: "A notificação foi removida com sucesso",
+    });
+  }, [userId, toast]);
+
+  const deleteAllNotifications = useCallback(() => {
+    if (!userId) return;
+    setLocalNotifications(prev => {
+      const updated = prev.filter(n => n.can_delete === false);
+      saveLocal(userId, updated);
+      return updated;
+    });
+    toast({
+      title: "Notificações limpas",
+      description: "As notificações deletáveis foram removidas com sucesso",
+    });
+  }, [userId, toast]);
+
+  const deleteBusinessNotifications = useCallback(() => {
+    if (!userId) return;
+    setLocalNotifications(prev => {
+      const updated = prev.filter(n =>
+        n.related_type !== 'business' || n.can_delete === false
+      );
+      saveLocal(userId, updated);
+      return updated;
+    });
+    toast({
+      title: "Notificações de comércios removidas",
+      description: "Todas as notificações sobre comércios foram removidas",
+    });
+  }, [userId, toast]);
+
+  const unreadCount = localNotifications.filter(n => !n.read).length;
 
   return {
-    notifications,
+    notifications: localNotifications,
     unreadCount,
-    isLoading,
-    markAsRead: markAsReadMutation.mutate,
-    markAllAsRead: markAllAsReadMutation.mutate,
-    deleteNotification: deleteNotificationMutation.mutate,
-    deleteAllNotifications: deleteAllNotificationsMutation.mutate,
-    deleteBusinessNotifications: deleteBusinessNotificationsMutation.mutate,
+    isLoading: false,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification,
+    deleteAllNotifications,
+    deleteBusinessNotifications,
   };
 };
