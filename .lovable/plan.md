@@ -1,48 +1,107 @@
 
-## Persistencia do carrinho com localStorage (separado por loja)
+# Corrigir indexacao das paginas no Google
 
-### Estrutura de dados no localStorage
+## Problemas identificados
 
-Chave: `divulga-carts`
-Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
+### 1. URLs do Sitemap NAO correspondem as rotas reais (CRITICO)
+O `sitemap.xml` envia ao Google URLs que nao existem no aplicativo:
 
 ```text
-{
-  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
-  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
-}
+Sitemap               →  Rota real
+/all-businesses       →  /businesses
+/all-services         →  /services
+/all-drivers          →  /drivers/all
+/all-users            →  /users
+/instalar             →  /install
+/privacy-policy       →  /politica-de-privacidade
+/terms-of-use         →  /termos-de-uso
 ```
 
-### Mudancas
+O Google tenta acessar essas URLs, recebe a SPA, mas o React redireciona ou mostra 404, resultando em "soft 404" ou "pagina nao indexada".
 
-**`src/contexts/CartContext.tsx`**
+### 2. URL canonica fixa na homepage (CRITICO)
+O `index.html` tem `<link rel="canonical" href="https://divulgacaratinga.com/">` hardcoded. Embora o `useSEO` atualize o canonical via JS, nenhuma pagina passa a prop `url`, entao o canonical nunca e atualizado. O Google ve TODAS as paginas como duplicatas da homepage.
 
-1. Criar funcoes auxiliares para ler/salvar no localStorage:
-   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
-   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
+### 3. Conflito robots.txt vs sitemap
+O `robots.txt` bloqueia `/favorites` e `/notifications`, mas o `sitemap.xml` inclui essas URLs. Isso confunde o Google.
 
-2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+### 4. Sitemap estatico - sem conteudo dinamico
+O sitemap nao inclui paginas individuais de noticias (`/n/slug`), comercios (`/c/slug`), perfis de usuarios (`/u/username`), ou motoristas. Essas paginas nunca serao descobertas pelo Google.
 
-3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+### 5. Conteudo SEO estatico no index.html desatualizado
+Os links no bloco `display:none` apontam para `/all-businesses`, `/all-services`, etc., que nao correspondem as rotas reais.
 
-4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+---
 
-5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+## Plano de correcao
 
-6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+### 1. Corrigir `public/sitemap.xml`
+Atualizar todas as URLs para corresponder as rotas reais:
+- `/all-businesses` → `/businesses`
+- `/all-services` → `/services`
+- `/all-drivers` → `/drivers/all`
+- `/all-users` → `/users`
+- `/instalar` → `/install`
+- `/privacy-policy` → `/politica-de-privacidade`
+- `/terms-of-use` → `/termos-de-uso`
+- Remover `/favorites` e `/notifications` (bloqueados no robots.txt)
+- Adicionar `/horarios-onibus` e `/about`
 
-7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+### 2. Adicionar prop `url` em todas as chamadas `useSEO`
+Cada pagina precisa passar sua URL para que o canonical seja atualizado:
+- `Index.tsx`: `url: '/'`
+- `AllBusinesses.tsx`: `url: '/businesses'`
+- `AllServices.tsx`: `url: '/services'`
+- `AllDrivers.tsx`: `url: '/drivers/all'`
+- `AllUsers.tsx`: `url: '/users'`
+- `News.tsx`: `url: '/news'`
+- `SellItems.tsx`: `url: '/sell-items'`
+- `Essencial.tsx`: `url: '/essencial'`
+- `BusSchedules.tsx`: `url: '/horarios-onibus'`
+- `About.tsx`: `url: '/about'`
+- `NewsDetail.tsx`: `url: '/n/${slug}'` (dinamico)
+- `BusinessProfile.tsx`: adicionar useSEO com `url: '/c/${slug}'`
 
-**`src/pages/BusinessProfile.tsx`**
-- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+### 3. Corrigir links SEO estaticos no `index.html`
+Atualizar os links no bloco `display:none` e no `noscript`:
+- `/all-businesses` → `/businesses`
+- `/all-services` → `/services`
+- `/all-users` → `/users`
+- `/all-drivers` → `/drivers/all`
 
-**`src/pages/ProductDetail.tsx`**
-- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+### 4. Corrigir `public/robots.txt`
+- Remover `/favorites` e `/notifications` das regras Disallow (ja que sao protegidas por login, o Google nao consegue acessar de qualquer forma)
+- Atualizar paths bloqueados para corresponder as rotas reais
 
-**`src/utils/cleanLogout.ts`**
-- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+### 5. Criar edge function `generate-sitemap` para sitemap dinamico
+Criar uma edge function que gera o sitemap automaticamente com:
+- Todas as paginas estaticas com URLs corretas
+- Noticias ativas (buscando do banco: `/n/{slug}`)
+- Comercios ativos (`/c/{slug}`)
+- Perfis de usuarios publicos (`/u/{username}`)
+- Motoristas ativos (`/driver/{id}`)
 
-### Comportamento esperado
-- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
-- Recarregar a pagina: itens do carrinho persistem
-- Fazer logout: todos os carrinhos sao limpos
+Isso permite que o Google descubra todo o conteudo dinamico do site.
+
+### 6. Atualizar `vercel.json` para rotear `/sitemap.xml` para a edge function
+Adicionar um rewrite para que `/sitemap.xml` seja servido pela edge function em vez do arquivo estatico.
+
+---
+
+## Arquivos a modificar
+1. `public/sitemap.xml` - corrigir URLs
+2. `public/robots.txt` - remover conflitos
+3. `index.html` - corrigir links estaticos
+4. `src/pages/AllBusinesses.tsx` - adicionar `url` ao useSEO
+5. `src/pages/AllServices.tsx` - adicionar `url` ao useSEO
+6. `src/pages/AllDrivers.tsx` - adicionar `url` ao useSEO
+7. `src/pages/AllUsers.tsx` - adicionar `url` ao useSEO
+8. `src/pages/News.tsx` - adicionar `url` ao useSEO
+9. `src/pages/SellItems.tsx` - adicionar `url` ao useSEO
+10. `src/pages/Essencial.tsx` - adicionar `url` ao useSEO
+11. `src/pages/BusSchedules.tsx` - adicionar `url` ao useSEO
+12. `src/pages/About.tsx` - adicionar `url` ao useSEO
+13. `src/pages/Index.tsx` - adicionar `url` ao useSEO
+14. `src/pages/NewsDetail.tsx` - adicionar useSEO com url dinamica
+15. `src/pages/BusinessProfile.tsx` - adicionar useSEO com url dinamica
+16. `supabase/functions/generate-sitemap/index.ts` - criar edge function para sitemap dinamico (novo)
