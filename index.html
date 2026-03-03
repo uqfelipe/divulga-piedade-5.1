@@ -287,6 +287,25 @@
           notifyButton: {
             enable: true,
           },
+          promptOptions: {
+            slidedown: {
+              prompts: [
+                {
+                  type: "push",
+                  autoPrompt: true,
+                  text: {
+                    actionMessage: "Deseja receber notificações de Divulga Caratinga?",
+                    acceptButton: "Permitir",
+                    cancelButton: "Agora não",
+                  },
+                  delay: {
+                    pageViews: 1,
+                    timeDelay: 3,
+                  },
+                },
+              ],
+            },
+          },
         });
       });
     </script>
