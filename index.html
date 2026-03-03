@@ -281,7 +281,12 @@
     <script>
       window.OneSignalDeferred = window.OneSignalDeferred || [];
       window.OneSignalDeferred.push(async function(OneSignal) {
-        await OneSignal.init({ appId: "62ceab9b-f48b-43da-930a-22746d334eae" });
+        await OneSignal.init({
+          appId: "62ceab9b-f48b-43da-930a-22746d334eae",
+          notifyButton: { enable: false },
+          promptOptions: { autoPrompt: false }
+        });
+        OneSignal.Notifications.requestPermission();
       });
     </script>
 
