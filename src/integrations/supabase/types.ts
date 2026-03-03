@@ -772,6 +772,45 @@ export type Database = {
         }
         Relationships: []
       }
+      push_notifications: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          onesignal_id: string
+          recipients: number | null
+          segment: string | null
+          sent_by: string | null
+          title: string
+          updated_at: string
+          url: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          onesignal_id: string
+          recipients?: number | null
+          segment?: string | null
+          sent_by?: string | null
+          title: string
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          onesignal_id?: string
+          recipients?: number | null
+          segment?: string | null
+          sent_by?: string | null
+          title?: string
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: []
+      }
       review_likes: {
         Row: {
           business_id: number
