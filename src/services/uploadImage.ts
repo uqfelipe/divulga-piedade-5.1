@@ -97,7 +97,10 @@ export async function uploadImagem(
   userId?: string,
   preset?: CompressionPreset
 ): Promise<UploadResult> {
-  const processedFile = preset ? await comprimirImagem(file, preset) : file;
+  // 1. Strip EXIF metadata first (geolocation, camera info, etc.)
+  const sanitizedFile = await stripExifData(file);
+  // 2. Apply compression preset if specified
+  const processedFile = preset ? await comprimirImagem(sanitizedFile, preset) : sanitizedFile;
   const url = await uploadParaSupabase(processedFile, bucket, userId);
   return { url, origem: 'supabase' };
 }
