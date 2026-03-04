@@ -21,10 +21,16 @@ export interface Notification {
 }
 
 const MAX_LOCAL_NOTIFICATIONS = 100;
+const MAX_DELETED_IDS = 500;
 const STORAGE_KEY_PREFIX = 'app-notifications-';
+const DELETED_KEY_PREFIX = 'app-notifications-deleted-';
 
 function getStorageKey(userId: string) {
   return `${STORAGE_KEY_PREFIX}${userId}`;
+}
+
+function getDeletedKey(userId: string) {
+  return `${DELETED_KEY_PREFIX}${userId}`;
 }
 
 function loadLocal(userId: string): Notification[] {
@@ -38,7 +44,6 @@ function loadLocal(userId: string): Notification[] {
 
 function saveLocal(userId: string, notifications: Notification[]) {
   try {
-    // Keep only the most recent MAX_LOCAL_NOTIFICATIONS
     const trimmed = notifications.slice(0, MAX_LOCAL_NOTIFICATIONS);
     localStorage.setItem(getStorageKey(userId), JSON.stringify(trimmed));
   } catch (e) {
@@ -46,12 +51,31 @@ function saveLocal(userId: string, notifications: Notification[]) {
   }
 }
 
-/** Merge DB notifications into local list (no duplicates by id) */
-function mergeNotifications(local: Notification[], fromDb: Notification[]): Notification[] {
+function loadDeletedIds(userId: string): Set<string> {
+  try {
+    const raw = localStorage.getItem(getDeletedKey(userId));
+    return raw ? new Set(JSON.parse(raw)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveDeletedIds(userId: string, ids: Set<string>) {
+  try {
+    // Keep only the most recent MAX_DELETED_IDS (FIFO)
+    const arr = Array.from(ids);
+    const trimmed = arr.length > MAX_DELETED_IDS ? arr.slice(arr.length - MAX_DELETED_IDS) : arr;
+    localStorage.setItem(getDeletedKey(userId), JSON.stringify(trimmed));
+  } catch (e) {
+    logger.error('Failed to save deleted IDs to localStorage:', e);
+  }
+}
+
+/** Merge DB notifications into local list (no duplicates by id, respecting deleted) */
+function mergeNotifications(local: Notification[], fromDb: Notification[], deletedIds: Set<string>): Notification[] {
   const existingIds = new Set(local.map(n => n.id));
-  const newOnes = fromDb.filter(n => !existingIds.has(n.id));
-  // Combine and sort by created_at desc
-  const merged = [...newOnes, ...local].sort(
+  const newOnes = fromDb.filter(n => !existingIds.has(n.id) && !deletedIds.has(n.id));
+  const merged = [...newOnes, ...local].filter(n => !deletedIds.has(n.id)).sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
   return merged.slice(0, MAX_LOCAL_NOTIFICATIONS);
@@ -68,7 +92,11 @@ export const useNotifications = () => {
   // Load from localStorage on mount / user change
   useEffect(() => {
     if (userId) {
-      setLocalNotifications(loadLocal(userId));
+      const deletedIds = loadDeletedIds(userId);
+      const local = loadLocal(userId);
+      const filtered = local.filter(n => !deletedIds.has(n.id));
+      if (filtered.length !== local.length) saveLocal(userId, filtered);
+      setLocalNotifications(filtered);
     } else {
       setLocalNotifications([]);
     }
@@ -91,14 +119,15 @@ export const useNotifications = () => {
 
       const dbNotifications = (data || []) as Notification[];
       const current = loadLocal(userId);
-      const merged = mergeNotifications(current, dbNotifications);
+      const deletedIds = loadDeletedIds(userId);
+      const merged = mergeNotifications(current, dbNotifications, deletedIds);
       saveLocal(userId, merged);
       setLocalNotifications(merged);
 
       return dbNotifications;
     },
     enabled: !!userId,
-    staleTime: 60_000, // only re-sync every 60s
+    staleTime: 60_000,
   });
 
   // Realtime subscriptions
@@ -108,10 +137,13 @@ export const useNotifications = () => {
     const handleNewNotification = (payload: any) => {
       if (payload.eventType === 'INSERT') {
         const newNotification = payload.new as Notification;
+        const deletedIds = loadDeletedIds(userId);
+        if (deletedIds.has(newNotification.id)) return;
+
         logger.log('New notification received via realtime:', newNotification.title);
 
         setLocalNotifications(prev => {
-          const updated = mergeNotifications(prev, [newNotification]);
+          const updated = mergeNotifications(prev, [newNotification], deletedIds);
           saveLocal(userId, updated);
           return updated;
         });
@@ -121,7 +153,6 @@ export const useNotifications = () => {
           description: newNotification.message,
         });
       } else {
-        // For UPDATE/DELETE from DB, just re-sync
         queryClient.invalidateQueries({ queryKey: ['notifications-sync'] });
       }
     };
@@ -178,6 +209,10 @@ export const useNotifications = () => {
 
   const deleteNotification = useCallback((notificationId: string) => {
     if (!userId) return;
+    const deletedIds = loadDeletedIds(userId);
+    deletedIds.add(notificationId);
+    saveDeletedIds(userId, deletedIds);
+
     setLocalNotifications(prev => {
       const updated = prev.filter(n => n.id !== notificationId);
       saveLocal(userId, updated);
@@ -191,6 +226,12 @@ export const useNotifications = () => {
 
   const deleteAllNotifications = useCallback(() => {
     if (!userId) return;
+    const deletedIds = loadDeletedIds(userId);
+    localNotifications.forEach(n => {
+      if (n.can_delete !== false) deletedIds.add(n.id);
+    });
+    saveDeletedIds(userId, deletedIds);
+
     setLocalNotifications(prev => {
       const updated = prev.filter(n => n.can_delete === false);
       saveLocal(userId, updated);
@@ -200,7 +241,7 @@ export const useNotifications = () => {
       title: "Notificações limpas",
       description: "As notificações deletáveis foram removidas com sucesso",
     });
-  }, [userId, toast]);
+  }, [userId, toast, localNotifications]);
 
   const unreadCount = localNotifications.filter(n => !n.read).length;
 
