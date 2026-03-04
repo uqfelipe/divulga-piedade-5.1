@@ -86,7 +86,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // Handle Auth0 errors: clean URL and redirect to login with error message
   useEffect(() => {
     if (auth0Error) {
-      console.error('[Auth] Auth0 authentication error:', auth0Error.message);
+      logger.error('[Auth] Auth0 authentication error:', auth0Error.message);
       // Clean sensitive params from URL
       const url = new URL(window.location.href);
       if (url.searchParams.has('code') || url.searchParams.has('state')) {
