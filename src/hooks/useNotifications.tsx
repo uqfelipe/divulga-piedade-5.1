@@ -209,6 +209,10 @@ export const useNotifications = () => {
 
   const deleteNotification = useCallback((notificationId: string) => {
     if (!userId) return;
+    const deletedIds = loadDeletedIds(userId);
+    deletedIds.add(notificationId);
+    saveDeletedIds(userId, deletedIds);
+
     setLocalNotifications(prev => {
       const updated = prev.filter(n => n.id !== notificationId);
       saveLocal(userId, updated);
@@ -222,6 +226,12 @@ export const useNotifications = () => {
 
   const deleteAllNotifications = useCallback(() => {
     if (!userId) return;
+    const deletedIds = loadDeletedIds(userId);
+    localNotifications.forEach(n => {
+      if (n.can_delete !== false) deletedIds.add(n.id);
+    });
+    saveDeletedIds(userId, deletedIds);
+
     setLocalNotifications(prev => {
       const updated = prev.filter(n => n.can_delete === false);
       saveLocal(userId, updated);
@@ -231,7 +241,7 @@ export const useNotifications = () => {
       title: "Notificações limpas",
       description: "As notificações deletáveis foram removidas com sucesso",
     });
-  }, [userId, toast]);
+  }, [userId, toast, localNotifications]);
 
   const unreadCount = localNotifications.filter(n => !n.read).length;
 
