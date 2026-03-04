@@ -92,7 +92,11 @@ export const useNotifications = () => {
   // Load from localStorage on mount / user change
   useEffect(() => {
     if (userId) {
-      setLocalNotifications(loadLocal(userId));
+      const deletedIds = loadDeletedIds(userId);
+      const local = loadLocal(userId);
+      const filtered = local.filter(n => !deletedIds.has(n.id));
+      if (filtered.length !== local.length) saveLocal(userId, filtered);
+      setLocalNotifications(filtered);
     } else {
       setLocalNotifications([]);
     }
@@ -115,14 +119,15 @@ export const useNotifications = () => {
 
       const dbNotifications = (data || []) as Notification[];
       const current = loadLocal(userId);
-      const merged = mergeNotifications(current, dbNotifications);
+      const deletedIds = loadDeletedIds(userId);
+      const merged = mergeNotifications(current, dbNotifications, deletedIds);
       saveLocal(userId, merged);
       setLocalNotifications(merged);
 
       return dbNotifications;
     },
     enabled: !!userId,
-    staleTime: 60_000, // only re-sync every 60s
+    staleTime: 60_000,
   });
 
   // Realtime subscriptions
@@ -132,10 +137,13 @@ export const useNotifications = () => {
     const handleNewNotification = (payload: any) => {
       if (payload.eventType === 'INSERT') {
         const newNotification = payload.new as Notification;
+        const deletedIds = loadDeletedIds(userId);
+        if (deletedIds.has(newNotification.id)) return;
+
         logger.log('New notification received via realtime:', newNotification.title);
 
         setLocalNotifications(prev => {
-          const updated = mergeNotifications(prev, [newNotification]);
+          const updated = mergeNotifications(prev, [newNotification], deletedIds);
           saveLocal(userId, updated);
           return updated;
         });
@@ -145,7 +153,6 @@ export const useNotifications = () => {
           description: newNotification.message,
         });
       } else {
-        // For UPDATE/DELETE from DB, just re-sync
         queryClient.invalidateQueries({ queryKey: ['notifications-sync'] });
       }
     };
