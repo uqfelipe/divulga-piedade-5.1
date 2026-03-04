@@ -4,6 +4,7 @@ const ALLOWED_ORIGINS = [
   'https://divulgacaratinga.com.br',
   'https://www.divulgacaratinga.com.br',
   'https://id-preview--6be87f69-e5ab-44f0-8775-09bf4e6f8b50.lovable.app',
+  'https://6be87f69-e5ab-44f0-8775-09bf4e6f8b50.lovableproject.com',
 ];
 
 function getCorsHeaders(req: Request) {
