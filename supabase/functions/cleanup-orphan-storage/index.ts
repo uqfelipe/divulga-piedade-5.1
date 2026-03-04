@@ -1,20 +1,9 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const ALLOWED_ORIGINS = [
-  'https://divulgacaratinga.com.br',
-  'https://www.divulgacaratinga.com.br',
-  'https://id-preview--6be87f69-e5ab-44f0-8775-09bf4e6f8b50.lovable.app',
-  'https://6be87f69-e5ab-44f0-8775-09bf4e6f8b50.lovableproject.com',
-];
-
-function getCorsHeaders(req: Request) {
-  const origin = req.headers.get('Origin') || '';
-  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return {
-    'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cleanup-secret, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-  };
-}
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cleanup-secret, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
+};
 
 // Lista de arquivos órfãos confirmados por auditoria em 2026-02-20
 const ORPHANS: Record<string, string[]> = {
@@ -69,7 +58,7 @@ const ORPHANS: Record<string, string[]> = {
 const FULL_CLEAR_BUCKETS = ['posts-images', 'payment-receipts'];
 
 Deno.serve(async (req) => {
-  const corsHeaders = getCorsHeaders(req);
+  
 
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });

@@ -1,30 +1,48 @@
 
+## Persistencia do carrinho com localStorage (separado por loja)
 
-## Problema
+### Estrutura de dados no localStorage
 
-As Edge Functions `admin-delete-user` e `cleanup-orphan-storage` retornam "Failed to send a request to the Edge Function" porque usam CORS restritivo com lista de origens (`ALLOWED_ORIGINS`), enquanto as funções que funcionam corretamente (`delete-user-account`, `moderate-content`) usam `Access-Control-Allow-Origin: '*'`.
+Chave: `divulga-carts`
+Valor: objeto JSON onde cada chave e o `businessId` e o valor e o array de `CartItem[]`.
 
-O padrão restritivo com `getCorsHeaders()` falha quando:
-- A origem do navegador não corresponde exatamente (ex: com/sem www, preview URLs diferentes)
-- O fallback para `ALLOWED_ORIGINS[0]` retorna uma origem diferente da do navegador, e o browser bloqueia
-
-## Correção
-
-Substituir o CORS restritivo por `'*'` em ambas as funções, alinhando com o padrão usado nas demais Edge Functions do projeto. A segurança é mantida pela validação de JWT + verificação de role admin no código da função.
-
-### 1. `supabase/functions/admin-delete-user/index.ts`
-- Remover `ALLOWED_ORIGINS` e `getCorsHeaders()`
-- Usar constante simples:
-```typescript
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-};
+```text
+{
+  "12": [{ id: "abc", name: "Produto X", price: 10, quantity: 2, businessId: 12, ... }],
+  "45": [{ id: "def", name: "Produto Y", price: 25, quantity: 1, businessId: 45, ... }]
+}
 ```
-- Substituir `getCorsHeaders(req)` por `corsHeaders` em todo o arquivo
 
-### 2. `supabase/functions/cleanup-orphan-storage/index.ts`
-- Mesma alteração: remover `ALLOWED_ORIGINS`, `getCorsHeaders()` e usar o padrão `'*'`
+### Mudancas
 
-Ambas já validam admin via JWT + `user_roles`, então a restrição de CORS por origem é redundante e contraproducente.
+**`src/contexts/CartContext.tsx`**
 
+1. Criar funcoes auxiliares para ler/salvar no localStorage:
+   - `loadCartsFromStorage(): Record<string, CartItem[]>` - le e faz parse do JSON
+   - `saveCartsToStorage(carts: Record<string, CartItem[]>)` - salva no localStorage
+
+2. Alterar o estado `items` para ser um `Record<number, CartItem[]>` (mapa de businessId para itens), inicializado a partir do localStorage.
+
+3. Adicionar um estado `activeBusinessId: number | null` para saber de qual loja estamos vendo o carrinho.
+
+4. Adicionar funcao `setActiveBusinessId(id: number)` no contexto para que as paginas BusinessProfile e ProductDetail informem qual loja esta ativa.
+
+5. Atualizar todas as funcoes (`addToCart`, `removeFromCart`, `updateQuantity`, `clearCart`, `getTotal`, `getItemsCount`) para operar apenas nos itens da loja ativa (usando `activeBusinessId`).
+
+6. Adicionar `useEffect` para sincronizar o estado com localStorage sempre que os carrinhos mudarem.
+
+7. Atualizar a interface `CartContextType` para incluir `setActiveBusinessId`.
+
+**`src/pages/BusinessProfile.tsx`**
+- Chamar `setActiveBusinessId(business.business_id)` quando o negocio carregar.
+
+**`src/pages/ProductDetail.tsx`**
+- Chamar `setActiveBusinessId(businessId)` quando o produto carregar (o produto ja tem `businessId`).
+
+**`src/utils/cleanLogout.ts`**
+- Adicionar `divulga-carts` a lista de chaves que sao removidas no logout.
+
+### Comportamento esperado
+- Adicionar produtos na loja A, navegar para loja B: carrinho da loja B esta vazio, carrinho da loja A permanece salvo
+- Recarregar a pagina: itens do carrinho persistem
+- Fazer logout: todos os carrinhos sao limpos
