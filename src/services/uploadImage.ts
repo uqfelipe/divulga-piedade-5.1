@@ -27,7 +27,7 @@ export function validarImagem(file: File): void {
 
   if (!TIPOS_PERMITIDOS.includes(file.type)) {
     throw new Error(
-      'Formato não permitido. Use JPG, PNG, GIF, WEBP, SVG ou AVIF'
+      'Formato não permitido. Use JPG, PNG, GIF, WEBP ou AVIF'
     );
   }
 
