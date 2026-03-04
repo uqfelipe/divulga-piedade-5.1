@@ -2,7 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
 import { compressImage, compressionPresets, supportsWebP } from '@/utils/imageCompression';
 
-const TAMANHO_MAXIMO_MB = 100;
+const TAMANHO_MAXIMO_MB = 5;
 
 const TIPOS_PERMITIDOS = [
   'image/jpeg',
@@ -10,7 +10,6 @@ const TIPOS_PERMITIDOS = [
   'image/png',
   'image/gif',
   'image/webp',
-  'image/svg+xml',
   'image/avif',
 ];
 
