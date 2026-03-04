@@ -6,6 +6,13 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+/** Mask sensitive data for logging */
+function maskPII(value: string | undefined | null): string {
+  if (!value) return '[empty]';
+  if (value.length <= 4) return '****';
+  return value.substring(0, 2) + '***' + value.substring(value.length - 2);
+}
+
 Deno.serve(async (req) => {
   const startTime = performance.now();
   let transactionId: string | undefined;
@@ -15,13 +22,14 @@ Deno.serve(async (req) => {
   }
 
   try {
-    console.log(`[WEBHOOK:ENTRY] method=${req.method} url=${req.url} timestamp=${new Date().toISOString()}`);
+    console.log(`[WEBHOOK:ENTRY] method=${req.method} timestamp=${new Date().toISOString()}`);
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const misticPayCI = Deno.env.get("MISTICPAY_CLIENT_ID");
+    const misticPayCS = Deno.env.get("MISTICPAY_CLIENT_SECRET");
 
     const body = await req.json();
-    console.log("[WEBHOOK:RECEIVED]", JSON.stringify(body));
 
     const {
       transactionId: txId,
@@ -35,19 +43,20 @@ Deno.serve(async (req) => {
     } = body;
     transactionId = txId;
 
+    // Log without PII
+    console.log("[WEBHOOK:RECEIVED]", { transactionId, status, transactionType, value, transactionMethod });
+
     if (!transactionId || !status) {
-      console.warn("[WEBHOOK:VALIDATION] FAILED - missing transactionId or status", { transactionId, status });
+      console.warn("[WEBHOOK:VALIDATION] FAILED - missing transactionId or status");
       return new Response(JSON.stringify({ error: "Missing data" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    console.log("[WEBHOOK:VALIDATION] OK", { transactionId, status, transactionType, value, clientName, transactionMethod, fee });
-
     // Only process completed deposits
     if (status !== "COMPLETO" || transactionType !== "DEPOSITO") {
-      console.log("[WEBHOOK:SKIP]", { reason: "non-complete or non-deposit", status, transactionType, transactionId, value, clientName });
+      console.log("[WEBHOOK:SKIP]", { reason: "non-complete or non-deposit", status, transactionType, transactionId });
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -67,14 +76,65 @@ Deno.serve(async (req) => {
       .single();
 
     if (findError || !payment) {
-      console.error("[WEBHOOK:SEARCH] Payment NOT found", { transactionId, error: findError?.message, code: findError?.code });
+      console.error("[WEBHOOK:SEARCH] Payment NOT found", { transactionId, error: findError?.message });
       return new Response(JSON.stringify({ error: "Payment not found" }), {
         status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    console.log("[WEBHOOK:PAYMENT_FOUND]", { id: payment.id, user_id: payment.user_id, amount: payment.amount, created_at: payment.created_at, transaction_id: payment.transaction_id });
+    // ── Server-to-server verification with MisticPay API ──
+    // Verify the transaction is actually paid by querying MisticPay directly
+    if (misticPayCI && misticPayCS) {
+      try {
+        const verifyResponse = await fetch(
+          `https://api.misticpay.com/api/transactions/${transactionId}`,
+          {
+            method: "GET",
+            headers: {
+              ci: misticPayCI,
+              cs: misticPayCS,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (verifyResponse.ok) {
+          const verifyData = await verifyResponse.json();
+          const verifiedStatus = verifyData?.data?.status || verifyData?.status;
+
+          if (verifiedStatus !== "COMPLETO") {
+            console.error("[WEBHOOK:VERIFY_FAILED] MisticPay API says transaction is NOT complete", {
+              transactionId,
+              apiStatus: verifiedStatus,
+              webhookStatus: status,
+            });
+            return new Response(JSON.stringify({ error: "Transaction verification failed" }), {
+              status: 403,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+
+          console.log("[WEBHOOK:VERIFY_OK] Transaction verified via MisticPay API", { transactionId });
+        } else {
+          // If verification API is unavailable, log warning but still process
+          // (fail-open to avoid blocking legitimate payments if API is down)
+          console.warn("[WEBHOOK:VERIFY_UNAVAILABLE] Could not verify with MisticPay API, proceeding cautiously", {
+            transactionId,
+            httpStatus: verifyResponse.status,
+          });
+        }
+      } catch (verifyErr) {
+        console.warn("[WEBHOOK:VERIFY_ERROR] MisticPay API verification error, proceeding cautiously", {
+          transactionId,
+          error: verifyErr.message,
+        });
+      }
+    } else {
+      console.warn("[WEBHOOK:VERIFY_SKIP] MisticPay credentials not configured for server-side verification");
+    }
+
+    console.log("[WEBHOOK:PAYMENT_FOUND]", { id: payment.id, amount: payment.amount, created_at: payment.created_at });
 
     // Update payment status
     const { error: updateError } = await serviceClient
@@ -89,8 +149,7 @@ Deno.serve(async (req) => {
     const paymentType = sellItemData.type as string | undefined;
 
     if (paymentType === "verified_badge") {
-      // Handle verified badge purchase
-      console.log("[WEBHOOK:VERIFIED_BADGE]", { user_id: payment.user_id });
+      console.log("[WEBHOOK:VERIFIED_BADGE]", { user_id: maskPII(payment.user_id) });
 
       const now = new Date();
       const expiresAt = new Date(now);
@@ -106,13 +165,13 @@ Deno.serve(async (req) => {
         .eq("id", payment.user_id);
 
       if (verifyError) {
-        console.error("[WEBHOOK:VERIFIED_ERROR]", { user_id: payment.user_id, error: verifyError.message });
+        console.error("[WEBHOOK:VERIFIED_ERROR]", { error: verifyError.message });
         await serviceClient
           .from("sell_item_payments")
           .update({ status: "completed_error" })
           .eq("id", payment.id);
       } else {
-        console.log("[WEBHOOK:VERIFIED_OK]", { user_id: payment.user_id });
+        console.log("[WEBHOOK:VERIFIED_OK]");
 
         await serviceClient.rpc("create_notification", {
           p_user_id: payment.user_id,
@@ -123,13 +182,11 @@ Deno.serve(async (req) => {
         });
       }
     } else if (paymentType === "business_renewal") {
-      // Handle business renewal
       const businessId = sellItemData.business_id as number;
       const businessName = sellItemData.business_name as string;
 
-      console.log("[WEBHOOK:RENEWAL]", { businessId, businessName });
+      console.log("[WEBHOOK:RENEWAL]", { businessId });
 
-      // Update data_expirar to +30 days from now
       const newExpiry = new Date();
       newExpiry.setDate(newExpiry.getDate() + 30);
 
@@ -147,7 +204,6 @@ Deno.serve(async (req) => {
       } else {
         console.log("[WEBHOOK:RENEWAL_OK]", { businessId, new_expiry: newExpiry.toISOString() });
 
-        // Add payment record to business history
         await serviceClient.rpc("add_payment_record", {
           p_business_id: businessId,
           p_plan_name: "Mensal",
@@ -160,7 +216,6 @@ Deno.serve(async (req) => {
           p_user_id: payment.user_id,
         });
 
-        // Notify user
         await serviceClient.rpc("create_notification", {
           p_user_id: payment.user_id,
           p_title: "Loja renovada!",
@@ -170,12 +225,11 @@ Deno.serve(async (req) => {
         });
       }
     } else if (paymentType === "promotion_ad") {
-      // Handle promotion ad purchase
       const adTitle = sellItemData.title as string;
       const adImageUrl = sellItemData.image_url as string;
       const adRedirectUrl = sellItemData.redirect_url as string | null;
 
-      console.log("[WEBHOOK:PROMOTION_AD]", { user_id: payment.user_id, title: adTitle });
+      console.log("[WEBHOOK:PROMOTION_AD]", { title: adTitle });
 
       const expiresAt = new Date();
       expiresAt.setHours(expiresAt.getHours() + 24);
@@ -194,15 +248,14 @@ Deno.serve(async (req) => {
         });
 
       if (adError) {
-        console.error("[WEBHOOK:PROMOTION_AD_ERROR]", { user_id: payment.user_id, error: adError.message });
+        console.error("[WEBHOOK:PROMOTION_AD_ERROR]", { error: adError.message });
         await serviceClient
           .from("sell_item_payments")
           .update({ status: "completed_error" })
           .eq("id", payment.id);
       } else {
-        console.log("[WEBHOOK:PROMOTION_AD_OK]", { user_id: payment.user_id, title: adTitle });
+        console.log("[WEBHOOK:PROMOTION_AD_OK]", { title: adTitle });
 
-        // Notify the user
         await serviceClient.rpc("create_notification", {
           p_user_id: payment.user_id,
           p_title: "Anúncio enviado para análise! 📣",
@@ -211,7 +264,6 @@ Deno.serve(async (req) => {
           p_action_url: "/",
         });
 
-        // Notify all admins
         const { data: admins } = await serviceClient
           .from("user_roles")
           .select("user_id")
@@ -246,14 +298,14 @@ Deno.serve(async (req) => {
         city: sellItemData.city ?? null,
       };
 
-      console.log("[WEBHOOK:CREATE_ITEM]", { title: itemToCreate.title, user_id: itemToCreate.user_id, price: itemToCreate.price, item_type: itemToCreate.item_type });
+      console.log("[WEBHOOK:CREATE_ITEM]", { title: itemToCreate.title, price: itemToCreate.price, item_type: itemToCreate.item_type });
 
       const { error: insertError } = await serviceClient
         .from("sell_items")
         .insert(itemToCreate);
 
       if (insertError) {
-        console.error("[WEBHOOK:ITEM_ERROR]", { payment_id: payment.id, error: insertError.message, code: insertError.code, details: insertError.details, hint: insertError.hint });
+        console.error("[WEBHOOK:ITEM_ERROR]", { payment_id: payment.id, error: insertError.message, code: insertError.code });
         await serviceClient
           .from("sell_item_payments")
           .update({ status: "completed_error" })
@@ -261,7 +313,6 @@ Deno.serve(async (req) => {
       } else {
         console.log("[WEBHOOK:ITEM_CREATED]", { payment_id: payment.id, title: itemToCreate.title });
 
-        // Send notification to user
         const { error: notifError } = await serviceClient.rpc("create_notification", {
           p_user_id: payment.user_id,
           p_title: "Anúncio publicado!",
@@ -270,7 +321,9 @@ Deno.serve(async (req) => {
           p_action_url: "/sell-items",
         });
 
-        console.log("[WEBHOOK:NOTIFICATION]", { user_id: payment.user_id, success: !notifError, error: notifError?.message });
+        if (notifError) {
+          console.error("[WEBHOOK:NOTIFICATION_ERROR]", { error: notifError.message });
+        }
       }
     }
 
@@ -285,7 +338,6 @@ Deno.serve(async (req) => {
     const elapsed = (performance.now() - startTime).toFixed(2);
     console.error("[WEBHOOK:ERROR]", {
       message: error.message,
-      stack: error.stack,
       transactionId,
       elapsed_ms: elapsed,
     });

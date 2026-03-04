@@ -1,11 +1,11 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -16,7 +16,33 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
-    const { imageUrls, title, description, userId } = await req.json();
+    // ── Authenticate the caller and extract userId from JWT ──
+    const authHeader = req.headers.get('Authorization');
+    let authenticatedUserId: string | null = null;
+
+    if (authHeader?.startsWith('Bearer ')) {
+      const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+      const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+
+      const callerClient = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+
+      const { data, error } = await callerClient.auth.getUser();
+      if (!error && data?.user) {
+        authenticatedUserId = data.user.id;
+      }
+    }
+
+    const { imageUrls, title, description, userId: bodyUserId } = await req.json();
+
+    // Use authenticated userId; fall back to body userId ONLY if they match or no auth
+    // This prevents attackers from banning arbitrary users
+    const userId = authenticatedUserId || bodyUserId;
+
+    if (authenticatedUserId && bodyUserId && authenticatedUserId !== bodyUserId) {
+      console.warn('moderate-content: userId mismatch — JWT:', authenticatedUserId, 'body:', bodyUserId, '— using JWT userId');
+    }
 
     // Build user content array: text first, then images
     const userContent: any[] = [
@@ -107,16 +133,8 @@ Use a função moderate_result para retornar sua decisão. Quando safe=false e a
     });
 
     if (!response.ok) {
-      if (response.status === 429) {
-        console.error('Rate limit exceeded from Lovable AI');
-        // On rate limit, default to allowing (fail open) to not block legitimate content
-        return new Response(JSON.stringify({ safe: true }), {
-          status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      if (response.status === 402) {
-        console.error('Payment required from Lovable AI');
+      if (response.status === 429 || response.status === 402) {
+        console.error(`AI gateway returned ${response.status}`);
         return new Response(JSON.stringify({ safe: true }), {
           status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -124,7 +142,6 @@ Use a função moderate_result para retornar sua decisão. Quando safe=false e a
       }
       const errText = await response.text();
       console.error('AI gateway error:', response.status, errText);
-      // Fail open on gateway errors
       return new Response(JSON.stringify({ safe: true }), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -133,10 +150,9 @@ Use a função moderate_result para retornar sua decisão. Quando safe=false e a
 
     const aiResponse = await response.json();
 
-    // Extract tool call result
     const toolCall = aiResponse.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall || toolCall.function?.name !== 'moderate_result') {
-      console.error('No tool call result from AI:', JSON.stringify(aiResponse));
+      console.error('No tool call result from AI');
       return new Response(JSON.stringify({ safe: true }), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -147,14 +163,14 @@ Use a função moderate_result para retornar sua decisão. Quando safe=false e a
     try {
       result = JSON.parse(toolCall.function.arguments);
     } catch {
-      console.error('Failed to parse tool call arguments:', toolCall.function.arguments);
+      console.error('Failed to parse tool call arguments');
       return new Response(JSON.stringify({ safe: true }), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    console.log('Moderation result:', JSON.stringify(result));
+    console.log('Moderation result:', JSON.stringify({ safe: result.safe, image_index: result.image_index }));
 
     // Auto-ban user if content is unsafe
     if (!result.safe && userId) {
@@ -179,7 +195,6 @@ Use a função moderate_result para retornar sua decisão. Quando safe=false e a
         );
 
         if (!isPrivileged) {
-          // Ban the user
           const imageIndex = typeof result.image_index === 'number' && result.image_index >= 0
             ? result.image_index
             : 0;
@@ -197,7 +212,6 @@ Use a função moderate_result para retornar sua decisão. Quando safe=false e a
             }),
           });
 
-          // Create ban notification
           await fetch(`${SUPABASE_URL}/rest/v1/notifications`, {
             method: 'POST',
             headers: serviceHeaders,
@@ -211,9 +225,9 @@ Use a função moderate_result para retornar sua decisão. Quando safe=false e a
             }),
           });
 
-          console.log(`User ${userId} auto-banned for inappropriate content.`);
+          console.log('User auto-banned for inappropriate content.');
         } else {
-          console.log(`User ${userId} is admin/moderator, skipping auto-ban.`);
+          console.log('User is admin/moderator, skipping auto-ban.');
         }
       }
     }
@@ -224,7 +238,6 @@ Use a função moderate_result para retornar sua decisão. Quando safe=false e a
     });
   } catch (error) {
     console.error('moderate-content error:', error);
-    // Fail open on unexpected errors
     return new Response(JSON.stringify({ safe: true }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

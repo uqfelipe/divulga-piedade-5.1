@@ -35,7 +35,7 @@ const AdminSettings: React.FC = () => {
       if (!currentSession) {
         const { data: refreshedData, error: refreshError } = await supabase.auth.refreshSession();
         if (refreshError) {
-          console.error('Erro ao renovar sessão:', refreshError);
+          logger.error('Erro ao renovar sessão:', refreshError);
         }
         currentSession = refreshedData.session;
       }
@@ -47,7 +47,7 @@ const AdminSettings: React.FC = () => {
 
       const { data: role, error: roleError } = await supabase.rpc('get_my_role');
       if (roleError) {
-        console.error('Erro ao verificar role:', roleError);
+        logger.error('Erro ao verificar role:', roleError);
       }
 
       if (role !== 'admin') {
@@ -70,10 +70,8 @@ const AdminSettings: React.FC = () => {
           .filter(Boolean)
           .join(' | ');
 
-        console.error('Erro ao salvar configurações app_settings:', {
+        logger.error('Erro ao salvar configurações app_settings:', {
           error,
-          userId: currentSession.user.id,
-          role,
         });
 
         toast.error(`Erro ao salvar: ${detailedMessage || 'falha desconhecida'}`);
@@ -82,7 +80,7 @@ const AdminSettings: React.FC = () => {
 
       toast.success('Configurações salvas');
     } catch (err: any) {
-      console.error('Falha inesperada ao salvar app_settings:', err);
+      logger.error('Falha inesperada ao salvar app_settings:', err);
       toast.error(`Erro ao salvar: ${err?.message || 'falha inesperada'}`);
     } finally {
       setSaving(false);

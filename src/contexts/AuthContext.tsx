@@ -304,7 +304,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const timeout = setTimeout(() => {
       if (!user && !isAuth0Loading) {
-        console.error('[Auth] Callback timeout: code/state still in URL after 8s, redirecting to login');
+        logger.error('[Auth] Callback timeout: code/state still in URL after 8s, redirecting to login');
         url.searchParams.delete('code');
         url.searchParams.delete('state');
         url.searchParams.delete('error');
