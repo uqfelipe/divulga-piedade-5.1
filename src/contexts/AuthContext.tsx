@@ -271,7 +271,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           }
         } else {
           // Bridge was called but Supabase session is gone — clear flag and retry
-          console.warn('[Auth] Bridge was called but no Supabase session found, retrying bridge...');
+          logger.warn('[Auth] Bridge was called but no Supabase session found, retrying bridge...');
           setBridgeCalled(auth0User.sub, false);
           // Will re-trigger on next render cycle since isBridgeCalled is now false
         }
