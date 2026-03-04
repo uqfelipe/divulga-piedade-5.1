@@ -86,7 +86,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // Handle Auth0 errors: clean URL and redirect to login with error message
   useEffect(() => {
     if (auth0Error) {
-      console.error('[Auth] Auth0 authentication error:', auth0Error.message);
+      logger.error('[Auth] Auth0 authentication error:', auth0Error.message);
       // Clean sensitive params from URL
       const url = new URL(window.location.href);
       if (url.searchParams.has('code') || url.searchParams.has('state')) {
@@ -271,7 +271,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           }
         } else {
           // Bridge was called but Supabase session is gone — clear flag and retry
-          console.warn('[Auth] Bridge was called but no Supabase session found, retrying bridge...');
+          logger.warn('[Auth] Bridge was called but no Supabase session found, retrying bridge...');
           setBridgeCalled(auth0User.sub, false);
           // Will re-trigger on next render cycle since isBridgeCalled is now false
         }
@@ -304,7 +304,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const timeout = setTimeout(() => {
       if (!user && !isAuth0Loading) {
-        console.error('[Auth] Callback timeout: code/state still in URL after 8s, redirecting to login');
+        logger.error('[Auth] Callback timeout: code/state still in URL after 8s, redirecting to login');
         url.searchParams.delete('code');
         url.searchParams.delete('state');
         url.searchParams.delete('error');
