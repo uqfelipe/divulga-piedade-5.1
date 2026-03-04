@@ -20,6 +20,19 @@ const DEFAULT_OPTIONS: CompressionOptions = {
 };
 
 /**
+ * Remove metadados EXIF de uma imagem redesenhando via canvas.
+ * Isso garante que dados de geolocalização, câmera, etc. sejam removidos.
+ */
+export const stripExifData = async (file: File): Promise<File> => {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
+  
+  return compressImage(file, {
+    quality: 0.95,
+    outputFormat: file.type === 'image/png' ? 'png' : 'webp',
+  });
+};
+
+/**
  * Comprime e otimiza uma imagem antes do upload
  */
 export const compressImage = async (
