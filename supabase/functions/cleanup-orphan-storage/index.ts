@@ -58,7 +58,7 @@ const ORPHANS: Record<string, string[]> = {
 const FULL_CLEAR_BUCKETS = ['posts-images', 'payment-receipts'];
 
 Deno.serve(async (req) => {
-  const corsHeaders = getCorsHeaders(req);
+  
 
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
