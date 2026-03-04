@@ -1,8 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
-import { compressImage, compressionPresets, supportsWebP } from '@/utils/imageCompression';
+import { compressImage, compressionPresets, supportsWebP, stripExifData } from '@/utils/imageCompression';
 
-const TAMANHO_MAXIMO_MB = 100;
+const TAMANHO_MAXIMO_MB = 5;
 
 const TIPOS_PERMITIDOS = [
   'image/jpeg',
@@ -10,7 +10,6 @@ const TIPOS_PERMITIDOS = [
   'image/png',
   'image/gif',
   'image/webp',
-  'image/svg+xml',
   'image/avif',
 ];
 
@@ -28,7 +27,7 @@ export function validarImagem(file: File): void {
 
   if (!TIPOS_PERMITIDOS.includes(file.type)) {
     throw new Error(
-      'Formato não permitido. Use JPG, PNG, GIF, WEBP, SVG ou AVIF'
+      'Formato não permitido. Use JPG, PNG, GIF, WEBP ou AVIF'
     );
   }
 
@@ -98,7 +97,10 @@ export async function uploadImagem(
   userId?: string,
   preset?: CompressionPreset
 ): Promise<UploadResult> {
-  const processedFile = preset ? await comprimirImagem(file, preset) : file;
+  // 1. Strip EXIF metadata first (geolocation, camera info, etc.)
+  const sanitizedFile = await stripExifData(file);
+  // 2. Apply compression preset if specified
+  const processedFile = preset ? await comprimirImagem(sanitizedFile, preset) : sanitizedFile;
   const url = await uploadParaSupabase(processedFile, bucket, userId);
   return { url, origem: 'supabase' };
 }
