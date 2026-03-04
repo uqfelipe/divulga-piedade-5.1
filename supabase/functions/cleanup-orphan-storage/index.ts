@@ -1,9 +1,19 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cleanup-secret',
-};
+const ALLOWED_ORIGINS = [
+  'https://divulgacaratinga.com.br',
+  'https://www.divulgacaratinga.com.br',
+  'https://id-preview--6be87f69-e5ab-44f0-8775-09bf4e6f8b50.lovable.app',
+];
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get('Origin') || '';
+  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cleanup-secret',
+  };
+}
 
 // Lista de arquivos órfãos confirmados por auditoria em 2026-02-20
 const ORPHANS: Record<string, string[]> = {
