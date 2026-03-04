@@ -21,10 +21,16 @@ export interface Notification {
 }
 
 const MAX_LOCAL_NOTIFICATIONS = 100;
+const MAX_DELETED_IDS = 500;
 const STORAGE_KEY_PREFIX = 'app-notifications-';
+const DELETED_KEY_PREFIX = 'app-notifications-deleted-';
 
 function getStorageKey(userId: string) {
   return `${STORAGE_KEY_PREFIX}${userId}`;
+}
+
+function getDeletedKey(userId: string) {
+  return `${DELETED_KEY_PREFIX}${userId}`;
 }
 
 function loadLocal(userId: string): Notification[] {
@@ -38,7 +44,6 @@ function loadLocal(userId: string): Notification[] {
 
 function saveLocal(userId: string, notifications: Notification[]) {
   try {
-    // Keep only the most recent MAX_LOCAL_NOTIFICATIONS
     const trimmed = notifications.slice(0, MAX_LOCAL_NOTIFICATIONS);
     localStorage.setItem(getStorageKey(userId), JSON.stringify(trimmed));
   } catch (e) {
@@ -46,12 +51,31 @@ function saveLocal(userId: string, notifications: Notification[]) {
   }
 }
 
-/** Merge DB notifications into local list (no duplicates by id) */
-function mergeNotifications(local: Notification[], fromDb: Notification[]): Notification[] {
+function loadDeletedIds(userId: string): Set<string> {
+  try {
+    const raw = localStorage.getItem(getDeletedKey(userId));
+    return raw ? new Set(JSON.parse(raw)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveDeletedIds(userId: string, ids: Set<string>) {
+  try {
+    // Keep only the most recent MAX_DELETED_IDS (FIFO)
+    const arr = Array.from(ids);
+    const trimmed = arr.length > MAX_DELETED_IDS ? arr.slice(arr.length - MAX_DELETED_IDS) : arr;
+    localStorage.setItem(getDeletedKey(userId), JSON.stringify(trimmed));
+  } catch (e) {
+    logger.error('Failed to save deleted IDs to localStorage:', e);
+  }
+}
+
+/** Merge DB notifications into local list (no duplicates by id, respecting deleted) */
+function mergeNotifications(local: Notification[], fromDb: Notification[], deletedIds: Set<string>): Notification[] {
   const existingIds = new Set(local.map(n => n.id));
-  const newOnes = fromDb.filter(n => !existingIds.has(n.id));
-  // Combine and sort by created_at desc
-  const merged = [...newOnes, ...local].sort(
+  const newOnes = fromDb.filter(n => !existingIds.has(n.id) && !deletedIds.has(n.id));
+  const merged = [...newOnes, ...local].filter(n => !deletedIds.has(n.id)).sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
   return merged.slice(0, MAX_LOCAL_NOTIFICATIONS);
