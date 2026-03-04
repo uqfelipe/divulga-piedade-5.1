@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { logger } from '@/utils/logger';
-import { compressImage, compressionPresets, supportsWebP } from '@/utils/imageCompression';
+import { compressImage, compressionPresets, supportsWebP, stripExifData } from '@/utils/imageCompression';
 
 const TAMANHO_MAXIMO_MB = 5;
 
