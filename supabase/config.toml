@@ -45,4 +45,7 @@ verify_jwt = false
 [functions.cleanup-old-notifications]
 verify_jwt = false
 
+[functions.cleanup-orphan-storage]
+verify_jwt = false
+
 
